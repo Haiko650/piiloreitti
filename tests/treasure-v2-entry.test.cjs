@@ -252,7 +252,7 @@ test('three tutorial finishes unlock Water World and first Coral Coast stage',as
   const haiko=sections.at(-1).children.find(x=>x.classList.contains('th-v2-area-haiko'));
   assert.equal(haiko.children.length,1,'Area Haiko should have no progress badge');
   assert.equal(haiko.children[0].className,'th-v2-haiko-sprite');
-  assert.match(h.$('thV2AreaSummary').textContent,/^0 \/ 4 CLEARED/);
+  assert.match(h.$('thV2AreaSummary').textContent,/^0 \/ 60 CLEARED/);
   assert.ok(haiko.properties['--th-haiko-art'].includes('haiko-map-upright.webp'));
   const first=sections.at(-1).children.find(x=>x.classList.contains('is-next'));
   const fourth=sections.at(-1).children.find(x=>x.classList.contains('th-v2-node')&&
@@ -320,7 +320,7 @@ test('Coral Coast current stage changes only after a successful saved victory',a
     .find(item=>item.classList.contains('th-v2-area-haiko'));
   assert.equal(marker.children.length,1);
   assert.equal(marker.children[0].className,'th-v2-haiko-sprite');
-  assert.match(h.$('thV2AreaSummary').textContent,/^1 \/ 4 CLEARED/);
+  assert.match(h.$('thV2AreaSummary').textContent,/^1 \/ 60 CLEARED/);
   assert.match(marker['aria-label'],/next level 2 of 60/);
   assert.equal(marker.style.left,next.style.left);
   assert.equal(marker.style.top,next.style.top);
@@ -541,7 +541,7 @@ test('a finished Coral Coast area keeps Haiko on the final unlocked level',async
     .find(item=>item.classList.contains('th-v2-area-haiko'));
   assert.ok(marker);
   assert.equal(marker.children.length,1);
-  assert.match(h.$('thV2AreaSummary').textContent,/^4 \/ 4 CLEARED/);
+  assert.match(h.$('thV2AreaSummary').textContent,/^60 \/ 60 CLEARED/);
   assert.match(marker['aria-label'],/all levels cleared/);
 });
 
