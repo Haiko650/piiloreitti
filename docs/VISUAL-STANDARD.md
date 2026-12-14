@@ -1,0 +1,50 @@
+# Pathle Visual Standard 1.0 — DEV 1.5.66
+
+## Accepted design reference
+
+The approved 2.5D Ocean Journey style is bright, warm, playful and layered:
+reef turquoise (#2ed4e4), deep navy (#042f68), ice-blue rims (#a7f6fb),
+and warm reward gold (#fff2b3). Haiko must remain an independent asset,
+never baked into a background. These decisions apply to Daily Challenge
+and Treasure Hunt equally.
+
+## Implementation completed
+
+- Both playable boards now render **one continuous water texture** on the
+  board instead of an independent glossy 3D tile per cell. Every logical
+  tile remains an independent input/control and receives a faint grid edge.
+- Current, visited, mistake, obstacle, goal and treasure cues remain distinct.
+  All terrain art is still selected through the existing visual-assets
+  environment registry, so future Space artwork can replace the ocean.
+- Treasure Hunt's previously dark empty areas use softly blended reef
+  artwork, particularly around small tutorial boards.
+- Treasure Hunt navigation, counters, instruction ribbon and buttons now
+  use the same Ocean Journey blue/gold palette, rounded corners and shadows
+  as Daily Challenge.
+- Daily and Treasure Hunt results cards share the same ocean presentation.
+  The change is CSS-only; all game rules and save data remain unchanged.
+- Reduced-motion and narrow-screen accommodations were retained.
+- Browser tests verify that the board has the water artwork and that ordinary
+  cells no longer repeat the image, at both 390px and 320px widths.
+
+## Explicit non-goals
+
+- Connected coral and sand masses across multiple adjacent cells require a
+  separate terrain clustering/compositing layer and have **not** been built
+  in this CSS iteration.
+- Replacing all existing world/area map illustration assets is not needed:
+  their unique geography and navigation remain unchanged.
+- Android real-device validation, commercial launch, Apple/Google store
+  packaging, privacy, monetization and localization have separate release
+  gates; do not mark them complete based on these graphic changes.
+
+## Acceptance checklist
+
+1. Daily Easy/Medium/Hard boards remain fully visible on a 320px phone.
+2. Treasure tutorial and Coral Coast boards have the same continuous water.
+3. Goal, fin, pearls and coral are clear with adequate visual separation.
+4. Daily visited/current/wrong state differences are apparent.
+5. The map and area image scroll positions remain unchanged.
+6. Buttons, result dialogs and the guide have usable keyboard focus.
+7. Reduced-motion mode disables purely decorative transitions.
+8. Manual Android and tablet review before merging to main.

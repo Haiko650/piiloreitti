@@ -677,3 +677,50 @@ test('Android Back dismisses the completed Treasure Hunt result before returning
     assert.deepEqual(exceptions,[],'Back from the result raised a JavaScript error');
   }finally{await context.close();}
 });
+
+test('Visual Standard: water spans whole board and both game HUDs stay readable',{timeout:95000},async()=>{
+ for(const [w,h] of [[390,844],[320,640]]){
+   const {page,context,exceptions}=await mobilePage(w,h);
+   const audit=async(board,water,kind)=>{
+     await page.locator(board).waitFor();
+     const result=await page.evaluate(({board,water})=>{
+       const b=document.querySelector(board);
+       const t=b.querySelector(water);
+       if(!t)return null;
+       const bs=getComputedStyle(b),ts=getComputedStyle(t);
+       const box=b.getBoundingClientRect();
+       return {
+         boardImage:bs.backgroundImage,
+         tileImage:ts.backgroundImage,
+         borderRadius:bs.borderRadius,
+         boardLeft:box.left,boardRight:box.right,
+         boardHeight:box.height,
+         tileBorder:ts.borderTopColor
+       };
+     },{board,water});
+     assert.ok(result,'No normal water tile in '+kind);
+     assert.match(result.boardImage,/pathle-water-tile\.webp/,
+       kind+': shared board has lost the Water World texture');
+     assert.equal(result.tileImage,'none',
+       kind+': individual tiles must not repeat the boxed water tile texture');
+     assert.ok(result.boardLeft>=-1&&result.boardRight<=w+1,
+       kind+': board extends off the viewport');
+     assert.ok(result.boardHeight>130,kind+': puzzle not visible');
+     await screenshot(page,'visual-standard-'+kind+'-'+w);
+   };
+   try{
+     await page.goto(origin+'/index.html',{waitUntil:'load'});
+     await page.waitForFunction(()=>!document.querySelector('#welcomeScreen').inert);
+     await page.locator('#playDaily').click();
+     await page.locator('#gameScreen:not([hidden])').waitFor();
+     if(await page.locator('#storyModal').isVisible())await page.locator('#storySkip').click();
+     await audit('#board','.tile[data-terrain="water"]:not(.goal):not(.obstacle):not(.wrong)','daily');
+     await page.goto(origin+'/treasure-hunt.html',{waitUntil:'load'});
+     await page.locator('#thV2Tutorial:not([hidden])').waitFor();
+     await page.locator('#thV2TutorialStart').click();
+     await page.locator('.th-panel:not([hidden])').waitFor();
+     await audit('#thBoard','.th-tile[data-terrain="water"]:not(.is-goal):not(.is-land)','treasure');
+     assert.deepEqual(exceptions,[],'Page errors under the shared visual theme');
+   }finally{await context.close();}
+ }
+});

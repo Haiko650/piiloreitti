@@ -47,3 +47,25 @@ test('Treasure Hunt shares gameplay chrome without restyling world or area maps'
   assert.match(css,/body\.th-page \.th-panel:not\(\[hidden\]\) \.th-board/);
   assert.doesNotMatch(css,/\.th-v2-(?:world|area|map)-/);
 });
+
+test('Visual Standard 1.0 uses one ocean texture per board and preserves gameplay cues',()=>{
+ const css=read('css/visual-polish.css');
+ const home=read('index.html');
+ const hunt=read('treasure-hunt.html');
+ assert.match(home,/css\/visual-polish\.css\?v=[a-f0-9]{12}/);
+ assert.match(hunt,/css\/visual-polish\.css\?v=[a-f0-9]{12}/);
+ assert.match(css,/#board\.board\.pa-has-water/);
+ assert.match(css,/#thBoard\.th-board\.pa-has-water/);
+ assert.match(css,/var\(--pa-water\)/);
+ assert.match(css,/:not\(\.goal\):not\(\.obstacle\):not\(\.wrong\)/);
+ assert.match(css,/:not\(\.is-goal\):not\(\.is-land\)/);
+ assert.match(css,/\.tile\.current/);
+ assert.match(css,/\.tile\.wrong/);
+ assert.match(css,/\.tile\.pearl-tile/);
+ assert.match(css,/\.th-tile\.is-goal/);
+ assert.match(css,/\.th-win-card/);
+ assert.match(css,/#resultModal/);
+ assert.match(css,/@media\(max-width:350px\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
+ assert.doesNotMatch(css,/pointer-events:none\s*!important/);
+});

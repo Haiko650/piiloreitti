@@ -1,0 +1,356 @@
+/* Pathle Visual Standard 1.0 — cohesive Water World finish.
+   Pure presentation: no level geometry, scoring, saves, hit targets or map routes changed.
+   The same palette, spacing, surface depth and accessibility rules serve both games. */
+:root{
+  --po-deep:#042f68;
+  --po-mid:#0871a8;
+  --po-turquoise:#2ed4e4;
+  --po-rim:#a7f6fb;
+  --po-rim-soft:#b6faff66;
+  --po-cream:#fff2b3;
+  --po-shadow:#00214a91;
+  --po-radius:18px;
+}
+
+/* Global interaction language: visible keyboard focus and tactile press.
+   Only buttons in active gameplay and rewards, never the decorative map pins. */
+body.game-active #gameScreen :is(button,a):focus-visible,
+body.th-page:has(.th-panel:not([hidden])) :is(button,a):focus-visible,
+body.th-page .th-victory :is(button,a):focus-visible{
+  outline:3px solid #fff3a0;
+  outline-offset:3px;
+}
+@media(hover:hover) and (pointer:fine){
+  body.game-active #gameScreen .actions button:not(:disabled):hover,
+  body.th-page .th-panel:not([hidden]) .th-actions button:not(:disabled):hover{
+    filter:brightness(1.09);
+  }
+}
+body.game-active #gameScreen .actions button:not(:disabled):active,
+body.th-page .th-panel:not([hidden]) .th-actions button:not(:disabled):active{
+  transform:translateY(2px);
+  filter:brightness(.97);
+}
+
+/* BOARD AS OCEAN: one continuous, gently lit water image across the entire
+   board instead of forty individual glossy boxes. The approved texture remains
+   the source asset; theme changes can replace --pa-water independently.
+   Every logical tile stays in the DOM and retains its exact hit geometry. */
+body.game-active #playPanel #board.board.pa-has-water,
+body.th-page .th-panel:not([hidden]) #thBoard.th-board.pa-has-water{
+  gap:1px;
+  background-color:#078ba9;
+  background-image:
+    radial-gradient(ellipse at 33% 16%,#c9ffff43 0%,transparent 57%),
+    linear-gradient(160deg,#087fa512,#0057793b),
+    var(--pa-water);
+  background-repeat:no-repeat,no-repeat,no-repeat;
+  background-position:center,center,center;
+  background-size:cover,cover,100% 100%;
+  border:3px solid var(--po-rim);
+  border-radius:17px;
+  box-shadow:inset 0 1px 0 #f2ffffe3,inset 0 0 0 3px #046b96,0 0 0 2px #036a93,0 0 19px #42e9fb65,0 7px 17px var(--po-shadow);
+  overflow:hidden;
+}
+body.game-active #board.board.pa-has-water .tile[data-terrain="water"]:not(.goal):not(.obstacle):not(.wrong),
+body.th-page .th-panel:not([hidden]) #thBoard.th-board.pa-has-water .th-tile[data-terrain="water"]:not(.is-goal):not(.is-land){
+  background-image:none!important;
+  background-color:transparent!important;
+  border:1px solid #d5ffff33;
+  border-bottom-color:#024f7126;
+  border-radius:1px;
+  box-shadow:inset 0 1px #efffff17;
+}
+/* Maintain strong status feedback on top of the uninterrupted water. */
+body.game-active #board.board .tile.current{
+  background-color:#e5ffff1a!important;
+  border:2px solid #fff3ab!important;
+  border-radius:5px!important;
+  box-shadow:inset 0 0 9px #fff5a673,0 0 12px #fff1a8c9!important;
+}
+body.game-active #board.board .tile.visited:not(.goal):not(.obstacle):not(.wrong){
+  background-color:#65ffbd24!important;
+  border:1px solid #aaffd89c!important;
+  box-shadow:inset 0 0 0 1px #8dfad479,0 0 7px #70f4b757!important;
+}
+body.game-active #board.board .tile.wrong{
+  background-color:#dc4774!important;
+  border:2px solid #ffb4c3!important;
+  box-shadow:inset 0 0 12px #ff809d8a,0 0 12px #ff7b99bb!important;
+}
+body.game-active #board.board .tile.pearl-tile:not(.visited){
+  border-color:#efffffad!important;
+  box-shadow:inset 0 0 7px #e1ffff75,0 0 8px #f4ffffa2!important;
+}
+body.game-active #board.board .tile.obstacle{
+  border-radius:5px;
+  box-shadow:inset 0 -4px 7px #12466966,0 1px 5px #002f5c99!important;
+}
+body.game-active #board.board .tile.goal{
+  border-radius:6px;
+  border:2px solid #ffedac;
+}
+body.th-page .th-panel:not([hidden]) #thBoard.th-board .th-tile.is-goal{
+  border:2px solid #ffecab;
+  border-radius:5px;
+  box-shadow:inset 0 0 6px #fff2a663,0 0 9px #ffe2a37d;
+}
+body.th-page .th-panel:not([hidden]) #thBoard.th-board .th-tile.is-goal.is-ready{
+  box-shadow:inset 0 0 8px #ffe5a0,0 0 13px #ffe2a4;
+}
+body.th-page .th-panel:not([hidden]) #thBoard.th-board .th-tile.is-land{
+  border-radius:3px;
+  border-color:#d6f7cb8c;
+}
+
+/* Same pearl/fin hierarchy on both boards; overlays remain independent. */
+body.th-page .th-panel:not([hidden]) #thBoard .th-treasure{
+  filter:drop-shadow(0 2px 3px #065174) drop-shadow(0 0 4px #f7f5a67a);
+}
+body.th-page .th-panel:not([hidden]) #thBoard .th-fin{
+  filter:drop-shadow(0 3px 4px #02386fb5);
+}
+
+/* Shared game stage material, sympathetic to the richly illustrated menu. */
+body.game-active #playPanel,
+body.th-page .th-panel:not([hidden]){
+  border-color:#8ef6f8!important;
+  background:
+    linear-gradient(160deg,#074b7fe0 0%,#043e78e0 46%,#032a61e9 100%)!important;
+  box-shadow:inset 0 2px 0 #d9ffff8c,inset 0 0 0 1px #0e7eaea8,0 5px 0 #013e77ad,0 11px 26px #00245790!important;
+}
+body.game-active #playPanel .stat,
+body.th-page .th-panel:not([hidden]) .th-stats>div{
+  border:1px solid #91f5ff;
+  border-radius:13px;
+  background:linear-gradient(180deg,#168fc4d9 0%,#075b9ddf 40%,#043b85e9 100%);
+  box-shadow:inset 0 2px 0 #dfffff75,0 3px 0 #04345e8c;
+}
+body.game-active #playPanel .stat b,
+body.th-page .th-panel:not([hidden]) .th-stats strong{
+  color:#ffeaa4;
+  text-shadow:0 2px 2px #03386d8f;
+}
+body.game-active #playPanel .stat span,
+body.th-page .th-panel:not([hidden]) .th-stats small{
+  color:#ddffff;
+}
+
+/* Treasure Hunt: reduce a gigantic dark void around small tutorial boards.
+   Background lighting and reef glimpses respond to available screen space;
+   the board itself remains centered, fully visible, and size-controlled by JS. */
+body.th-page:has(.th-panel:not([hidden])) .th-shell{
+  width:min(100%,560px);
+}
+body.th-page:has(.th-panel:not([hidden])) .th-header{
+  flex:0 0 auto;
+  min-height:51px;
+  gap:6px;
+}
+body.th-page:has(.th-panel:not([hidden])) .th-back{
+  display:grid;
+  place-items:center;
+  width:clamp(38px,10vw,45px);
+  height:clamp(38px,10vw,45px);
+  flex:0 0 auto;
+  border:2px solid #a5faff;
+  border-radius:15px;
+  background:linear-gradient(180deg,#2ccef4 0%,#087bb9 27%,#063983 100%);
+  box-shadow:inset 0 2px 0 #ffffff9b,0 4px 0 #003f78,0 5px 10px #001c4891;
+  text-shadow:0 2px 2px #002f63;
+}
+body.th-page:has(.th-panel:not([hidden])) .th-heading small{
+  color:#ccfaff;
+  letter-spacing:.12em;
+  text-shadow:0 1px 2px #06405e;
+}
+body.th-page:has(.th-panel:not([hidden])) .th-heading h1{
+  color:#fff9dd;
+  font-family:"Trebuchet MS",system-ui,sans-serif;
+  font-size:clamp(20px,5.6vw,27px);
+  font-weight:1000;
+  letter-spacing:-.04em;
+  text-shadow:0 2px #0e6387,0 4px 8px #004067bb;
+}
+body.th-page:has(.th-panel:not([hidden])) .th-test-badge{
+  display:grid;
+  place-items:center;
+  flex:0 0 auto;
+  padding:6px 8px;
+  min-height:33px;
+  border:2px solid #fff2a8;
+  border-radius:999px;
+  background:linear-gradient(180deg,#fff8c6,#ffe277 51%,#e9ad30);
+  color:#774609;
+  box-shadow:inset 0 1px #ffffffe8,0 3px 0 #9c691c;
+  text-shadow:0 1px #fff3d3;
+}
+body.th-page .th-panel:not([hidden]) .th-v2-level-guide{
+  flex:0 0 auto;
+  margin:2px 0 0;
+  padding:7px 10px;
+  border:1px solid #9deafa;
+  border-radius:12px;
+  background:#06477da9;
+  color:#fdf0be;
+  font-size:clamp(11px,3vw,13px);
+  font-weight:850;
+  line-height:1.28;
+  text-align:center;
+}
+body.th-page .th-panel:not([hidden]) .th-board-container{
+  position:relative;
+  isolation:isolate;
+  border-radius:20px;
+  background:
+    radial-gradient(ellipse at 50% 49%,#3bdfe12e 0%,#32c6c816 40%,transparent 78%),
+    linear-gradient(180deg,transparent 70%,#1da2a019);
+}
+body.th-page .th-panel:not([hidden]) .th-board-container::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:0;
+  background-image:url("../images/home-reef-background.webp?v=e225b06888c1");
+  background-position:center 55%;
+  background-size:cover;
+  opacity:.30;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 82%,transparent);
+  mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 82%,transparent);
+  pointer-events:none;
+}
+body.th-page .th-panel:not([hidden]) #thBoard{
+  z-index:1;
+  position:relative;
+}
+body.th-page .th-panel:not([hidden]) .th-message{
+  min-height:30px;
+  height:auto;
+  flex:0 0 auto;
+  padding:5px 9px;
+  color:#e7faff;
+  background:#06487b8c;
+  border:1px solid #79e1ed83;
+  border-radius:12px;
+  font-size:clamp(10px,2.7vw,12px);
+}
+body.th-page .th-panel:not([hidden]) .th-actions{
+  flex:0 0 auto;
+  gap:8px;
+}
+body.th-page .th-panel:not([hidden]) .th-actions button{
+  border:2px solid #b6f7ff;
+  border-radius:999px;
+  color:#fff;
+  background:linear-gradient(180deg,#4de1f3 0%,#109dcd 28%,#0663a6 75%,#06467f 100%);
+  box-shadow:inset 0 2px #ffffffba,inset 0 -2px #065388,0 4px 0 #034d7c,0 6px 10px #001c4780;
+  font-size:clamp(13px,3.8vw,16px);
+  font-weight:900;
+  text-shadow:0 1px 2px #064667;
+}
+
+/* Daily: quieter labels and a calmer Haiko helper without stealing board space. */
+body.game-active #playPanel .gameOceanGuide p{
+  border-color:#9deef8;
+  background:linear-gradient(180deg,#ffffff,#e9fcff);
+  color:#144d7a;
+  box-shadow:0 3px 0 #057da1,0 4px 10px #003d6680;
+  font-family:"Trebuchet MS",system-ui,sans-serif;
+}
+body.game-active #playPanel .attempt-info{
+  border-color:#9ceef7;
+  background:linear-gradient(180deg,#107cb2,#084f8d 68%,#073675);
+}
+body.game-active #playPanel #puzzleHeading{
+  font-family:"Trebuchet MS",system-ui,sans-serif;
+}
+body.game-active #playPanel .actions button{
+  font-family:"Trebuchet MS",system-ui,sans-serif;
+}
+body.game-active #playPanel .tabs button{
+  font-family:"Trebuchet MS",system-ui,sans-serif;
+}
+
+/* Consistent results: Daily's original purple card now belongs to the same
+   ocean chapter as the Water World treasure-victory scene. */
+body.game-active #resultModal .modalCard,
+body.game-active #updateModal .modalCard{
+  border:3px solid #9ef4f9;
+  border-radius:25px;
+  background:radial-gradient(ellipse at 50% -23%,#26b8c1 0%,#116fa2 28%,#074982 67%,#043067 100%);
+  box-shadow:inset 0 2px #d9ffff9d,0 18px 49px #001635bd,0 0 20px #38d7e35c;
+}
+body.game-active #resultModal .modalCard h2{
+  color:#fff0af;
+  text-shadow:0 3px #08527b,0 5px 12px #003865;
+}
+body.game-active #resultModal .resultMetric{
+  border:1px solid #99eff8;
+  background:linear-gradient(180deg,#0f78a7,#064b82);
+  box-shadow:inset 0 2px #bfffff59;
+}
+body.game-active #resultModal .resultMetric span{color:#c9f8ff;}
+body.game-active #resultModal .resultMetric strong{color:#ffe7a4;}
+body.game-active #resultModal .resultMetric.best strong{color:#a7ffcf;}
+body.game-active #resultModal .resultActions button,
+body.th-page .th-win-card :is(.th-win-primary,.th-win-secondary button,.th-win-secondary a){
+  border-radius:999px;
+  min-height:42px;
+  font-weight:900;
+}
+body.game-active #resultModal .resultActions .primary,
+body.th-page .th-win-card .th-win-primary{
+  border:2px solid #fff7c0!important;
+  background:linear-gradient(180deg,#fff6c2,#ffe373 44%,#eeb437);
+  color:#523b19!important;
+  box-shadow:inset 0 2px #ffffffd1,0 4px 0 #a67526;
+}
+body.game-active #resultModal .resultActions .secondary{
+  border:2px solid #b1faff;
+  background:linear-gradient(180deg,#39c8ed,#096caa);
+  color:#fff;
+  box-shadow:inset 0 2px #ffffff91,0 3px 0 #064b7e;
+}
+body.th-page .th-win-card{
+  border:3px solid #a1f4f8;
+  background:radial-gradient(ellipse at 50% -20%,#2ec7d2,#1076a1 38%,#074b7f 70%,#04305c 100%);
+  box-shadow:inset 0 2px #d4ffff9d,0 16px 48px #001c3cb6,0 0 19px #32dce563;
+}
+body.th-page .th-win-scores>div{
+  background:linear-gradient(180deg,#0d73a0,#064a81);
+  border:1px solid #9ceaf6;
+  box-shadow:inset 0 2px #cfffff52;
+}
+body.th-page .th-win-secondary :is(button,a){
+  border:2px solid #a8edfa;
+  background:linear-gradient(180deg,#218cb9,#064d83);
+  color:#fff;
+  box-shadow:inset 0 2px #cfffff70;
+}
+
+/* Hide beta/testing controls from production UIs only when the document is
+   explicitly marked as release; DEV 1.5.66 retains working developer tools. */
+body[data-build="release"] .devControl,
+body[data-build="release"] #devPanel{
+  display:none!important;
+}
+
+/* Responsive tuning: prefer gameplay visibility to purely decorative art. */
+@media(max-width:350px){
+  body.th-page:has(.th-panel:not([hidden])) .th-header{gap:4px;}
+  body.th-page:has(.th-panel:not([hidden])) .th-heading h1{font-size:19px;}
+  body.th-page:has(.th-panel:not([hidden])) .th-test-badge{font-size:9px;padding:4px 5px;}
+  body.th-page .th-panel:not([hidden]) .th-v2-level-guide{padding:5px 7px;}
+}
+@media(max-height:700px){
+  body.th-page .th-panel:not([hidden]) .th-board-container::before{opacity:.18;}
+  body.th-page .th-panel:not([hidden]) .th-v2-level-guide{padding:4px 7px;}
+  body.th-page .th-panel:not([hidden]) .th-message{padding:3px 6px;}
+}
+@media(prefers-reduced-motion:reduce){
+  body.game-active #gameScreen .actions button,
+  body.th-page .th-panel:not([hidden]) .th-actions button{
+    transition:none!important;
+    animation:none!important;
+  }
+}
