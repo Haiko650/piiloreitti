@@ -74,6 +74,154 @@
       tile.append(wave);
     }
   }
+
+  // Orthogonally touching terrain is one *visual* landscape. No game-engine
+  // blocked tiles or movement rules are read/changed by the renderer.
+  const LANDSCAPES=Object.freeze(['coral','beach']);
+  function terrainRegions(terrains,width,height){
+    if(!Array.isArray(terrains)||!Number.isInteger(width)||!Number.isInteger(height)||
+       width<=0||height<=0||terrains.length!==width*height)return [];
+    const visited=new Set(),regions=[];
+    for(let i=0;i<terrains.length;i++){
+      const kind=terrains[i];
+      if(!LANDSCAPES.includes(kind)||visited.has(i))continue;
+      const group=[],queue=[i];visited.add(i);
+      for(let j=0;j<queue.length;j++){
+        const id=queue[j],x=id%width,y=Math.floor(id/width);
+        group.push(id);
+        const adjacent=[x>0?id-1:-1,x<width-1?id+1:-1,
+          y>0?id-width:-1,y<height-1?id+width:-1];
+        for(const n of adjacent)if(n>=0&&!visited.has(n)&&terrains[n]===kind){
+          visited.add(n);queue.push(n);
+        }
+      }
+      regions.push({kind,cells:group.sort((a,b)=>a-b)});
+    }
+    return regions;
+  }
+  const landscapeObservers=new WeakMap();
+  const NS='http://www.w3.org/2000/svg';
+  function svgNode(name,attributes){
+    const node=document.createElementNS(NS,name);
+    for(const [key,value]of Object.entries(attributes||{}))node.setAttribute(key,String(value));
+    return node;
+  }
+  function paintLandscape(board,width,height){
+    if(!board||typeof document==='undefined')return;
+    const tiles=Array.from(board.children).filter(el=>el.classList&&
+      (el.classList.contains('tile')||el.classList.contains('th-tile')));
+    if(tiles.length!==width*height)return;
+    const terrain=tiles.map(el=>el.dataset.terrain);
+    const regions=terrainRegions(terrain,width,height);
+    for(const tile of tiles)tile.classList.remove('pa-region-cell');
+    const old=board.querySelector('.pa-landscape-layer');
+    if(old)old.remove();
+    if(!regions.length)return;
+    const layer=svgNode('svg',{class:'pa-landscape-layer','aria-hidden':'true',
+      focusable:'false',preserveAspectRatio:'none'});
+    layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;';
+    board.append(layer);
+    const repaint=()=>{
+      if(!layer.isConnected)return;
+      const box=board.getBoundingClientRect();
+      if(box.width<1||box.height<1)return;
+      layer.setAttribute('viewBox','0 0 '+box.width+' '+box.height);
+      layer.replaceChildren();
+      const bounds=tiles.map(tile=>{
+        const r=tile.getBoundingClientRect();
+        return {x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height};
+      });
+      const base=board.id||'pathle';
+      const coralId=base+'-reefGradient',sandId=base+'-sandGradient';
+      const defs=svgNode('defs');
+      for(const [id,stops]of [
+        [coralId,[['0%','#539da0'],['48%','#2b797f'],['100%','#15576b']]],
+        [sandId,[['0%','#fff0bc'],['53%','#e9c88d'],['100%','#cba370']]]
+      ]){
+        const gradient=svgNode('linearGradient',{id,x1:'0%',y1:'0%',x2:'80%',y2:'100%'});
+        for(const [offset,color]of stops)gradient.append(svgNode('stop',{offset,'stop-color':color}));
+        defs.append(gradient);
+      }
+      layer.append(defs);
+      for(const [groupIndex,region]of regions.entries()){
+        const members=new Set(region.cells);
+        const fill='url(#'+(region.kind==='coral'?coralId:sandId)+')';
+        const reef=region.kind==='coral';
+        const wrapper=svgNode('g',{'data-pa-region':region.kind,'data-pa-group':groupIndex});
+        const shapes=svgNode('g',{fill,stroke:'none'});
+        const outline=svgNode('path',{fill:'none',
+          stroke:reef?'#b0e8d9':'#ffe6b4','stroke-width':reef?'2.2':'2.6',
+          'stroke-linecap':'round','stroke-linejoin':'round'});
+        let edges='';
+        for(const id of region.cells){
+          const rect=bounds[id],x=id%width,y=Math.floor(id/width);
+          // Slightly overlap the 1px tile gutter: no dark lines through a
+          // connected reef or sandbank. It changes no interaction geometry.
+          const left=x>0&&members.has(id-1),right=x<width-1&&members.has(id+1),
+                up=y>0&&members.has(id-width),down=y<height-1&&members.has(id+width);
+          const pad=1.2;
+          shapes.append(svgNode('rect',{x:rect.x-(left?pad:0),
+            y:rect.y-(up?pad:0),width:rect.w+(left?pad:0)+(right?pad:0),
+            height:rect.h+(up?pad:0)+(down?pad:0)}));
+          const x1=rect.x,y1=rect.y,x2=x1+rect.w,y2=y1+rect.h;
+          if(!up)edges+='M'+x1+' '+y1+'L'+x2+' '+y1;
+          if(!right)edges+='M'+x2+' '+y1+'L'+x2+' '+y2;
+          if(!down)edges+='M'+x2+' '+y2+'L'+x1+' '+y2;
+          if(!left)edges+='M'+x1+' '+y2+'L'+x1+' '+y1;
+        }
+        outline.setAttribute('d',edges);
+        wrapper.append(shapes,outline);
+        // Art belongs to the terrain mass, rather than one icon on every tile.
+        // Deterministic placements make redraw/resizing visually stable.
+        const highlights=region.cells.filter((id,j)=>
+          (j%3===0)&&!(terrain[id]==='water'));
+        if(!highlights.length)highlights.push(region.cells[0]);
+        for(const id of highlights){
+          const r=bounds[id],cx=r.x+r.w/2,cy=r.y+r.h*.79,
+            scale=Math.max(.35,Math.min(r.w,r.h)/55);
+          const decorative=svgNode('g',{transform:
+            'translate('+cx+' '+cy+') scale('+scale+')'});
+          if(reef){
+            decorative.append(svgNode('path',{d:
+              'M0 9L0 -16M0 -7L-12 -20M0 -1L13 -18M-12 -20L-12 -29M13 -18L18 -27',
+              fill:'none',stroke:'#ff8daf','stroke-width':8,
+              'stroke-linecap':'round','stroke-linejoin':'round'}));
+            decorative.append(svgNode('path',{d:
+              'M-17 10L-17 -9M-17 -2L-25 -14M20 10L20 -10M20 0L29 -12',
+              fill:'none',stroke:'#ffbe68','stroke-width':6,
+              'stroke-linecap':'round'}));
+            decorative.append(svgNode('ellipse',{cx:0,cy:11,rx:29,ry:7,
+              fill:'#4c8291',opacity:'.75'}));
+          }else{
+            decorative.append(svgNode('path',{d:
+              'M-12 9Q-19 -3 -12 -10Q-4 -21 5 -10Q14 -2 6 9Z',
+              fill:'#ffecce',stroke:'#d6a77a','stroke-width':2}));
+            decorative.append(svgNode('path',{d:
+              'M-11 0L7 0M-6 -8L0 8M3 -9L-3 8',
+              stroke:'#ddb48e','stroke-width':1.4,opacity:'.8'}));
+            decorative.append(svgNode('circle',{cx:21,cy:4,r:4,
+              fill:'#f6d29c',stroke:'#c89b73','stroke-width':1}));
+          }
+          wrapper.append(decorative);
+        }
+        layer.append(wrapper);
+        for(const id of region.cells)tiles[id].classList.add('pa-region-cell');
+      }
+    };
+    repaint();
+    // Treasure Hunt resizes its board dynamically; Daily can do so on
+    // orientation change. The overlay always follows real tile dimensions.
+    if(typeof ResizeObserver!=='undefined'){
+      let observer=landscapeObservers.get(board);
+      if(!observer){
+        observer=new ResizeObserver(()=>{if(board._paLandscapeRepaint)
+          board._paLandscapeRepaint();});
+        observer.observe(board);
+        landscapeObservers.set(board,observer);
+      }
+      board._paLandscapeRepaint=repaint;
+    }
+  }
   function sprite(key,environment,fallbackMarkup){
     const path=getAsset(key,environment);
     if(!path)return fallbackMarkup;
@@ -148,7 +296,7 @@
     function dispose(){cancel();disposed=true;if(typeof document!=='undefined')document.removeEventListener('visibilitychange',visibility);}
     return Object.freeze({reset,cancel,dispose});
   }
-  const api=Object.freeze({ART,ASSET_KEYS,TERRAINS,getAsset,cssImage,applyBoard,terrainFor,decorateTile,sprite,finDirection,setFinFacing,createIdlePeek});
+  const api=Object.freeze({ART,ASSET_KEYS,TERRAINS,getAsset,cssImage,applyBoard,terrainFor,decorateTile,terrainRegions,paintLandscape,sprite,finDirection,setFinFacing,createIdlePeek});
   if(root)root.PathleVisualAssets=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:null);

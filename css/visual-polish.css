@@ -356,3 +356,62 @@ body[data-build="release"] #devPanel{
     animation:none!important;
   }
 }
+
+
+/* Visual terrain regions — physically continuous reef and sand banks.
+   Each tile remains an independent hit target; the decorative SVG layer
+   paints ONLY the 4-connected terrain underneath them. */
+.pa-board .pa-landscape-layer{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:0;
+}
+body.game-active #board.board.pa-has-water > .tile,
+body.th-page .th-panel:not([hidden]) #thBoard.th-board.pa-has-water > .th-tile{
+  position:relative;
+  z-index:1;
+}
+body.game-active #board.board.pa-has-water > .tile.pa-region-cell,
+body.th-page .th-panel:not([hidden]) #thBoard.th-board.pa-has-water > .th-tile.pa-region-cell{
+  background:transparent!important;
+  background-image:none!important;
+  border-color:transparent!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+/* Coral branches are part of the continuous illustrated landscape,
+   not a repeating standalone logo on every square. */
+body.game-active #board.board .tile.pa-region-cell[data-terrain="coral"] > .coral-icon{
+  visibility:hidden;
+}
+body.th-page .th-panel:not([hidden]) #thBoard .th-tile.pa-region-cell[data-terrain="coral"]::after{
+  content:none!important;
+  display:none!important;
+}
+body.th-page .th-panel:not([hidden]) #thBoard .th-tile.pa-region-cell[data-terrain="coral"]::before{
+  content:none!important;
+  display:none!important;
+}
+/* Keep special tiles and game state above the landscape, including a rare
+   custom terrain override that happens to use an active tile. */
+body.game-active #board.board.pa-has-water > .tile.current,
+body.game-active #board.board.pa-has-water > .tile.wrong,
+body.game-active #board.board.pa-has-water > .tile.goal,
+body.th-page #thBoard.th-board.pa-has-water > .th-tile.is-goal{
+  z-index:2;
+}
+/* The board frame is an understated edge, not another oversized tile. */
+body.game-active #playPanel #board.board.pa-has-water,
+body.th-page .th-panel:not([hidden]) #thBoard.th-board.pa-has-water{
+  box-shadow:inset 0 1px #e6ffffa9,0 0 0 1px #0e93aa,0 7px 15px #00234b80;
+}
+body.game-active #playPanel .stat,
+body.th-page .th-panel:not([hidden]) .th-stats>div{
+  border-color:#8ef7f7a8;
+  box-shadow:inset 0 1px #ffffff59,0 2px 0 #04345e54;
+}

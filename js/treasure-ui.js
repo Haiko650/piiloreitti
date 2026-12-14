@@ -128,6 +128,7 @@
     visualAssets.setFinFacing(fin,'right',level.environment,FIN_SVG);
     board.append(fin);
     fitBoard();
+    visualAssets.paintLandscape(board,level.width,level.height);
     // Do not animate in from (0,0) when starting or restarting a level.
     const createdFin = fin;
     requestAnimationFrame(() => requestAnimationFrame(() => {

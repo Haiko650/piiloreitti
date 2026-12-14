@@ -726,3 +726,61 @@ test('Visual Standard: water spans whole board and both game HUDs stay readable'
    }finally{await context.close();}
  }
 });
+
+
+test('adjacent terrain joins without changing touch geometry in Daily and Treasure Hunt',{timeout:85000},async()=>{
+  for(const [kind,pageUrl,boardSelector,tileSelector] of [
+    ['daily','/index.html','#board','.tile'],
+    ['treasure','/treasure-hunt.html','#thBoard','.th-tile']
+  ]){
+    const {page,context,exceptions}=await mobilePage(390,844);
+    try{
+      await page.goto(origin+pageUrl,{waitUntil:'load'});
+      if(kind==='daily'){
+        await page.waitForFunction(()=>!document.querySelector('#welcomeScreen').inert);
+        await page.locator('#playDaily').click();
+        await page.locator('#gameScreen:not([hidden])').waitFor();
+        if(await page.locator('#storyModal').isVisible())await page.locator('#storySkip').click();
+      }else{
+        await page.locator('#thV2Tutorial:not([hidden])').waitFor();
+        await page.locator('#thV2TutorialStart').click();
+        await page.locator('.th-panel:not([hidden])').waitFor();
+      }
+      const result=await page.evaluate(({boardSelector,tileSelector})=>{
+        const board=document.querySelector(boardSelector),tiles=[...board.querySelectorAll(tileSelector)];
+        const cols=boardSelector==='#board'?Math.round(Math.sqrt(tiles.length)):
+          Number(board.style.getPropertyValue('--cols'));
+        const rows=tiles.length/cols;
+        let pair;
+        for(let i=0;i<tiles.length-1;i++){
+          if(i%cols<cols-1&&tiles[i].dataset.terrain==='water'&&
+             tiles[i+1].dataset.terrain==='water'){
+            pair=[i,i+1];break;
+          }
+        }
+        if(!pair)return {error:'no adjacent water cells'};
+        const before=pair.map(id=>tiles[id].getBoundingClientRect().toJSON());
+        for(const [k,id]of pair.entries())tiles[id].dataset.terrain='beach';
+        window.PathleVisualAssets.paintLandscape(board,cols,rows);
+        const layer=board.querySelector('svg.pa-landscape-layer');
+        const groups=[...layer.querySelectorAll('[data-pa-region="beach"]')];
+        const after=pair.map(id=>tiles[id].getBoundingClientRect().toJSON());
+        return {count:groups.length,rects:groups[0]?.querySelectorAll('rect').length,
+          classes:pair.map(id=>tiles[id].classList.contains('pa-region-cell')),
+          visible:layer.getBoundingClientRect().width>0,
+          pointerEvents:getComputedStyle(layer).pointerEvents,
+          sizesMatch:before.every((r,i)=>Math.abs(r.width-after[i].width)<.01&&
+            Math.abs(r.height-after[i].height)<.01)};
+      },{boardSelector,tileSelector});
+      assert.equal(result.error,undefined);
+      assert.equal(result.count,1,kind+': adjacent beach cells must join into one region');
+      assert.equal(result.rects,2,kind+': region covers both cells');
+      assert.deepEqual(result.classes,[true,true]);
+      assert.equal(result.visible,true);
+      assert.equal(result.pointerEvents,'none');
+      assert.equal(result.sizesMatch,true);
+      await screenshot(page,'connected-terrain-'+kind);
+      assert.deepEqual(exceptions,[]);
+    }finally{await context.close();}
+  }
+});

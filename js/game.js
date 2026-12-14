@@ -587,7 +587,7 @@ function render(){if(!game)return;const idx=game.activeLevel,cfg=CONFIG[idx],s=g
   t.disabled=!possible;t.setAttribute('aria-label',`Row ${Math.floor(id/cfg.size)+1} column ${id%cfg.size+1}${id===0?' shark fin start':''}${id===cfg.size*cfg.size-1?' treasure X finish':''}${obstacle?' obstacle':''}${pearl?' pearl clue':''}${visited?' visited':''}${wrong?' incorrect':''}`);
   t.onclick=()=>choose(id);board.append(t);
  }
- requestSizeBoard();if(!el('storyModal').hidden)requestAnimationFrame(positionStoryFocus);
+ requestSizeBoard();visualAssets.paintLandscape(board,cfg.size,cfg.size);if(!el('storyModal').hidden)requestAnimationFrame(positionStoryFocus);
  if(s.completed)el('message').textContent=`Level complete! This run: ${s.clicks} taps. Best: ${s.bestClicks}.`;
  else if(flash&&!flash.right)el('message').textContent='Not this tile. Try another adjacent tile.';
  else el('message').textContent=`Follow the route from the shark fin to the treasure X. ${step} of ${b.path.length-1} steps completed.`;

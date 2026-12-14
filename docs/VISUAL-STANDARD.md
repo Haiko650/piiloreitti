@@ -30,11 +30,21 @@ and Treasure Hunt equally.
 - Browser tests verify that the board has the water artwork and that ordinary
   cells no longer repeat the image, at both 390px and 320px widths.
 
+## Connected reef and beach terrain (DEV 1.5.67)
+
+- The new visual-assets renderer groups 4-connected cells with the same
+  coral or beach terrain into one drawing region.
+- It removes interior seams, draws only the exposed outside edges, and
+  places occasional coral branches or shells across each landmass.
+- The landscape overlay is decorative and pointer-events:none; every
+  underlying tile remains the same accessible playable cell.
+- Daily and Treasure Hunt invoke the same grouping function. A ResizeObserver
+  updates outlines when mobile dimensions change.
+- Custom visualTerrain beach tiles render as connected sandy shores when
+  present. The game generator does not invent new blocked tiles or beaches.
+
 ## Explicit non-goals
 
-- Connected coral and sand masses across multiple adjacent cells require a
-  separate terrain clustering/compositing layer and have **not** been built
-  in this CSS iteration.
 - Replacing all existing world/area map illustration assets is not needed:
   their unique geography and navigation remain unchanged.
 - Android real-device validation, commercial launch, Apple/Google store

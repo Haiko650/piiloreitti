@@ -210,3 +210,41 @@ test('Ocean Journey uses one red treasure-map goal design in both puzzles',()=>{
   assert.match(css,/\.pa-board\.pa-has-goal \.th-tile\[data-art-feature="goal"\]/);
   assert.match(css,/background:var\(--pa-goal\) center\/cover no-repeat !important;/);
 });
+
+
+test('only orthogonally connected matching coral and sand cells form landscape groups',()=>{
+  const rows=[
+    'CC.WBB',
+    'C..WBB',
+    '..C...',
+    '..C.B.',
+    '......'
+  ];
+  const terrain=rows.join('').split('').map(ch=>ch==='C'?'coral':ch==='B'?'beach':'water');
+  const regions=visuals.terrainRegions(terrain,6,5);
+  assert.deepEqual(regions.map(r=>[r.kind,Array.from(r.cells)]),[
+    ['coral',[0,1,6]],
+    ['beach',[4,5,10,11]],
+    ['coral',[14,20]],
+    ['beach',[22]]
+  ]);
+  assert.equal(visuals.terrainRegions(['coral','coral'],3,2).length,0);
+  assert.equal(visuals.terrainRegions(['coral'],1,1).length,1);
+  assert.equal(visuals.terrainRegions(['water'],1,1).length,0);
+});
+
+test('both renderers paint contiguous landscape below unchanged input tiles',()=>{
+  const shared=file('js/visual-assets.js');
+  const daily=file('js/game.js');
+  const th=file('js/treasure-ui.js');
+  const css=file('css/visual-polish.css');
+  assert.match(shared,/function paintLandscape\(board,width,height\)/);
+  assert.match(shared,/ResizeObserver/);
+  assert.match(shared,/pointer-events:none;z-index:0/);
+  assert.match(shared,/const members=new Set\(region.cells\)/);
+  assert.match(daily,/visualAssets\.paintLandscape\(board,cfg\.size,cfg\.size\)/);
+  assert.match(th,/visualAssets\.paintLandscape\(board,level\.width,level\.height\)/);
+  assert.match(css,/\.pa-landscape-layer/);
+  assert.match(css,/\.pa-region-cell\[data-terrain="coral"\]/);
+  assert.match(css,/background:transparent!important/);
+});
