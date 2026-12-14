@@ -124,7 +124,7 @@ test('no changes to old level identities or old save keys',()=>{
   const body=read('js/treasure-campaign-v2.js');
   assert.ok(!body.includes('extensions.treasureHunt='));
   assert.equal(release.catalog.tutorial.levelIds.length,3);
-  assert.equal(release.levels.length,7);
+  assert.equal(release.levels.length,63);
 });
 
 test('world area pins use stable section IDs and valid image-independent positions',()=>{
@@ -219,7 +219,7 @@ test('Coral Coast path stays continuous and neighboring stops are approximately 
     assert.ok(Math.abs(ratio-.5)<.00001,'Level gap '+i+' should be halved, got '+ratio);
   }
   const display=layout.getDisplaySections(release.catalog.areas[0]).at(-1);
-  const d=layout.pathForUp(display.nodes,false,true);
+  const d=layout.pathForUp(display.nodes,false,false);
   assert.equal((d.match(/M/g)||[]).length,1,'Only one continuous stroke starts');
   assert.equal((d.match(/ C/g)||[]).length,display.nodes.length-1);
   const renderer=read('js/treasure-campaign-v2.js');
@@ -229,7 +229,7 @@ test('Coral Coast path stays continuous and neighboring stops are approximately 
   assert.match(renderer,/path\.setAttribute\('d',up/);
 });
 
-test('Coral Coast preview route has exactly 60 map stops, without publishing them',()=>{
+test('Coral Coast release has sixty playable nodes on the finished map',()=>{
   const area=release.catalog.areas[0];
   const sections=layout.getPreviewDisplaySections(area);
   assert.equal(sections.length,6);
@@ -237,14 +237,14 @@ test('Coral Coast preview route has exactly 60 map stops, without publishing the
   assert.equal(sections.at(-1).id,'coral-shallows-01');
   const nodes=sections.flatMap(section=>section.nodes);
   assert.equal(nodes.length,60);
-  assert.equal(nodes.filter(node=>node.preview).length,56);
+  assert.equal(nodes.filter(node=>node.preview).length,0);
   assert.deepEqual(sections.at(-1).nodes.map(node=>node.levelId),area.levelIds);
   assert.ok(sections.every(section=>
     section.nodes.every((node,i,list)=>i===0||node.y<list[i-1].y)));
   assert.ok(sections.every(section=>
     section.nodes.every(node=>node.x>=.25&&node.x<=.75&&node.y>=0&&node.y<=1)));
-  assert.equal(release.levels.length,7,'No new playable stages are generated');
-  assert.equal(worldsForPreview().levelIds.length,4);
+  assert.equal(release.levels.length,63,'All sixty Coral Coast levels are published');
+  assert.equal(worldsForPreview().levelIds.length,60);
   function worldsForPreview(){return release.catalog.areas[0];}
 });
 
