@@ -220,7 +220,9 @@ test('shared water tiles load their textured WebP in both real game boards',{tim
     const tile=page.locator(boardSelector+' '+tileSelector+'[data-terrain="water"]').first();
     await tile.waitFor();
     const result=await tile.evaluate(async element=>{
-      const css=getComputedStyle(element).backgroundImage;
+      // Visual Standard 1.0 paints the texture on the whole board, not
+      // on every individual square. Verify the real rendered owner.
+      const css=getComputedStyle(element.closest('.pa-board')).backgroundImage;
       const urls=[...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map(match=>match[1]);
       const url=urls.find(value=>value.includes('pathle-water-tile.webp'));
       if(!url)return {css,url:null,naturalWidth:0,naturalHeight:0};
