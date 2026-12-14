@@ -1,6 +1,6 @@
-/* TH.6A.2 – first playable Water World slice.
+/* TH.6A.2 – Water World's complete 60-level Coral Coast release.
  * The release plan is deliberately separate from artwork and from the
- * retired 30-level generator campaign. New content is appended in order.
+ * retired 30-level generator campaign. Existing level IDs and the first four generated puzzles are immutable.
  */
 (function(root){
   'use strict';
@@ -13,7 +13,7 @@
   }
   const {worlds,generator}=modules();
   const SEED='pathle-water-world-v2-20261105';
-  const RELEASE_COUNT=4;
+  const RELEASE_COUNT=60;
   const levels=Object.freeze(Array.from({length:RELEASE_COUNT},(_,index)=>{
     const generated=generator.generateLevel(index+1,SEED);
     return Object.freeze({...generated,

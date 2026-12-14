@@ -74,7 +74,7 @@ function harness(initial=original(),navigationOptions=null){
     }[s]||null),
     body:{dataset:{}}
   };
-  $('headerBack').href='index.html?pathle-update=1.5.64';
+  $('headerBack').href='index.html?pathle-update=1.5.65';
   $('thLeaveDialog').hidden=true;
   $('thCampaignError').hidden=true;
   $('thVictory').hidden=true;
@@ -213,8 +213,8 @@ test('three tutorial finishes unlock Water World and first Coral Coast stage',as
   assert.equal(worldHaikos[0].children.length,1,'Haiko should have no progress badge');
   assert.equal(worldHaikos[0].children[0].className,'th-v2-haiko-sprite');
   assert.equal(coral.children.find(item=>item.className==='th-v2-world-pin-progress').textContent,
-    '0 / 4 CLEARED');
-  assert.match(worldHaikos[0]['aria-label'],/Coral Coast, 0 of 4 levels cleared/);
+    '0 / 60 CLEARED');
+  assert.match(worldHaikos[0]['aria-label'],/Coral Coast, 0 of 60 levels cleared/);
   assert.equal(coral.wasScrolled,true,'Current area should be located when entering world');
   h.$('thV2WorldBack').click();
   assert.equal(coral.wasScrolled,true,'Find my area should scroll to the current area');
@@ -227,8 +227,8 @@ test('three tutorial finishes unlock Water World and first Coral Coast stage',as
     .filter(x=>x.classList.contains('th-v2-node')).length,60);
   const previews=sections.flatMap(section=>section.children)
     .filter(x=>x.classList.contains('is-coming-soon'));
-  assert.equal(previews.length,56);
-  assert.ok(previews.every(x=>x.disabled&&x.children[1].textContent==='Coming soon'));
+  assert.equal(previews.length,0);
+  assert.equal(sections.flatMap(section=>section.children).filter(x=>x.classList.contains('is-locked')).length,59);
   assert.equal(sections.at(-1).children.filter(x=>x.classList.contains('th-v2-node')).length,4);
   // The real <img> now owns the WebP; no redundant CSS background requests.
   assert.equal(sections.at(-1).properties['--th-base-art'],undefined);
@@ -321,7 +321,7 @@ test('Coral Coast current stage changes only after a successful saved victory',a
   assert.equal(marker.children.length,1);
   assert.equal(marker.children[0].className,'th-v2-haiko-sprite');
   assert.match(h.$('thV2AreaSummary').textContent,/^1 \/ 4 CLEARED/);
-  assert.match(marker['aria-label'],/next level 2 of 4/);
+  assert.match(marker['aria-label'],/next level 2 of 60/);
   assert.equal(marker.style.left,next.style.left);
   assert.equal(marker.style.top,next.style.top);
   h.root.PathleTreasureCampaign.showWorld();
@@ -330,7 +330,7 @@ test('Coral Coast current stage changes only after a successful saved victory',a
   const coralPin=h.$('thV2WorldPins').children.flatMap(section=>section.children)
     .find(item=>item.classList.contains('th-v2-world-pin')&&item.textContent.startsWith('Coral Coast'));
   assert.equal(coralPin.children.find(item=>item.className==='th-v2-world-pin-progress').textContent,
-    '1 / 4 CLEARED');
+    '1 / 60 CLEARED');
   assert.equal(worldMarker.children.length,1);
   assert.equal(h.root.PathleTreasureCampaign.canEnter(4),true);
   assert.equal(h.root.PathleTreasureCampaign.canEnter(5),false);
@@ -369,13 +369,13 @@ test('after clearing all released Coral Coast stages Find Haiko locates the last
   h.root.PathleTreasureCampaign.openArea('coral-coast');
   const sections=h.$('thV2AreaCanvas').children;
   const last=sections.flatMap(section=>section.children).find(item=>
-    item.classList.contains('th-v2-node')&&item.children[0].textContent==='4');
+    item.classList.contains('th-v2-node')&&item.children[0].textContent==='60');
   assert.equal(last.classList.contains('is-complete'),true);
   assert.equal(last.wasScrolled,true,'Completed area should focus the furthest stage');
   h.$('thV2AreaHere').click();
   assert.equal(last.wasScrolled,true);
-  assert.equal(h.storage.data.extensions.treasureHuntV2.records['th-water-coral-004'].bestMoves,
-    solver.solve(release.levels[6]).optimalMoves);
+  assert.equal(h.storage.data.extensions.treasureHuntV2.records['th-water-coral-060'].bestMoves,
+    solver.solve(release.levels[62]).optimalMoves);
 });
 
 test('new visitor without shared DB gets one safe initialized record',async()=>{
@@ -407,7 +407,7 @@ test('Coral Coast World button and Android Back preserve hierarchical navigation
   assert.equal(h.root.location.assigned.length,1);
   const worldHome=new URL(h.root.location.assigned[0],'https://haiko650.github.io/piiloreitti/');
   assert.equal(worldHome.pathname,'/piiloreitti/index.html');
-  assert.equal(worldHome.searchParams.get('pathle-update'),'1.5.64');
+  assert.equal(worldHome.searchParams.get('pathle-update'),'1.5.65');
   assert.match(worldHome.searchParams.get('fresh'),/^\d+$/,
     'The Water World home button requests fresh HTML');
 });
@@ -424,7 +424,7 @@ test('Coral Coast top-left home button opens main menu directly',async()=>{
   assert.equal(h.root.location.assigned.length,1);
   const areaHome=new URL(h.root.location.assigned[0],'https://haiko650.github.io/piiloreitti/');
   assert.equal(areaHome.pathname,'/piiloreitti/index.html');
-  assert.equal(areaHome.searchParams.get('pathle-update'),'1.5.64');
+  assert.equal(areaHome.searchParams.get('pathle-update'),'1.5.65');
   assert.match(areaHome.searchParams.get('fresh'),/^\d+$/,
     'Coral Coast Home must bypass stale cached HTML');
   assert.equal(h.root.PathleTreasureCampaign.getView(),'area',
@@ -535,7 +535,7 @@ test('a finished Coral Coast area keeps Haiko on the final unlocked level',async
   const coralPin=h.$('thV2WorldPins').children.flatMap(section=>section.children)
     .find(item=>item.classList.contains('th-v2-world-pin')&&item.textContent.startsWith('Coral Coast'));
   assert.equal(coralPin.children.find(item=>item.className==='th-v2-world-pin-progress').textContent,
-    '4 / 4 CLEARED');
+    '60 / 60 CLEARED');
   h.root.PathleTreasureCampaign.openArea('coral-coast');
   const marker=h.$('thV2AreaCanvas').children.flatMap(section=>section.children)
     .find(item=>item.classList.contains('th-v2-area-haiko'));

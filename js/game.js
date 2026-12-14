@@ -612,7 +612,23 @@ el('journeyQuick').onclick=()=>showScreen('journey');el('openHideout').onclick=(
 el('storyPrev').onclick=()=>{if(storyIndex>0){storyIndex--;paintStory()}};
 el('storyNext').onclick=()=>{if(storyIndex<storyPages.length-1){storyIndex++;paintStory()}else closeStory()};
 el('storySkip').onclick=closeStory;
-el('howPlaySettings').onclick=()=>{settingsClose();openStory(guideIntro)};
+function closeHowPlay(){
+ const modal=el('howPlayModal');
+ if(modal.hidden)return;
+ modal.hidden=true;
+ (screen==='game'?el('gameSettings'):el('homeSettings')).focus();
+}
+function openHowPlay(){
+ settingsClose();
+ el('howPlayModal').hidden=false;
+ el('howPlayClose').focus();
+}
+el('howPlaySettings').onclick=openHowPlay;
+el('howPlayClose').onclick=closeHowPlay;
+el('howPlayModal').onclick=e=>{if(e.target===el('howPlayModal'))closeHowPlay()};
+el('howPlayModal').addEventListener('keydown',e=>{
+ if(e.key==='Tab'&&!el('howPlayModal').hidden){e.preventDefault();el('howPlayClose').focus();}
+});
 el('resultShare').onclick=()=>el('share').click();
 window.addEventListener('resize',()=>{requestSizeBoard();positionStoryFocus()});
 el('closeSettings').onclick=settingsClose;el('doneSettings').onclick=settingsClose;el('settingsModal').onclick=e=>{if(e.target===el('settingsModal'))settingsClose()};el('soundSwitch').onchange=e=>{sound=e.target.checked;recordPreferenceChange('settings','sound',sound)};el('musicSwitch').onchange=e=>{musicOn=e.target.checked;recordPreferenceChange('settings','music',musicOn);activateAudio()};el('ambientSwitch').onchange=e=>{ambientOn=e.target.checked;recordPreferenceChange('settings','ambient',ambientOn);activateAudio()};
@@ -621,7 +637,7 @@ el('playDaily').onclick=()=>{if(adventure.completedDays>=7&&!chestState.opened){
 el('reset').onclick=resetLevel;el('next').onclick=nextLevel;el('resultHome').onclick=()=>{const wasReward=(mode==='dev'||mode==='daily')&&game.day===7&&allDone()&&(mode==='dev'||!chestState.opened);toHome();if(wasReward)showReward()};el('resultRetry').onclick=resetLevel;el('resultNext').onclick=nextLevel;
 el('resultModal').onclick=e=>{if(e.target===el('resultModal'))el('resultModal').hidden=true};el('openChest').onclick=unlockChest;el('rewardClose').onclick=()=>{clearTimeout(chestTimer);el('rewardModal').hidden=true;equipGold();showScreen(rewardPreview?'home':'hideout')};
 el('share').onclick=async()=>{if(mode!=='daily'||!allDone())return;const text=shareText();try{if(navigator.share){await navigator.share({title:'Pathle',text});return}if(navigator.clipboard){await navigator.clipboard.writeText(text);alert('Results copied!');return}}catch(e){if(e.name==='AbortError')return}prompt('Copy:',text)};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!el('storyModal').hidden)closeStory();else if(!el('settingsModal').hidden)settingsClose();else if(!el('rewardModal').hidden){if(el('openChest').hidden){el('rewardModal').hidden=true;renderHome()}}else if(!el('resultModal').hidden)el('resultModal').hidden=true}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!el('howPlayModal').hidden)closeHowPlay();else if(!el('storyModal').hidden)closeStory();else if(!el('settingsModal').hidden)settingsClose();else if(!el('rewardModal').hidden){if(el('openChest').hidden){el('rewardModal').hidden=true;renderHome()}}else if(!el('resultModal').hidden)el('resultModal').hidden=true}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(screen==='home')renderHome();else if(mode==='daily'&&game&&game.date!==today())toHome()}updateAudioScene()});
 // On HTTPS, merely opening the game must not rotate recovery snapshots.
 // file:// previews retain the legacy localStorage startup behavior.

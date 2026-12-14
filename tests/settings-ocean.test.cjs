@@ -54,3 +54,17 @@ test('previous Settings events and saved audio preference updates remain connect
   assert.match(css,/@media\(max-height:660px\)/);
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 });
+
+
+test('How to Play is a standalone accessible modal explaining both modes',()=>{
+ const html=read('index.html');
+ const game=read('js/game.js');
+ assert.match(html,/id="howPlayModal" hidden/);
+ assert.match(html,/aria-labelledby="howPlayTitle"/);
+ assert.match(html,/id="howPlayClose"/);
+ assert.match(html,/Daily Challenge<\/h3>/);
+ assert.match(html,/Treasure Hunt<\/h3>/);
+ assert.match(html,/worse attempt never overwrites your personal best/);
+ assert.match(game,/el\('howPlaySettings'\)\.onclick=openHowPlay/);
+ assert.doesNotMatch(game,/el\('howPlaySettings'\)\.onclick=\(\)=>\{settingsClose\(\);openStory\(guideIntro\)\}/);
+});

@@ -47,23 +47,23 @@
           }),
           'coral-coast-section-02':Object.freeze({
             base:BASE+'coral-coast/coral-coast-section-02-gardens.webp',
-            details:null,alt:'Coral Gardens — coming soon levels 5–16'
+            details:null,alt:'Coral Gardens — levels 5–16'
           }),
           'coral-coast-section-03':Object.freeze({
             base:BASE+'coral-coast/coral-coast-section-03-seagrass.webp',
-            details:null,alt:'Seagrass Bay — coming soon levels 17–28'
+            details:null,alt:'Seagrass Bay — levels 17–28'
           }),
           'coral-coast-section-04':Object.freeze({
             base:BASE+'coral-coast/coral-coast-section-04-shipwreck.webp',
-            details:null,alt:'Shipwreck Reef — coming soon levels 29–40'
+            details:null,alt:'Shipwreck Reef — levels 29–40'
           }),
           'coral-coast-section-05':Object.freeze({
             base:BASE+'coral-coast/coral-coast-section-05-rocky.webp',
-            details:null,alt:'Rocky Passage — coming soon levels 41–52'
+            details:null,alt:'Rocky Passage — levels 41–52'
           }),
           'coral-coast-section-06':Object.freeze({
             base:BASE+'coral-coast/coral-coast-section-06-gate.webp',
-            details:null,alt:'Current Gate — coming soon levels 53–60'
+            details:null,alt:'Current Gate — levels 53–60'
           })
         })
       })

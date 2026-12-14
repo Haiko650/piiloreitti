@@ -398,3 +398,30 @@ body.th-page .th-panel:not([hidden]) .th-v2-level-guide{
 @media(prefers-reduced-motion:reduce){
   body.game-active #gameScreen .gameOcean .sunRays{animation:none!important;}
 }
+
+/* Continuous water — the board is one sea, with touch targets quietly gridded.
+   Decorative water images remain theme-driven and shared across both modes.
+   Coral/shore grouping is a later landscape-layer task. */
+body.game-active #playPanel #board.board{
+  gap:1px;
+  background:linear-gradient(145deg,#2cbed1,#0a8eae 54%,#067aa4);
+}
+body.game-active #board .tile[data-terrain="water"]{
+  border:1px solid #b8faff35;
+  border-radius:3px;
+  box-shadow:inset 0 0 0 1px #e6ffff17;
+}
+body.game-active #board .tile.current,
+body.game-active #board .tile.visited,
+body.game-active #board .tile.wrong{
+  border-radius:5px;
+}
+body.th-page .th-panel:not([hidden]) .th-board{
+  gap:1px;
+  background:linear-gradient(140deg,#27bed0,#0987b2);
+}
+body.th-page .th-board .th-tile[data-terrain="water"]{
+  border-color:#c3ffff36;
+  border-radius:3px;
+  box-shadow:inset 0 0 0 1px #e6ffff13;
+}

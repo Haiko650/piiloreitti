@@ -280,13 +280,14 @@ test('Coral Coast renders 60 markers, disabled previews and Return to Haiko',{ti
     assert.equal(await sections.count(),6);
     assert.equal(await page.locator('#thV2AreaCanvas .th-v2-node').count(),60);
     const future=page.locator('#thV2AreaCanvas .th-v2-node.is-coming-soon');
-    assert.equal(await future.count(),56);
+    assert.equal(await future.count(),0);
     assert.equal(await page.locator('#thV2AreaCanvas .th-v2-node.is-next').count(),1);
+    assert.equal(await page.locator('#thV2AreaCanvas .th-v2-node.is-locked').count(),59);
     const previews=await future.evaluateAll(items=>items.map(el=>({
       disabled:el.disabled,label:el.textContent.includes('Coming soon')
     })));
     assert.ok(previews.every(item=>item.disabled&&item.label),
-      'Preview markers must be disabled and labeled Coming soon');
+      'Published Coral Coast must not contain coming-soon markers');
     const imageSources=await sections.locator('.th-v2-art-base img').evaluateAll(items=>
       items.map(img=>new URL(img.src).pathname));
     assert.equal(imageSources.length,6);

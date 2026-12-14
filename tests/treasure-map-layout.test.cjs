@@ -12,7 +12,7 @@ const mutable=o=>JSON.parse(JSON.stringify(o));
 test('Coral Coast numbered stops are twice as close while retaining their map section',()=>{
   const area=release.catalog.areas[0];
   const sections=layout.getSections(area);
-  assert.equal(sections.length,1);
+  assert.ok(sections.length>1);
   assert.equal(sections[0].id,'coral-shallows-01');
   assert.equal(sections[0].nodes.length,4);
   assert.deepEqual(sections[0].nodes.map(n=>[n.x,n.y]),[
@@ -20,16 +20,16 @@ test('Coral Coast numbered stops are twice as close while retaining their map se
   ]);
 });
 
-test('appending 60 levels creates independent scrolling artwork segments',()=>{
+test('appending sixty additional levels preserves published Coral Coast map IDs',()=>{
   const area=mutable(release.catalog.areas[0]);
   const oldIds=area.levelIds.slice();
-  const extras=Array.from({length:60-oldIds.length},(_,i)=>
+  const extras=Array.from({length:60},(_,i)=>
     'th-water-coral-'+String(i+oldIds.length+1).padStart(3,'0'));
   area.levelIds=[...oldIds,...extras];
   const sections=layout.getSections(area);
   assert.ok(sections.length>5);
-  assert.deepEqual(sections[0].nodes.map(n=>n.levelId),oldIds);
-  assert.equal(sections.flatMap(s=>s.nodes.map(n=>n.levelId)).length,60);
+  assert.deepEqual(sections[0].nodes.map(n=>n.levelId),oldIds.slice(0,4));
+  assert.equal(sections.flatMap(s=>s.nodes.map(n=>n.levelId)).length,120);
   assert.equal(new Set(sections.map(s=>s.id)).size,sections.length);
   for(const section of sections){
     assert.ok(section.nodes.every(n=>n.x>=0&&n.x<=1&&n.y>=0&&n.y<=1));
@@ -149,17 +149,18 @@ test('Coral Coast level 1 is at the bottom, with unchanged level IDs and map art
   assert.equal(area.map.travelDirection,'up');
   const logical=layout.getSections(area);
   const visual=layout.getDisplaySections(area);
-  assert.equal(visual.length,1);
-  assert.equal(visual[0].id,logical[0].id);
-  assert.deepEqual(visual[0].nodes.map(n=>n.levelId),area.levelIds);
-  assert.deepEqual(visual[0].nodes.map(n=>n.x),[.36,.63,.405,.595]);
+  assert.equal(visual.length,logical.length);
+  const firstSection=visual.at(-1);
+  assert.equal(firstSection.id,logical[0].id);
+  assert.deepEqual(firstSection.nodes.map(n=>n.levelId),area.levelIds.slice(0,4));
+  assert.deepEqual(firstSection.nodes.map(n=>n.x),[.36,.63,.405,.595]);
   const expectedY=[.695,.58,.445,.32];
-  visual[0].nodes.forEach((node,i)=>assert.ok(Math.abs(node.y-expectedY[i])<1e-10));
-  assert.ok(visual[0].nodes.every((node,i,all)=>i===0||node.y<all[i-1].y));
+  firstSection.nodes.forEach((node,i)=>assert.ok(Math.abs(node.y-expectedY[i])<1e-10));
+  assert.ok(firstSection.nodes.every((node,i,all)=>i===0||node.y<all[i-1].y));
   assert.equal(layout.getSections(area)[0].nodes[0].y,.305,
     'Orientation must not mutate the new map coordinates');
-  assert.equal(layout.pathForUp(visual[0].nodes,false,false).startsWith('M360 903.5'),true);
-  assert.equal(art.forSection('coral-coast',visual[0].id).base,
+  assert.equal(layout.pathForUp(firstSection.nodes,false,true).startsWith('M360 903.5'),true);
+  assert.equal(art.forSection('coral-coast',firstSection.id).base,
     art.forSection('coral-coast',logical[0].id).base);
   assert.deepEqual(release.levels.slice(3).map(l=>l.id),area.levelIds);
 });
@@ -171,7 +172,7 @@ test('60 or 120 levels render as bottom-to-top sections with connected upward tr
     area.levelIds=[
       ...area.levelIds,
       ...Array.from({length:count-area.levelIds.length},(_,i)=>
-        'th-water-coral-'+String(i+5).padStart(3,'0'))
+        'th-water-coral-'+String(i+area.levelIds.length+1).padStart(3,'0'))
     ];
     const original=layout.getSections(area);
     const display=layout.getDisplaySections(area);
@@ -217,8 +218,8 @@ test('Coral Coast path stays continuous and neighboring stops are approximately 
     const ratio=distance(now[i-1],now[i])/distance(old[i-1],old[i]);
     assert.ok(Math.abs(ratio-.5)<.00001,'Level gap '+i+' should be halved, got '+ratio);
   }
-  const display=layout.getDisplaySections(release.catalog.areas[0])[0];
-  const d=layout.pathForUp(display.nodes,false,false);
+  const display=layout.getDisplaySections(release.catalog.areas[0]).at(-1);
+  const d=layout.pathForUp(display.nodes,false,true);
   assert.equal((d.match(/M/g)||[]).length,1,'Only one continuous stroke starts');
   assert.equal((d.match(/ C/g)||[]).length,display.nodes.length-1);
   const renderer=read('js/treasure-campaign-v2.js');

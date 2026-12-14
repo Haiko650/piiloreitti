@@ -56,10 +56,10 @@
       })))
     })));
   }
-  // Coral Coast's 60-stop route is presentation only. Only entries in
-  // area.levelIds are playable: preview IDs never enter catalog/save data.
-  // Keep the original four nodes in their approved positions; spread the
-  // remaining stops across five additional 1300px illustrated sections.
+  // Coral Coast's full 60-stop route is now published as stable levels.
+  // Keep the original four nodes in their approved positions; distribute
+  // later stops across five additional illustrated sections. Unpublished
+  // future areas can still use preview IDs without saving them.
   function getPreviewDisplaySections(area){
     if(!area||area.id!=='coral-coast'||area.status!=='released')
       return getDisplaySections(area);

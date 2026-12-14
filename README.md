@@ -2,14 +2,14 @@
 
 Pathle is a mobile-first, static HTML/CSS/JavaScript puzzle game. Its two playable experiences are **Daily Adventure** and **Treasure Hunt**.
 
-**Current development version:** DEV 1.5.57 (9 November 2026). All new changes are developed and tested on `pathle-modular-dev`. Do **not** merge, push, or change `main` without explicit approval.
+**Current development version:** DEV 1.5.65 (December 2026). All new changes are developed and tested on `pathle-modular-dev`. Do **not** merge, push, or change `main` without explicit approval.
 
 ## Play and develop
 
 - Player entry: `index.html` — the home menu and Daily Adventure.
 - Treasure Hunt entry: `treasure-hunt.html` — first-run three-puzzle tutorial, Water World overview, and Coral Coast.
 - The published development page is sourced from the GitHub Pages branch configuration. Check GitHub Actions for the latest publication status. The GitHub-hosted page may be cached; refresh after a new development version.
-- The current Coral Coast displays **60 map markers**, but only **levels 1–4** are released and playable. Markers 5–60 are deliberately labelled *Coming soon*. Do not treat unreleased levels as missing puzzles.
+- The current Coral Coast displays **60 map markers**, but **all 60 Coral Coast levels are playable**. The first four stage IDs and layouts remain stable for existing saves. Tropical Islands, Open Ocean, and Space Adventure are not yet published.
 
 ## Architecture
 
