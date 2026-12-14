@@ -23,7 +23,7 @@
       treasures:Object.freeze([...generated.treasures]),
       effects:Object.freeze([])});
   }));
-  const nodes=Object.freeze(Object.fromEntries(levels.map((level,index)=>[
+  const nodes=Object.freeze(Object.fromEntries(levels.slice(0,4).map((level,index)=>[
     level.id,
     Object.freeze({sectionId:'coral-shallows-01',
       // Keep the same left-right rhythm, at half the former physical
