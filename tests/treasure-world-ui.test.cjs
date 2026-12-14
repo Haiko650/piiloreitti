@@ -457,7 +457,7 @@ test('returning home and checking updates always request a fresh index document'
  assert.match(html,/class="th-back" href="index\.html\?pathle-update=1\.5\.67"/);
  assert.match(js,/headerBack\?\.getAttribute\?\.\('href'\)\|\|'index\.html'/);
  assert.match(js,/root\.location\.assign\(home\+separator\+'fresh='\+Date\.now\(\)\)/);
- assert.match(home,/js\/version\.js\?v=bf5f05d4cad9/);
+ assert.match(home,/js\/version\.js\?v=23dadafc7e06/);
  assert.match(home,/id="playTreasure" href="treasure-hunt\.html\?v=1\.5\.67"/);
  assert.match(read('js/version.js'),/url\.searchParams\.set\('fresh',String\(Date\.now\(\)\)\)/);
 });
