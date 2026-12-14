@@ -10,19 +10,20 @@
   // One shared approved Water World tile. Future chapters (e.g. space)
   // select their own art via environment overrides, with no rule changes.
   const WATER_TILE='images/skins/pathle-water-tile.webp';
+  const OCEAN_GOAL='images/skins/pathle-goal-map.svg';
   const ART=Object.freeze({
     shared:Object.freeze({
       water:null,coral:null,beach:null,forest:null,current:null,rock:null,
       wave:null,fin:'images/skins/haiko-fin.webp',finRear:'images/skins/haiko-fin-rear.webp',start:null,goal:null,pearl:null,treasure:null,haikoPeek:null
     }),
     environments:Object.freeze({
-      'coral-reef':Object.freeze({water:WATER_TILE}),
-      coast:Object.freeze({water:WATER_TILE}),
-      ocean:Object.freeze({water:WATER_TILE}),
-      river:Object.freeze({water:WATER_TILE}),
-      forest:Object.freeze({water:WATER_TILE}),
+      'coral-reef':Object.freeze({water:WATER_TILE,goal:OCEAN_GOAL}),
+      coast:Object.freeze({water:WATER_TILE,goal:OCEAN_GOAL}),
+      ocean:Object.freeze({water:WATER_TILE,goal:OCEAN_GOAL}),
+      river:Object.freeze({water:WATER_TILE,goal:OCEAN_GOAL}),
+      forest:Object.freeze({water:WATER_TILE,goal:OCEAN_GOAL}),
       // Deliberate placeholder: Space Adventure gets its own artwork.
-      space:Object.freeze({water:null})
+      space:Object.freeze({water:null,goal:null})
     })
   });
   const validPath=value=>typeof value==='string'&&/^images\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:webp|png|svg|avif)$/i.test(value);

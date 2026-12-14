@@ -16,6 +16,9 @@ and Treasure Hunt equally.
 - Current, visited, mistake, obstacle, goal and treasure cues remain distinct.
   All terrain art is still selected through the existing visual-assets
   environment registry, so future Space artwork can replace the ocean.
+- The enlarged water background is cropped to hide the original single-tile bevel.
+- Both modes use the same red pirate-map X: Treasure Hunt's replaceable SVG
+  goal matches Daily Challenge's existing illustrated goal.
 - Treasure Hunt's previously dark empty areas use softly blended reef
   artwork, particularly around small tutorial boards.
 - Treasure Hunt navigation, counters, instruction ribbon and buttons now

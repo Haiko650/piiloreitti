@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Red X marked on an old treasure map">
+<defs>
+<linearGradient id="paper" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#fff5c8"/><stop offset=".58" stop-color="#f0d99c"/><stop offset="1" stop-color="#c69864"/>
+</linearGradient>
+<linearGradient id="red" x1="0" x2=".8" y1="0" y2="1">
+<stop stop-color="#ffab78"/><stop offset=".45" stop-color="#f05543"/><stop offset="1" stop-color="#b92b34"/>
+</linearGradient>
+</defs>
+<path d="M14 15Q29 11 49 15Q71 10 87 18L83 38L86 57L82 83Q61 87 45 82Q25 88 13 80L18 55L13 34Z" fill="#784c29" stroke="#5d3d2c" stroke-width="3"/>
+<path d="M19 19Q35 16 49 19Q70 16 81 21L78 38L82 56L78 77Q60 82 44 78Q29 82 19 75L21 55L18 35Z" fill="url(#paper)" stroke="#fff1bc" stroke-width="2.5"/>
+<path d="M25 29Q39 34 39 21M71 29Q77 39 68 45M27 67Q36 65 43 75" stroke="#967247" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".8"/>
+<path d="M34 34L67 67M66 33L33 68" stroke="#8c352c" stroke-width="15" stroke-linecap="round"/>
+<path d="M34 34L67 67M66 33L33 68" stroke="url(#red)" stroke-width="9.5" stroke-linecap="round"/>
+<path d="M34 34L66 66" stroke="#ffd19e" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+<path d="M7 83Q18 76 29 84Q39 76 48 84L47 94H8Z" fill="#457b96" stroke="#1b5677" stroke-width="2"/>
+<path d="M66 87Q78 77 94 82L95 94H65Z" fill="#638e9e" stroke="#215971" stroke-width="2"/>
+<path d="M9 78Q18 67 18 56M86 82Q92 69 95 64" fill="none" stroke="#48bb83" stroke-width="4" stroke-linecap="round"/>
+</svg>

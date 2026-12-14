@@ -11,6 +11,7 @@ test('all required artwork slots are centralized and themes do not modify rules'
   for(const slot of ['water','coral','beach','forest','current','rock','wave','fin','finRear','start','goal','pearl','treasure','haikoPeek']){
     assert.ok(visuals.ASSET_KEYS.includes(slot),'missing '+slot);
     const expected=slot==='water'?'images/skins/pathle-water-tile.webp':
+      slot==='goal'?'images/skins/pathle-goal-map.svg':
       slot==='fin'?'images/skins/haiko-fin.webp':
       slot==='finRear'?'images/skins/haiko-fin-rear.webp':null;
     assert.equal(visuals.getAsset(slot,'coast'),expected);
@@ -194,4 +195,18 @@ test('water tile CSS URL resolves to page origin rather than the CSS directory',
   // its theme independently without hardcoding a GitHub Pages hostname.
   assert.equal(visuals.getAsset('water','coast'),path);
   assert.match(file('js/visual-assets.js'),/cssImage\(path,baseURI\)/);
+});
+
+test('Ocean Journey uses one red treasure-map goal design in both puzzles',()=>{
+  const svg=file('images/skins/pathle-goal-map.svg');
+  assert.match(svg,/viewBox="0 0 100 100"/);
+  assert.match(svg,/linearGradient id="red"/);
+  assert.match(svg,/path d="M34 34L67 67/);
+  for(const name of ['coral-reef','coast','ocean','river','forest']){
+    assert.equal(visuals.getAsset('goal',name),'images/skins/pathle-goal-map.svg');
+  }
+  assert.equal(visuals.getAsset('goal','space'),null);
+  const css=file('css/visual-assets.css');
+  assert.match(css,/\.pa-board\.pa-has-goal \.th-tile\[data-art-feature="goal"\]/);
+  assert.match(css,/background:var\(--pa-goal\) center\/cover no-repeat !important;/);
 });
