@@ -63,7 +63,7 @@ test('home screen version label is an accessible small update button',()=>{
   const tools=html.indexOf('class="topTools"',start);
   assert.ok(start>=0&&badge>start&&tools>badge);
   assert.match(html,/<button[^>]*id="homeBuildBadge"[^>]*>DEV · v1\.5\.67<\/button>/);
-  assert.match(html,/js\/version\.js\?v=bf5f05d4cad9/);
+  assert.match(html,/js\/version\.js\?v=23dadafc7e06/);
   // The menu URL must bust Treasure Hunt HTML cache, not just the index cache.
   assert.match(html,/id="playTreasure" href="treasure-hunt\.html\?v=1\.5\.67"/);
   assert.match(html,/css\/home-reef\.css\?v=28c5eadb8991/);
