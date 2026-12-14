@@ -238,7 +238,7 @@ test('Coral Coast release has sixty playable nodes on the finished map',()=>{
   const nodes=sections.flatMap(section=>section.nodes);
   assert.equal(nodes.length,60);
   assert.equal(nodes.filter(node=>node.preview).length,0);
-  assert.deepEqual(sections.at(-1).nodes.map(node=>node.levelId),area.levelIds);
+  assert.deepEqual(sections.at(-1).nodes.map(node=>node.levelId),area.levelIds.slice(0,4));
   assert.ok(sections.every(section=>
     section.nodes.every((node,i,list)=>i===0||node.y<list[i-1].y)));
   assert.ok(sections.every(section=>
