@@ -1,0 +1,94 @@
+body[data-sea="1"]{--tone:32deg}
+body[data-sea="2"]{--tone:-32deg}
+body[data-sea="3"]{--tone:58deg}
+body[data-sea="4"]{--tone:90deg}
+body[data-sea="5"]{--tone:-60deg}
+.th-v2-area-section .th-v2-art-base{filter:hue-rotate(var(--tone,0deg))}
+body.th-page[data-sea]:has(.th-panel:not([hidden])){
+  background-image:linear-gradient(145deg,hsl(calc(190deg + var(--tone,0deg)) 92% 38%/.25),transparent),var(--vault);
+}
+body.th-page.starfall:has(.th-panel:not([hidden])){
+  background-image:linear-gradient(#18054825,#12033858),url("../images/skins/orbit.webp?v=dca071ebcc8a")
+}
+body.th-page.starfall .th-panel:not([hidden]) #thBoard.th-board.pa-has-water{
+  background-image:linear-gradient(145deg,#22207974,#60066f91),var(--pa-water);
+  background-size:cover,124% 124%;border-color:#ffd5ff
+}
+body.th-page .th-panel:not([hidden]) #thBoard.th-board.pa-has-water .th-tile.sonar-step::after{
+  content:""!important;display:block!important;position:absolute;inset:8%;
+  border-radius:50%;border:3px solid white;box-shadow:0 0 6px gold,inset 0 0 9px gold;
+  background:#ffd6003d;z-index:5;pointer-events:none
+}
+body.th-page .th-panel:not([hidden]) .th-actions #sonar,#voyagePage button,#watchAgain,#navigator button,#launch button{
+  background:linear-gradient(#fff2a1,#ffb51e);color:#441904;text-shadow:none;
+  font:800 14px system-ui;border-radius:22px;border:1px solid #fff4bb;
+  padding:8px 12px;min-height:40px;box-shadow:0 3px #a64612
+}
+#voyagePage:not([hidden]){
+  position:fixed;right:9px;bottom:max(15px,env(safe-area-inset-bottom));display:flex;
+  align-items:center;gap:4px;padding:4px;background:#082855eb;color:white;font:bold 11px system-ui;
+  border-radius:32px;z-index:40;pointer-events:auto
+}
+#voyagePage button{font-size:20px;min-width:36px;padding:3px}
+#voyagePage button:disabled,#navigator button:disabled{opacity:.55}
+#navigator,#launch{
+  color:white;text-align:center;padding:0;border:0;background:#05133a;
+  font:600 15px/1.35 system-ui
+}
+#navigator::backdrop,#launch::backdrop{background:#010f32ca}
+#navigator{
+  width:min(92vw,370px);max-height:88dvh;box-sizing:border-box;padding:24px 18px;
+  background:linear-gradient(#25105644,#09154bee 34%),url("../images/skins/orbit.webp?v=dca071ebcc8a") center/cover;
+  border:2px solid #ffe6a3;border-radius:28px
+}
+#navigator h2{margin:0;color:#ffefb0;text-shadow:0 2px 6px #17073c}
+#navigator button{width:100%;margin:5px 0}
+#navigator button:is(#night,#restore),#navigator form button{
+  color:white;background:#114582;border-color:#76edff;box-shadow:0 3px #0005
+}
+#billStatus{font-size:13px;color:#c7f5ff}
+#launch{width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
+#launch>div{position:absolute}
+#launch .nightSky,#launch .oceanMoon{inset:0}
+#launch .nightSky{
+  background:radial-gradient(1.7px 1.7px at 18% 25%,white,transparent) 0 0/47px 63px,
+  radial-gradient(2px 2px at 75% 55%,#aafcff,transparent) 0 0/83px 99px,
+  radial-gradient(ellipse at bottom,#6929ac,#040b30 75%)
+}
+#launch .nightSky::after{content:"";position:absolute;inset:0;background:var(--vault) center/cover}
+#launch .oceanMoon{background:url("../images/skins/orbit.webp?v=dca071ebcc8a") center/cover}
+#launch .pod{
+  left:50%;top:60%;width:min(36vw,22vh);aspect-ratio:1;transform:translate(-85%,-30%);
+  background:radial-gradient(circle at 30% 23%,white,#71efff 8%,#15408e 60%,#061031);
+  border-radius:50%;box-shadow:0 8px 0 #f7951a,0 13px 15px #051353c9
+}
+#launch .glass{
+  position:absolute;inset:5%;border-radius:50%;border:3px solid #e8ffff;
+  background:url("../images/haiko-swimming-menu.webp?v=23b8cf3245ec") center/94% auto no-repeat;
+  box-shadow:inset 0 0 20px #98ffff
+}
+#launch .pod::before{content:"";position:absolute;left:34%;top:97%;width:32%;height:90%;
+  background:linear-gradient(#fffbea,#18dcff,transparent);clip-path:polygon(0 0,100% 0,50% 100%);opacity:0}
+#launch .caption{left:5%;right:5%;bottom:13%;font-size:clamp(18px,5vw,29px);
+  text-shadow:0 2px 5px #030423;padding:14px;background:#0d0a45d6;border-radius:22px}
+#launch button{position:absolute;bottom:4%;left:50%;transform:translateX(-50%)}
+@media(prefers-reduced-motion:no-preference){
+  #launch[open] .nightSky::after{animation:launchSea 4s ease-in forwards}
+  #launch[open] .nightSky{animation:starRush 6s linear forwards}
+  #launch[open] .oceanMoon{animation:land 10s ease-out forwards}
+  #launch[open] .pod{animation:flight 10s ease-in-out forwards}
+  #launch[open] .pod::before{animation:burn 9s linear forwards}
+}
+@keyframes launchSea{40%{transform:none}100%{transform:translateY(110%)}}
+@keyframes starRush{to{background-position:0 920px,0 540px,center}}
+@keyframes land{0%,55%{opacity:0;transform:scale(.3)}85%,100%{opacity:1;transform:none}}
+@keyframes burn{0%,12%,92%,100%{opacity:0}16%,78%{opacity:1}}
+@keyframes flight{
+  0%,12%{transform:translate(-50%,0)}
+  30%{transform:translate(-50%,-35vh) scale(.8)}
+  45%{transform:translate(15%,-28vh) rotate(65deg) scale(.5)}
+  59%{transform:translate(-120%,-44vh) rotate(310deg) scale(.25)}
+  73%{transform:translate(-40%,-32vh) rotate(350deg) scale(.6)}
+  90%{transform:translate(-85%,-24%) rotate(365deg)}
+  100%{transform:translate(-85%,-30%) rotate(360deg)}
+}

@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "scripts": {"start": "node play.mjs"},
+  "engines": {"node": ">=22"},
+  "dependencies": {"google-auth-library": "^10.0.0"}
+}

@@ -375,9 +375,26 @@
       });
     }
   }
-  function renderArea(){
-    const area=catalog.areas.find(item=>item.id===currentArea);
-    if(!area||area.status!=='released')return;
+  function renderArea(requestedPage){
+    const full=catalog.areas.find(item=>item.id===currentArea);
+    if(!full||full.status!=='released')return;
+    const total=full.levelIds.length;
+    const clearedTotal=full.levelIds.filter(id=>progress.records[id]).length;
+    const latest=Math.floor(Math.min(clearedTotal,total-1)/60);
+    const page=Number.isInteger(requestedPage)?Math.max(0,Math.min(latest,requestedPage)):latest;
+    const offset=page*60;
+    const ids=full.levelIds.slice(offset,offset+60);
+    const area={...full,title:release.chapters[page],targetLevelCount:ids.length,levelIds:ids};
+    const pager=$('voyagePage');
+    if(pager){
+      pager.hidden=latest===0;
+      $('prevSea').disabled=page===0;
+      $('nextSea').disabled=page===latest;
+      $('seaRange').textContent=(offset+1)+'–'+(offset+ids.length);
+      $('prevSea').onclick=()=>{stopHaikoWatch();renderArea(page-1)};
+      $('nextSea').onclick=()=>{stopHaikoWatch();renderArea(page+1)};
+    }
+    document.body.dataset.sea=String(page%6);
     areaTitle.textContent=area.title;
     const cleared=area.levelIds.filter(id=>Boolean(progress.records[id])).length;
     const earned=model.earnedFins(progress,area.levelIds,finsFor);
@@ -443,7 +460,7 @@
         button.style.top=(node.y*100)+'%';
         button.disabled=!available;
         const number=document.createElement('strong');
-        number.textContent=String(node.index+1);
+        number.textContent=String(offset+node.index+1);
         button.append(number);
         // The level number identifies the stop; a completed result is
         // represented by its actual number of dorsal fins, never by a
@@ -467,7 +484,7 @@
           coming.textContent='Coming soon';
           button.append(coming);
         }
-        button.setAttribute('aria-label','Level '+(node.index+1)+', '+
+        button.setAttribute('aria-label','Level '+(offset+node.index+1)+', '+
           (preview?'coming soon':score===null?(available?'ready to play':'locked'):
            'best '+score+' moves, '+earned+' '+(earned===3?'gold':earned===2?'silver':'blue')+
            ' '+(earned===1?'fin':'fins')));
@@ -477,10 +494,10 @@
         if(id===currentId){
           currentNodeElement=button;
           const completed=area.levelIds.every(levelId=>Boolean(progress.records[levelId]));
-          const nextNumber=node.index+1;
+          const nextNumber=offset+node.index+1;
           const haiko=makeHaikoMarker(area.id,
             'Haiko at '+area.title+', '+(completed?'all levels cleared':
-              'next level '+nextNumber+' of '+area.levelIds.length));
+              'next level '+nextNumber+' of '+total));
           haiko.classList.add('th-v2-area-haiko');
           haiko.style.left=(node.x*100)+'%';
           haiko.style.top=(node.y*100)+'%';
@@ -526,9 +543,11 @@
     hideError();
     boardIndex=index;
     const level=levels[index],stage=worlds.getStage(catalog,level.id);
+    const chapter=Math.max(0,Math.floor((index-3)/60));
+    document.body.dataset.sea=String(chapter%6);
     const hint=catalog.tutorial.levelIds.includes(level.id)
       ?worlds.TUTORIAL_LESSONS[index].hint
-      :'Collect every treasure and reach X. Explore '+catalog.areas.find(a=>a.id===stage.areaId).title+'!';
+      :release.chapters[chapter]+' · '+(index===levels.length-1?'One last dive before launch!':'Gather the pearls, then reach X.');
     $('thV2LevelGuide').textContent=hint;
     // A future sprite-only renderer can switch on this explicit mode.
     document.body.dataset.thVisualMode=stage.visualMode;
@@ -653,6 +672,7 @@
         ready=true;busy=false;shell.inert=false;hideError();
         showVictory({firstClear:result.firstClear,improved:result.improved,
           previousBest:previous,bestMoves:progress.records[level.id].bestMoves});
+        if(index===levels.length-1)root.PathleVoyage?.finale();
       }catch(error){
         busy=false;
         showError('Treasure Hunt progress could not be saved',error,commit);

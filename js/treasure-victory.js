@@ -59,7 +59,7 @@
     $('thWinRecord').textContent = (saveInfo?saveInfo.firstClear:oldBest===undefined)?'FIRST CLEAR!':improved?'NEW BEST!':'WELL DONE!';
     const tierNames = {gold:'GOLDEN PERFORMANCE!', silver:'SILVER PERFORMANCE!', blue:'LEVEL COMPLETE!'};
     $('thWinTier').textContent = tierNames[rating.tier];
-    $('thWinLevel').textContent = 'LEVEL ' + (index + 1) + ' / ' + levels.length;
+    $('thWinLevel').textContent = index<3?'LESSON '+(index+1)+' / 3':'LEVEL '+(index-2)+' / '+(levels.length-3);
     finsEl.className = 'th-win-fins th-win-' + rating.tier;
     finsEl.setAttribute('aria-label', rating.fins + ' ' + rating.tier + ' fins');
     finsEl.replaceChildren();

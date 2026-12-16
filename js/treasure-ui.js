@@ -78,7 +78,8 @@
   function update() {
     moves.textContent = String(engine.getScore(state));
     treasures.textContent = `${state.collected.length} / ${level.treasures.length}`;
-    levelText.textContent = `${levelIndex+1} / ${levels.length}`;
+    levelText.textContent = levelIndex<3 ? 'Intro '+(levelIndex+1)+'/3' : (levelIndex-2)+' / '+(levels.length-3);
+    board.querySelectorAll('.sonar-step').forEach(cell=>cell.classList.remove('sonar-step'));
     const allCollected = state.collected.length === level.treasures.length;
     tiles.forEach((tile,id) => {
       tile.classList.toggle('treasure-gone',state.collected.includes(id));
@@ -329,6 +330,14 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) processPendingMoves();
   });
-  window.PathleTreasureUI=Object.freeze({selectLevel,fitBoard,leaveLevel,hasUnfinishedProgress,getCurrentLevel:()=>levelIndex});
+  function sonar(){
+    if(!level||!state||state.completed||animating||pendingMoves.length)return false;
+    const path=window.PathleTreasureSolver.solve(level,state).path;
+    if(path.length<2)return false;
+    tiles[path[1]].classList.add('sonar-step');
+    msg.textContent='Follow the glowing ring · '+(path.length-1)+' moves left on the shortest route.';
+    return true;
+  }
+  window.PathleTreasureUI=Object.freeze({sonar,selectLevel,fitBoard,leaveLevel,hasUnfinishedProgress,getCurrentLevel:()=>levelIndex});
   // The map opens a level after shared progress has been loaded and verified.
 })();

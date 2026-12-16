@@ -25,7 +25,7 @@
     throw new Error('PathleTreasureEngine must load before PathleTreasureSolver');
   }
 
-  function solve(level) {
+  function solve(level, run) {
     const engine = getEngine();
     const validation = engine.validateLevel(level);
     if (!validation.valid) {
@@ -54,7 +54,9 @@
     let head = 0;
     let tail = 0;
     let exploredStates = 0;
-    const startState = level.start; // no treasure may overlap start in TH.1
+    if(run && !engine.validateRun(level,run).valid)throw new TypeError('Invalid hint position');
+    const collected=run?run.collected.reduce((bits,id)=>bits|treasureBits[id],0):0;
+    const startState=run?run.position+collected*cellCount:level.start;
     queue[tail++] = startState;
     visited[startState] = 1;
     let targetState = -1;
