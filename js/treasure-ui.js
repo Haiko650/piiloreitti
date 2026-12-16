@@ -118,7 +118,7 @@
         gem.innerHTML=visualAssets.sprite('treasure',level.environment,TREASURE_SVG);
         tile.append(gem);
       }
-      visualAssets.decorateTile(tile,visualAssets.terrainFor(level,id,blocked.has(id)),id===level.start?'start':id===level.goal?'goal':null,level.environment);
+      visualAssets.decorateTile(tile,visualAssets.terrainFor(level,id,blocked.has(id)),id===level.start?'start':id===level.goal?'goal':null,level.environment,id);
       board.append(tile);
       tiles.push(tile);
     }

@@ -1,0 +1,126 @@
+/* Sunken Vault. One atlas, with all coordinates in thirds. */
+:root{
+  --vault:url("../images/skins/vault.webp?v=0c1336499be9");
+  --lagoon:url("../images/skins/lagoon.webp?v=cb371334f3c0");
+}
+body.game-active, body.th-page:has(.th-panel:not([hidden])),
+body.th-page:has(#thV2Tutorial:not([hidden])) {
+  background:#03569c var(--vault) center/cover no-repeat fixed;
+}
+body.game-active #gameScreen .gameOcean{background:transparent!important}
+body.game-active #playPanel,body.th-page .th-panel:not([hidden]){
+  background:linear-gradient(#00265d55,transparent 36% 68%,#00224c70)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+body.th-page .th-panel:not([hidden]) .th-board-container::before{display:none}
+body.th-page .th-panel:not([hidden]) :is(.th-message,.th-v2-level-guide),
+body.game-active #playPanel .attempt-info{
+  background:#032758e6;
+  border:1px solid #8bfbff99;
+  color:white;
+  text-shadow:0 1px 2px #03143d;
+}
+body.game-active #playPanel #board.board.pa-has-water,
+body.th-page .th-panel:not([hidden]) #thBoard.th-board.pa-has-water{
+  background-image:radial-gradient(ellipse at 30% 0%,#8cfff820,transparent 60%),
+    linear-gradient(160deg,#04739920,#002c6780),var(--pa-water);
+  border:3px solid #fff3bb;
+  box-shadow:inset 0 0 15px #003d64b0,0 0 0 2px #cd8027,0 4px 0 2px #803f21,0 6px 0 3px #033565,0 12px 22px #001d54aa;
+}
+body.game-active #board.board.pa-has-water .tile[data-terrain="water"]:not(.goal):not(.obstacle):not(.wrong):not(.visited),
+body.th-page .th-panel:not([hidden]) #thBoard.th-board.pa-has-water .th-tile[data-terrain="water"]:not(.is-goal):not(.is-land){
+  border-color:#ceffff57 #00345b40 #00345b40 #ceffff57;
+  border-radius:5px;
+}
+.pa-board .lagoon-art,.th-win-heading::before,#thV2TutorialSummary::before{
+  content:"";
+  display:block;
+  background:var(--lagoon) var(--slot,0% 0%)/300% 300% no-repeat;
+  pointer-events:none;
+}
+.pa-board .lagoon-art{
+  position:absolute;inset:0;
+  filter:drop-shadow(0 2px 2px #002248a8);
+}
+.pa-board .pa-landscape-layer [data-pa-region]>g[transform]{display:none}
+.pa-board .pa-landscape-layer [data-pa-region="coral"]>g{opacity:.79}
+.pa-board .pa-landscape-layer [data-pa-region]>path{stroke-width:1.5}
+.pa-board .lagoon-art[data-piece="pearl"]{
+  inset:10%;--slot:0% 50%;
+  filter:drop-shadow(0 2px 2px #002252) drop-shadow(0 0 4px #fff3ad);
+}
+.pa-board .lagoon-art[data-piece="map"]{--slot:50% 50%;inset:4%}
+.pa-board .lagoon-art[data-piece="island"]{--slot:100% 50%}
+.pa-board .lagoon-art[data-piece="sponge"]{--slot:50% 0%}
+.pa-board .lagoon-art[data-piece="fan"]{--slot:100% 0%}
+body.th-page #thBoard.pa-board .th-tile.is-goal[data-art-feature="goal"],
+body.game-active #board.board .tile.goal{
+  background:radial-gradient(#ffe37e70,transparent 76%)!important;
+  border:1px solid #fff3a7;
+}
+.pa-board .th-treasure>svg,.pa-board .goal .pa-sprite-goal,
+.pa-board .pearl-tile:has(.lagoon-art)>svg{display:none}
+#thBoard .th-tile.is-ready .lagoon-art{filter:drop-shadow(0 0 4px gold)}
+#thBoard .th-tile.treasure-gone .lagoon-art{display:none}
+#thBoard .th-tile.treasure-gone::after{
+  content:"";position:absolute;inset:30%;border-radius:50%;
+  border:2px solid #fffab6;opacity:0;pointer-events:none;
+}
+#thCampaignMap:has(#thV2Tutorial:not([hidden])){
+  background:transparent;border:none;box-shadow:none;
+  display:grid;align-content:center;overflow-y:auto;
+}
+#thV2Tutorial:not([hidden]){
+  background:linear-gradient(#055ca590,#022755ee 65%);
+  border:1px solid #94ffffb3;box-shadow:0 8px 22px #00356977;
+  padding:clamp(12px,3vh,30px) 16px;
+}
+#thV2Tutorial .th-v2-tutorial-hero span{
+  font-size:0; width:min(62vw,275px);height:min(19dvh,140px);
+  margin:auto;background:url("../images/haiko-swimming-menu.webp?v=23b8cf3245ec") center/contain no-repeat;
+}
+#thV2TutorialTitle,.th-win-card #thWinTitle,#resultModal #resultTitle{
+  color:#ffe67c;text-shadow:0 2px #973d15,0 4px 6px #00144a;
+}
+#thV2TutorialSummary::before{
+  width:52px;height:52px;margin:0 auto 6px;--slot:0% 50%;
+}
+#thV2TutorialStart,#thVictory #thWinNext{
+  color:#53240a;background:linear-gradient(#fff5ba,#ffce30 45%,#ff9912);
+  border:2px solid #fff3b7;border-radius:30px;
+  min-height:46px;box-shadow:0 4px #b25012,0 7px 10px #001e539c;
+}
+#thVictory .th-win-card,#resultModal .modalCard{
+  background:linear-gradient(#02245f80,#02245fee 46%,#02194cee),var(--vault) center/cover;
+  border:2px solid #ffe494;border-radius:26px;
+}
+.th-win-heading::before{
+  width:min(12dvh,92px);aspect-ratio:1;margin:0 auto 5px;
+  --slot:0% 100%;filter:drop-shadow(0 0 10px #ffd655a6);
+}
+@media(max-height:650px){
+  .th-win-heading::before,#thV2TutorialSummary::before{display:none}
+  #thCampaignMap:has(#thV2Tutorial:not([hidden])){align-content:safe center}
+}
+@media(min-width:650px){
+  body.game-active main,body.th-page:has(.th-panel:not([hidden])) .th-shell{width:min(96vw,72dvh,760px);max-width:760px}
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes nacre{to{transform:translateY(-4%) scale(1.055)}}
+  @keyframes collect-ring{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(2.4)}}
+  @keyframes haul{from{transform:translateY(12px) scale(.5) rotate(-12deg)}to{transform:none}}
+  .pa-board .lagoon-art[data-piece="pearl"],#thV2Tutorial .th-v2-tutorial-hero span{animation:nacre 1.65s ease-in-out infinite alternate}
+  #thBoard .th-tile.treasure-gone::after{animation:collect-ring .52s ease-out}
+  .th-win-heading::before{animation:haul .52s cubic-bezier(.15,.65,.35,1.5)}
+}
+body.th-page .th-panel:not([hidden]) .th-board-container{
+  overflow:visible;margin:3px 0 7px;
+}
+body.game-active #board.board .tile.possible:focus-visible{
+  outline:3px solid #fff3a7;outline-offset:-4px;
+}
+body.game-active #board.board.pa-has-water .tile.visited:not(.goal):not(.obstacle):not(.wrong){
+  background-color:#008b65b5!important;
+  color:#e7fff0;text-shadow:0 1px 2px #004937;
+}

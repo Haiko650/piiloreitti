@@ -62,11 +62,28 @@
     if(TERRAINS.includes(override))return override;
     return blocked?'coral':'water';
   }
-  function decorateTile(tile,terrain,feature,environment){
+  function decorateTile(tile,terrain,feature,environment,index=0){
     if(!TERRAINS.includes(terrain))throw new Error('Unknown visual terrain '+terrain);
     tile.dataset.terrain=terrain;
     if(feature)tile.dataset.artFeature=feature;
     else delete tile.dataset.artFeature;
+    // Keep the illustrated overlay independent of input and route data.
+    if(typeof document!=='undefined' && environment!=='space'){
+      const gem=tile.querySelector('.th-treasure');
+      const pearl=gem || tile.matches('.pearl-tile:not(.visited):not(.wrong)');
+      let piece=feature==='goal'?'map':pearl?'pearl':terrain==='beach'?'island':null;
+      if(terrain==='coral'){
+        const i=index;
+        piece=['coral','sponge','fan'][(i+Math.floor(i/4))%3];
+      }
+      if(piece){
+        const art=document.createElement('span');
+        art.className='lagoon-art';
+        art.dataset.piece=piece;
+        art.setAttribute('aria-hidden','true');
+        (gem||tile).append(art);
+      }
+    }
     if((terrain==='water'||terrain==='current')&&getAsset('wave',environment)&&typeof document!=='undefined'){
       const wave=document.createElement('span');
       wave.className='pa-wave';
