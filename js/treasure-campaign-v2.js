@@ -21,6 +21,12 @@
   if(!release||!worlds||!model||!save||!grading||!solver||!engine||
      !ui||!storage||!schema||!art||!layout)throw Error('Missing TH.6A.2 modules');
   const catalog=release.catalog,levels=release.levels;
+  // One stable save sequence, three continuous geographic routes.
+  const ranges=[[0,360],[360,720],[720,release.RELEASE_COUNT]];
+  const seaFor=number=>ranges.findIndex(([start,end])=>number>start&&number<=end);
+  const testNumber=Number(/[?&]test=([0-9]{1,4})(?:&|$)/.exec(root.location?.search||'')?.[1]);
+  const testing=Number.isInteger(testNumber)&&seaFor(testNumber)>=0;
+  let chart=0;
   const $=id=>document.getElementById(id);
   const shell=document.querySelector('.th-shell');
   const panel=document.querySelector('.th-panel');
@@ -64,6 +70,10 @@
       navHistory.replaceState({...old,[navKey]:routeInfo(kind)},'');
       return;
     }
+    if(existing&&existing.view==='level'&&kind==='level'){
+      navHistory.replaceState({...old,[navKey]:routeInfo(kind)},'');
+      return;
+    }
     if(existing&&existing.view===kind&&
       (kind!=='area'||existing.area===currentArea)&&
       (kind!=='level'||existing.index===boardIndex))return;
@@ -99,7 +109,7 @@
   };
   function canEnter(index){
     return ready&&!busy&&Number.isInteger(index)&&index>=0&&index<levels.length&&
-      model.canPlay(progress,catalog,levels[index].id,finsFor);
+      (testing?index>=3:model.canPlay(progress,catalog,levels[index].id,finsFor));
   }
   function showError(title,err,retry){
     ready=false;
@@ -136,7 +146,7 @@
       ?visibleRect(document.querySelector('#thV2Area .th-v2-map-heading')):null;
     // Use actual fixed-element bounds, with phone-safe fallback sizes.
     // Do not hardcode a scroll offset solely from viewport height.
-    const fallbackTop=viewport.top+(kind==='area'?168:84);
+    const fallbackTop=viewport.top>0?viewport.top:(kind==='area'?168:84);
     const occupiedBottom=Math.max(fallbackTop,fixedHeader?.bottom||0,
       areaHeading?.bottom||0);
     const top=Math.max(viewport.top,occupiedBottom+HAIKO_SAFE_GAP);
@@ -297,7 +307,7 @@
     currentWorldMarker=null;
     const voyage=catalog.areas[0].levelIds;
     const sailed=voyage.filter(id=>progress.records[id]).length;
-    const activeSea=sailed>=720?2:sailed>=360?1:0;
+    const activeSea=testing?chart:seaFor(Math.min(sailed+1,release.RELEASE_COUNT));
     const areas=worlds.getAreas(catalog,world.id);
     const sectionNodes=new Map();
     // One separate, replaceable artwork panel per geographic section.
@@ -319,7 +329,7 @@
     if(!sectionNodes.size)throw new Error('Water World has no map artwork sections');
     for(const area of areas){
       const sea=areas.indexOf(area);
-      const start=[0,360,720][sea],end=[360,720,1000][sea];
+      const [start,end]=ranges[sea];
       const position=art.worldAreaPosition(world.id,area.id);
       const section=position&&sectionNodes.get(position.sectionId);
       if(!section||!Number.isFinite(position.x)||!Number.isFinite(position.y)||
@@ -329,15 +339,16 @@
       const button=document.createElement('button');
       button.type='button';
       button.className='th-v2-world-pin';
-      button.classList.add(sailed>=start?'is-current':'is-locked');
+      button.classList.add(testing||sailed>=start?'is-current':'is-locked');
       button.style.left=(position.x*100)+'%';
       button.style.top=(position.y*100)+'%';
-      button.disabled=sailed<start;
+      button.disabled=!testing&&sailed<start;
       button.textContent=area.title;
       const status=document.createElement('span');
       status.className='th-v2-world-pin-progress';
       const tally=Math.max(0,Math.min(end,sailed)-start)+' / '+(end-start)+' CLEARED';
       status.textContent=button.disabled?'After dive '+start:tally;
+      if(testing)status.textContent='TEST · '+(start+1)+'–'+end;
       button.append(status);
       if(!button.disabled){
         const action=document.createElement('small');
@@ -348,7 +359,7 @@
       button.setAttribute('aria-label',area.title+', '+status.textContent);
       button.addEventListener('click',()=>{
         if(button.disabled)return;
-        openArea(catalog.areas[0].id,Math.floor(Math.min(end-1,sailed)/60));
+        openArea(catalog.areas[0].id,sea);
       });
       section.append(button);
       if(sea===activeSea){
@@ -378,41 +389,64 @@
     if(!full||full.status!=='released')return;
     const total=full.levelIds.length;
     const clearedTotal=full.levelIds.filter(id=>progress.records[id]).length;
-    const latest=Math.floor(Math.min(clearedTotal,total-1)/60);
-    const page=Number.isInteger(requestedPage)?Math.max(0,Math.min(latest,requestedPage)):latest;
-    const offset=page*60;
-    const ids=full.levelIds.slice(offset,offset+60);
-    const area={...full,title:release.chapters[page],targetLevelCount:ids.length,levelIds:ids};
-    const pager=$('voyagePage');
-    if(pager){
-      pager.hidden=latest===0;
-      $('prevSea').disabled=page===0;
-      $('nextSea').disabled=page===latest;
-      $('seaRange').textContent=(offset+1)+'–'+(offset+ids.length);
-      $('prevSea').onclick=()=>{stopHaikoWatch();renderArea(page-1)};
-      $('nextSea').onclick=()=>{stopHaikoWatch();renderArea(page+1)};
-    }
-    document.body.dataset.sea=String(page%6);
+    const active=seaFor(Math.min(total,clearedTotal+1));
+    chart=Number.isInteger(requestedPage)?Math.max(0,Math.min(testing?2:active,requestedPage)):active;
+    const [offset,end]=ranges[chart];
+    const ids=full.levelIds.slice(offset,end);
+    const area={...full,title:catalog.areas[chart].title,targetLevelCount:ids.length,levelIds:ids};
+    areaCanvas.setAttribute('aria-label',area.title+' · '+(offset+1)+'–'+end);
     areaTitle.textContent=area.title;
+    const picker=$('chartJump');
+    if(picker)picker.replaceChildren();
+    const jumpTargets=new Map();
+    const sections=[];
+    for(let start=offset;start<end;start+=60){
+      const chapter=start/60,stop=Math.min(end,start+60);
+      const slice={...area,targetLevelCount:stop-start,levelIds:full.levelIds.slice(start,stop)};
+      const part=layout.getPreviewDisplaySections(slice).map(section=>({
+        ...section,chapter,nodes:section.nodes.map(n=>({...n,index:start-offset+n.index}))
+      }));
+      sections.unshift(...part);
+      if(picker){
+        const option=document.createElement('option');
+        option.textContent=(start+1)+'–'+stop+' · '+release.chapters[chapter];
+        option.value=String(start+1);
+        picker.append(option);
+      }
+    }
+    if(picker)picker.onchange=()=>{
+      jumpTargets.get(Number(picker.value))?.scrollIntoView({block:'center'});
+      picker.value='';
+    };
+    if(picker){
+      const prompt=document.createElement('option');
+      prompt.value='';prompt.textContent='Jump to…';
+      picker.append(prompt);picker.value='';
+    }
     const cleared=area.levelIds.filter(id=>Boolean(progress.records[id])).length;
     const earned=model.earnedFins(progress,area.levelIds,finsFor);
     areaSummary.textContent=cleared+' / '+area.levelIds.length+' CLEARED · '+earned+' fins';
     areaCanvas.replaceChildren();
     currentAreaNode=null;
     currentAreaMarker=null;
-    const sections=layout.getPreviewDisplaySections(area);
-    const currentId=area.levelIds.find(id=>!progress.records[id])||
-      area.levelIds[area.levelIds.length-1];
+
+    const marked=testing?(boardIndex>=3?boardIndex-2:testNumber):Math.min(total,clearedTotal+1);
+    const currentId=full.levelIds[Math.min(end,Math.max(offset+1,marked))-1];
+    if(testing)areaSummary.textContent='TEST · '+(offset+1)+'–'+end+' · No save';
     let currentNodeElement=null;
     for(let sectionIndex=0;sectionIndex<sections.length;sectionIndex++){
       const section=sections[sectionIndex];
-      // Future sections reuse the existing Coral Coast illustration until their
-      // own geographic artwork is released; the map stops stay independent.
+      // Keep local artwork indices separate from global dive numbers.
       const images=art.forSection(area.id,section.id)||
         art.forSection(area.id,'coral-shallows-01');
       const sectionElement=document.createElement('section');
       sectionElement.className='th-v2-map-section th-v2-area-section';
       sectionElement.dataset.sectionId=section.id;
+      sectionElement.style.setProperty('--tone',[0,24,-22,42,-36,12,16,-14,27,-30,10,38,-28,-12,28,44,-18][section.chapter]+'deg');
+      sectionElement.dataset.region=String(chart);
+      if(section.nodes[0].index%60===0){
+        sectionElement.dataset.chapter=release.chapters[section.chapter];
+      }
       if(section.nodes.some(node=>node.preview))
         sectionElement.classList.add('has-coming-soon');
       sectionElement.setAttribute('aria-label',area.title+' map section '+(sectionIndex+1));
@@ -448,18 +482,19 @@
         const id=node.levelId;
         const preview=node.preview===true;
         const score=preview?null:(progress.records[id]?.bestMoves??null);
-        const available=!preview&&(score!==null||id===currentId);
+        const available=!preview&&(testing||score!==null||id===currentId);
         const button=document.createElement('button');
         button.type='button';
         button.className='th-v2-node';
         button.classList.add(preview?'is-coming-soon':
-          score!==null?'is-complete':available?'is-next':'is-locked');
+          score!==null?'is-complete':id===currentId?'is-next':testing?'is-test':'is-locked');
         button.style.left=(node.x*100)+'%';
         button.style.top=(node.y*100)+'%';
         button.disabled=!available;
         const number=document.createElement('strong');
         number.textContent=String(offset+node.index+1);
         button.append(number);
+        if(node.index%60===0)jumpTargets.set(offset+node.index+1,button);
         // The level number identifies the stop; a completed result is
         // represented by its actual number of dorsal fins, never by a
         // visible numeral or PLAY/LOCKED label.
@@ -491,11 +526,11 @@
         sectionElement.append(button);
         if(id===currentId){
           currentNodeElement=button;
-          const completed=clearedTotal===total&&page===latest;
+          const completed=!testing&&clearedTotal>=end;
           const nextNumber=offset+node.index+1;
           const haiko=makeHaikoMarker(area.id,
             'Haiko at '+area.title+', '+(completed?'all levels cleared':
-              'next level '+nextNumber+' of '+total));
+              (testing?'test level ':'next level ')+nextNumber+' of '+total));
           haiko.classList.add('th-v2-area-haiko');
           haiko.style.left=(node.x*100)+'%';
           haiko.style.top=(node.y*100)+'%';
@@ -517,13 +552,13 @@
   }
   function showWorld(){
     if(!ready||busy)return;
-    if(!catalog.tutorial.levelIds.every(id=>progress.records[id]))return showSection('tutorial');
+    if(!testing&&!catalog.tutorial.levelIds.every(id=>progress.records[id]))return showSection('tutorial');
     hideError();showSection('world');
   }
   function openArea(areaId,page){
     if(!ready||busy)return;
     const access=model.areaAccess(progress,catalog,areaId,finsFor);
-    if(!access.available)return;
+    if(!testing&&!access.available)return;
     currentArea=areaId;hideError();showSection('area',page);
   }
   function showFallbackMap(){
@@ -532,7 +567,7 @@
     const stage=current&&worlds.getStage(catalog,current.id);
     if(stage?.areaId==='tutorial'&&!catalog.tutorial.levelIds.every(id=>progress.records[id]))
       return showSection('tutorial');
-    if(stage?.areaId&&stage.areaId!=='tutorial')return openArea(stage.areaId);
+    if(stage?.areaId&&stage.areaId!=='tutorial')return openArea(stage.areaId,chart);
     return showWorld();
   }
   function openLevel(index){
@@ -540,12 +575,13 @@
     dismissVictory();
     hideError();
     boardIndex=index;
+    if(index>=3)chart=seaFor(index-2);
     const level=levels[index],stage=worlds.getStage(catalog,level.id);
     const chapter=Math.max(0,Math.floor((index-3)/60));
     document.body.dataset.sea=String(chapter%6);
     const hint=catalog.tutorial.levelIds.includes(level.id)
       ?worlds.TUTORIAL_LESSONS[index].hint
-      :release.chapters[chapter]+' · '+(index===levels.length-1?'One last dive before launch!':'Gather the pearls, then reach X.');
+      :(testing?'TEST · No save · ':'')+release.chapters[chapter]+' · '+(index===levels.length-1?'One last dive before launch!':'Gather the pearls, then reach X.');
     $('thV2LevelGuide').textContent=hint;
     // A future sprite-only renderer can switch on this explicit mode.
     document.body.dataset.thVisualMode=stage.visualMode;
@@ -618,7 +654,7 @@
     restoringNavigation=true;
     try{
       if(target.view==='world')showWorld();
-      else if(target.view==='area')openArea(target.area);
+      else if(target.view==='area')openArea(target.area,chart);
       else if(target.view==='tutorial')showSection('tutorial');
       else if(target.view==='level'){
         // Completed tutorial/previous levels should not reopen accidentally
@@ -637,6 +673,14 @@
     ready=false;shell.inert=true;
     map.hidden=false;panel.hidden=true;mapButton.hidden=true;
     try{
+      if(testing){
+        progress=model.empty();
+        ready=true;hideError();
+        $('thMapTotal').textContent='TEST';
+        chart=seaFor(testNumber);
+        showWorld();openArea(catalog.areas[0].id,chart);openLevel(testNumber+2);
+        return;
+      }
       let state=await save.load(storage,catalog);
       if(state.needsInitialSave){
         // First-ever visitor: initialize the shared validated save once.
@@ -660,6 +704,14 @@
     const check=engine.validateRun(level,detail.run);
     if(!check.valid||!detail.run.completed)return;
     const rating=grading.rateRun(level,detail.run);
+    if(testing){
+      showVictory(null);
+      $('thWinRecord').textContent='TEST · No progress saved';
+      $('trade').textContent='No coins or rewards in test mode';
+      $('thWinFinal').hidden=true;
+      if(index===levels.length-1)root.PathleVoyage.finale();
+      return;
+    }
     const previous=progress.records[level.id]?.bestMoves??null;
     const improved=previous===null||rating.score<previous;
     const commit=async()=>{
@@ -669,6 +721,7 @@
         if(improved)result=await save.commitBest(storage,catalog,level.id,
           rating.score,rating.optimalMoves,finsFor);
         progress=result.progress;
+        if(result.firstClear&&index>=3&&index<levels.length-1)chart=seaFor(index-1);
         ready=true;busy=false;shell.inert=false;hideError();
         showVictory({firstClear:result.firstClear,improved:result.improved,
           previousBest:previous,bestMoves:progress.records[level.id].bestMoves});

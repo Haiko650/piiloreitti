@@ -15,12 +15,12 @@
   <link rel="stylesheet" href="css/visual-polish.css?v=2a3d0e214606">
 <link rel="stylesheet" href="css/lagoon.css?v=7d3c0865112c">
 <link rel="stylesheet" href="css/voyage.css?v=198b561092f6">
-<link rel="stylesheet" href="css/moon.css?v=c738d073d708">
+<link rel="stylesheet" href="css/moon.css?v=22e96e0682da">
 </head>
 <body class="th-page">
   <main class="th-shell">
     <header class="th-header">
-      <a class="th-back" href="index.html?pathle-update=1.7.0" aria-label="Go back one screen"><span class="th-back-arrow" aria-hidden="true">←</span><svg class="th-back-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5M5.5 9V20h13V9M9.5 20v-6h5v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a class="th-back" href="index.html?pathle-update=1.7.1" aria-label="Go back one screen"><span class="th-back-arrow" aria-hidden="true">←</span><svg class="th-back-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5M5.5 9V20h13V9M9.5 20v-6h5v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <img class="th-water-world-logo" src="images/water-world-logo.webp?v=f165cd36d510" width="600" height="200" alt="Water World" draggable="false" decoding="async">
       <div class="th-heading"><small>HAIKO’S ADVENTURE</small><h1>Treasure Hunt</h1></div>
       <span class="th-test-badge" id="thMapTotal" aria-label="Available adventure levels">WATER WORLD</span>
@@ -46,7 +46,7 @@
           <button id="thV2AreaWorld" type="button" class="th-v2-map-secondary">← World</button>
         </div>
         <div class="th-v2-area-controls"><button id="thV2AreaHere" type="button" hidden class="th-v2-map-secondary th-v2-haiko-return"><span class="th-v2-haiko-return-icon" aria-hidden="true"><img class="th-v2-return-haiko-img" src="images/haiko-return-lost.webp?v=03ed22a1c6a3" width="256" height="256" alt="" decoding="async"></span><span>Return to Haiko</span></button></div>
-        <nav id="voyagePage" hidden aria-label="Sea charts"><button id="prevSea" aria-label="Previous sea">‹</button><span id="seaRange"></span><button id="nextSea" aria-label="Next sea">›</button></nav>
+        <nav id="voyagePage" aria-label="Sea charts"><select id="chartJump" aria-label="Jump to chapter"></select></nav>
         <div id="thV2AreaCanvas" class="th-v2-area-canvas" aria-label="Illustrated, vertically scrollable Coral Coast adventure trail"></div>
       </section>
     </section>
@@ -103,7 +103,7 @@
       <div class="th-win-secondary">
         <button type="button" id="thWinReplay">↻ Replay Level</button>
         <button type="button" id="thWinMap" hidden>🗺 Adventure Map</button>
-        <a href="index.html?pathle-update=1.7.0">Back to Menu</a>
+        <a href="index.html?pathle-update=1.7.1">Back to Menu</a>
       </div>
     </section>
   </div>  <script src="js/treasure-engine.js?v=07aed4c4261a"></script>
@@ -116,16 +116,16 @@
   <script src="js/treasure-map-art.js?v=4cef3d6ca6de"></script>
   <script src="js/treasure-map-layout.js?v=0b839ddca766"></script>
   <script src="js/visual-assets.js?v=22f15e921ff8"></script>
-  <script src="js/treasure-ui.js?v=ae3c4cfd9925"></script>
+  <script src="js/treasure-ui.js?v=eeffaab75436"></script>
   <script src="js/save-schema.js?v=162963691312"></script>
   <script src="js/storage.js?v=50def4457dd6"></script>
   <script src="js/treasure-progress-v2.js?v=a58e023ecdf1"></script>
   <script src="js/treasure-save-v2.js?v=3a36335da4d4"></script>
-  <script src="js/treasure-victory.js?v=ebfe7a693db9"></script>
+  <script src="js/treasure-victory.js?v=50008b519dc9"></script>
   <script src="js/dive-values.js?v=44f343eb5c42"></script>
 <script src="js/pearl-bank.js?v=dd5763007847"></script>
 <script src="js/market.js?v=6bf24ef0845a"></script>
-<script src="js/treasure-campaign-v2.js?v=18d5a740419f"></script>
+<script src="js/treasure-campaign-v2.js?v=1521c5b6cdf3"></script>
 <dialog id="navigator" aria-labelledby="navTitle">
   <h2 id="navTitle">Dive shop</h2><div id="offers"></div>
   <p id="packCopy"></p>

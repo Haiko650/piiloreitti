@@ -88,7 +88,7 @@
       tile.classList.toggle('is-ready',allCollected && id===level.goal);
     });
     if (state.completed) {
-      msg.textContent = `Treasure Hunt complete! ${engine.getScore(state)} moves. Nice swimming, Haiko!`;
+      msg.textContent = `Dive complete! ${engine.getScore(state)} moves. Nice swimming, Haiko!`;
       msg.classList.add('is-won');
     } else {
       msg.textContent = allCollected ? 'All treasures found! Swim to the golden X.' : statusMessage;

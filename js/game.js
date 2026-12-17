@@ -443,7 +443,7 @@ function revealChestTreasure(){
  if(el('rewardModal').hidden)return;
  el('openChest').hidden=true;el('chestReveal').hidden=false;
  el('rewardTitle').textContent='Treasure discovered!';
- el('rewardDescription').textContent=rewardPreview?'DEV preview only — no official reward is granted.':'Luminous Pearl! Your first treasure is ready for Haiko’s Hideout.';
+ el('rewardDescription').textContent=rewardPreview?'DEV preview only — no official reward is granted.':'Luminous Pearl! Your Daily Adventure reward is ready in Haiko’s Hideout.';
  if(sound){const a=ensureAudio();if(a){let t=a.currentTime+.15;[783.99,1046.5,1318.51,1567.98].forEach((f,i)=>tone(f,t+i*.19,.55,.036,'sine'))}}
  el('rewardClose').hidden=false;
 }
@@ -507,10 +507,10 @@ function requestSizeBoard(){if(resizePending)return;resizePending=true;requestAn
 function renderHome(){const done=adventure.completedDays,locked=adventure.lastCompleteDate===today()||done>=7;
  el('homeDay').textContent=done===0?'0 / 7':`Day ${done} / 7`;
  el('journeyQuick').setAttribute('aria-label',`View Ocean Journey map. ${done} of 7 days completed.`);
- el('homeProgress').textContent=done>=7?'Chapter 1 complete! Chapter 2 coming soon.':locked?'Today’s adventure complete! See you tomorrow.':`${done} of 7 adventure days completed`;
+ el('homeProgress').textContent=done>=7?'Daily Adventure complete! Explore Treasure Hunt.':locked?'Today’s adventure complete! See you tomorrow.':`${done} of 7 adventure days completed`;
  const dots=el('homeWeekDots');dots.replaceChildren();for(let day=1;day<=7;day++){const dot=document.createElement('span');dot.className=day<=done?'complete':day===done+1?'next':'locked';dots.append(dot)}equipGold();
  el('playDaily').disabled=locked&&!(done>=7&&!chestState.opened);el('dailyButtonTitle').textContent=done>=7&&!chestState.opened?'Open your treasure':done>=7?'Chapter Complete':locked?'Today Complete!':'Daily Adventure';
- el('dailyButtonHint').textContent=done>=7?'Chapter 2 is in development':locked?'Come back tomorrow':'3 levels · 3 chances each · Best score wins';
+ el('dailyButtonHint').textContent=done>=7?'All 7 days complete':locked?'Come back tomorrow':'3 levels · 3 chances each · Best score wins';
  el('devPanel').hidden=!devEnabled;el('devToggle').checked=devEnabled;el('devDaySelect').value=String(devDay);
  el('goldenBadge').hidden=true;
 }
@@ -518,13 +518,13 @@ function renderJourney(){const done=adventure.completedDays,days=el('journeyDays
  INTRO.forEach((label,i)=>{const row=document.createElement('div');row.className='journeyDay'+(i<done?' done':i===done?' next':'');const sym=document.createElement('div');sym.className='journeyDayIcon';sym.textContent=i<done?'✓':i===6?'🎁':i===done?'🦈':'🔒';const t=document.createElement('div');const strong=document.createElement('strong');strong.textContent=`Day ${i+1} · ${label}`;const small=document.createElement('small');small.textContent=i<done?'Completed':i===done?'Your next adventure':'Coming up';t.append(strong,small);row.append(sym,t);days.append(row)});
  el('journeyChapterStatus').textContent=`${done} / 7 days completed`;
  el('journeyReward').textContent=done>=7?(hasTreasure('luminous_pearl')?'✨ Chapter 1 treasure earned! Visit Haiko’s Hideout.':'🎁 A treasure chest awaits!'):'🎁 A mystery awaits at the end of Day 7';
- el('journeyNext').textContent=done>=7?'Chapter 2 · Coming soon':'Next: '+INTRO[done];
+ el('journeyNext').textContent=done>=7?'Journey complete · Explore Treasure Hunt':'Next: '+INTRO[done];
 }
 function renderHideout(){
  const earned=hasTreasure('luminous_pearl');
  el('hideoutPearl').hidden=!earned;el('lockedTreasure').hidden=earned;
  window.renderVault(earned);
- el('hideoutStoryText').textContent=earned?'Your Luminous Pearl brightens the reef. More treasures await in future chapters!':'Finish Chapter 1 to discover your first treasure!';
+ el('hideoutStoryText').textContent=earned?'Your Luminous Pearl lights up the reef. Discover 16 more keepsakes in Treasure Hunt.':'Complete all seven Daily Adventure days to earn the Luminous Pearl.';
  el('pearlCollectionTile').classList.toggle('locked',!earned);
  el('pearlCollectionTile').classList.toggle('earned',earned);
  el('collectibleIcon').textContent=earned?'✦':'?';
@@ -657,3 +657,10 @@ if(useIndexedDaily&&['previous','recovery'].includes(window.PathleSaveBoot?.sour
  dismiss.onclick=()=>panel.remove();panel.append(title,msg,dismiss);document.body.append(panel);
 }
 })();
+
+document.getElementById('testDive').onsubmit=event=>{
+  event.preventDefault();
+  const url=new URL(document.getElementById('playTreasure').href);
+  url.searchParams.set('test',document.getElementById('diveNumber').value);
+  location.assign(url.href);
+};

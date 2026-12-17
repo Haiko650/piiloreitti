@@ -107,3 +107,20 @@ body.th-page:has(#thV2Area:not([hidden])) .th-header :is(.th-heading,.th-test-ba
 #thV2World .th-v2-world-section[data-section-id="northern-sea"] .th-v2-world-pin,
 #thV2World .th-v2-world-section[data-section-id="northern-sea"] .th-v2-world-haiko{top:max(50%,185px)!important}
 #thV2World .th-v2-world-section[data-section-id="island-passage"]{margin-bottom:-12%;z-index:1;mask-image:linear-gradient(black 88%,transparent)}
+#voyagePage:not([hidden]){z-index:96;right:6px;bottom:max(13px,env(safe-area-inset-bottom))}
+#chartJump{color:#fff;background:#064875;border:1px solid #9af4ff;border-radius:22px;font:bold 13px system-ui;width:min(34vw,148px);height:44px;padding:0 6px}
+#thV2Area .th-v2-area-section[data-chapter]::after{
+ content:attr(data-chapter);position:absolute;bottom:17%;left:50%;transform:translateX(-50%);
+ padding:6px 16px;font:900 clamp(14px,4vw,20px) system-ui;color:#fff4b0;text-align:center;
+ white-space:nowrap;border:1px solid #ffe085;background:linear-gradient(#12678f,#062c58);box-shadow:0 3px 6px #00245b66;border-radius:32px;pointer-events:none;z-index:2}
+#thV2Area .th-v2-node.is-test{background:linear-gradient(#47d8ed,#066d9f);color:white}
+#thV2Area .th-v2-node strong{font-variant-numeric:tabular-nums}
+#thV2Area .th-v2-node[aria-label^="Level 1000,"] strong{font-size:15px}
+#testDive input{width:45%;background:#fff;color:#064875;font:bold 16px system-ui;border-radius:16px;padding:7px}
+#testDive{margin-top:5px}
+#welcomeScreen #devPanel{max-height:52dvh}
+#thV2Area .th-v2-area-section[data-region="1"] .th-v2-art-base{transform:scaleX(-1)}
+#thV2Area .th-v2-area-section[data-region="2"] .th-v2-art-base{filter:hue-rotate(var(--tone)) saturate(.82) brightness(.78)}
+#thV2Area .th-v2-map-haiko.th-v2-area-haiko{height:99px;width:76px;transform:translate(-50%,calc(-100% - 43px))}
+#thV2AreaCanvas.th-v2-area-canvas{padding-top:0;padding-bottom:0}
+body.th-page .th-stats #thLevel{white-space:nowrap;font-size:clamp(13px,3.8vw,20px)}

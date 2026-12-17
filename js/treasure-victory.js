@@ -72,7 +72,9 @@
     // TH.6A.2: after the third lesson, enter the Water World overview
     // instead of silently jumping straight into the Coral Coast board.
     next.textContent = root.PathleTreasureCampaignV2 && index===2
-      ? 'Explore Water World →' : 'Next Level →';
+      ? 'Explore Water World →' : index>=3&&index<levels.length-1
+        ? 'Level '+(index-1)+' →'+((index-2)%60===0?' '+root.PathleTreasureReleaseV2.chapters[(index-2)/60]:'')
+        : 'Next Level →';
     next.hidden = index === levels.length - 1;
     $('thWinFinal').hidden = index !== levels.length - 1;
 

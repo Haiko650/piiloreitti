@@ -74,7 +74,7 @@ function harness(initial=original(),navigationOptions=null){
     }[s]||null),
     body:{dataset:{}}
   };
-  $('headerBack').href='index.html?pathle-update=1.7.0';
+  $('headerBack').href='index.html?pathle-update=1.7.1';
   $('thLeaveDialog').hidden=true;
   $('thCampaignError').hidden=true;
   $('thVictory').hidden=true;
@@ -112,7 +112,7 @@ function harness(initial=original(),navigationOptions=null){
   }
   if(navigationOptions){
     const entries=[{state:null}],pointer={index:0};
-    root.location={assigned:[],assign(url){this.assigned.push(url);}};
+    root.location={search:navigationOptions.search,assigned:[],assign(url){this.assigned.push(url);}};
     root.addEventListener=(name,fn)=>(navigationListeners[name]??=[]).push(fn);
     root.history={
       get state(){return entries[pointer.index].state;},
@@ -222,13 +222,13 @@ test('three tutorial finishes unlock Water World and first Coral Coast stage',as
   assert.equal(h.root.PathleTreasureCampaign.getView(),'area');
   const area=h.$('thV2AreaCanvas');
   const sections=area.children.filter(x=>x.classList.contains('th-v2-map-section'));
-  assert.equal(sections.length,6);
+  assert.equal(sections.length,36);
   assert.equal(sections.flatMap(section=>section.children)
-    .filter(x=>x.classList.contains('th-v2-node')).length,60);
+    .filter(x=>x.classList.contains('th-v2-node')).length,360);
   const previews=sections.flatMap(section=>section.children)
     .filter(x=>x.classList.contains('is-coming-soon'));
   assert.equal(previews.length,0);
-  assert.equal(sections.flatMap(section=>section.children).filter(x=>x.classList.contains('is-locked')).length,59);
+  assert.equal(sections.flatMap(section=>section.children).filter(x=>x.classList.contains('is-locked')).length,359);
   assert.equal(sections.at(-1).children.filter(x=>x.classList.contains('th-v2-node')).length,4);
   // The real <img> now owns the WebP; no redundant CSS background requests.
   assert.equal(sections.at(-1).properties['--th-base-art'],undefined);
@@ -237,7 +237,7 @@ test('three tutorial finishes unlock Water World and first Coral Coast stage',as
   for(const [i,section] of sections.entries()){
     const scene=art.forSection('coral-coast',section.dataset.sectionId);
     assert.ok(scene,'Missing registered artwork for '+section.dataset.sectionId);
-    assert.ok(scene.base.includes('coral-coast-section-'+expectedSections[i]+'.webp'));
+    assert.ok(scene.base.includes('coral-coast-section-'+expectedSections[i%6]+'.webp'));
     const artwork=section.children.find(x=>x.classList.contains('th-v2-art-base'));
     assert.ok(artwork,'Missing Coral Coast artwork container');
     assert.equal(artwork.children.length,1);
@@ -252,7 +252,7 @@ test('three tutorial finishes unlock Water World and first Coral Coast stage',as
   const haiko=sections.at(-1).children.find(x=>x.classList.contains('th-v2-area-haiko'));
   assert.equal(haiko.children.length,1,'Area Haiko should have no progress badge');
   assert.equal(haiko.children[0].className,'th-v2-haiko-sprite');
-  assert.match(h.$('thV2AreaSummary').textContent,/^0 \/ 60 CLEARED/);
+  assert.match(h.$('thV2AreaSummary').textContent,/^0 \/ 360 CLEARED/);
   assert.ok(haiko.properties['--th-haiko-art'].includes('haiko-map-upright.webp'));
   const first=sections.at(-1).children.find(x=>x.classList.contains('is-next'));
   const fourth=sections.at(-1).children.find(x=>x.classList.contains('th-v2-node')&&
@@ -284,7 +284,7 @@ test('Coral Coast uses only dorsal-fin silhouettes for completed level results',
   h.root.PathleTreasureCampaign.openArea('coral-coast');
   const markers=h.$('thV2AreaCanvas').children.flatMap(s=>s.children)
     .filter(s=>s.classList.contains('th-v2-node'));
-  assert.equal(markers.length,60);
+  assert.equal(markers.length,360);
   for(const [index,count,tier] of [[0,3,'gold'],[1,2,'silver'],[2,1,'blue']]){
     const marker=markers.find(m=>m.children[0].textContent===String(index+1));
     assert.equal(marker.children.length,2,'Completed stops have only number and fin tray');
@@ -320,7 +320,7 @@ test('Coral Coast current stage changes only after a successful saved victory',a
     .find(item=>item.classList.contains('th-v2-area-haiko'));
   assert.equal(marker.children.length,1);
   assert.equal(marker.children[0].className,'th-v2-haiko-sprite');
-  assert.match(h.$('thV2AreaSummary').textContent,/^1 \/ 60 CLEARED/);
+  assert.match(h.$('thV2AreaSummary').textContent,/^1 \/ 360 CLEARED/);
   assert.match(marker['aria-label'],/next level 2 of 1000/);
   assert.equal(marker.style.left,next.style.left);
   assert.equal(marker.style.top,next.style.top);
@@ -407,7 +407,7 @@ test('Coral Coast World button and Android Back preserve hierarchical navigation
   assert.equal(h.root.location.assigned.length,1);
   const worldHome=new URL(h.root.location.assigned[0],'https://haiko650.github.io/piiloreitti/');
   assert.equal(worldHome.pathname,'/piiloreitti/index.html');
-  assert.equal(worldHome.searchParams.get('pathle-update'),'1.7.0');
+  assert.equal(worldHome.searchParams.get('pathle-update'),'1.7.1');
   assert.match(worldHome.searchParams.get('fresh'),/^\d+$/,
     'The Water World home button requests fresh HTML');
 });
@@ -424,7 +424,7 @@ test('Coral Coast top-left home button opens main menu directly',async()=>{
   assert.equal(h.root.location.assigned.length,1);
   const areaHome=new URL(h.root.location.assigned[0],'https://haiko650.github.io/piiloreitti/');
   assert.equal(areaHome.pathname,'/piiloreitti/index.html');
-  assert.equal(areaHome.searchParams.get('pathle-update'),'1.7.0');
+  assert.equal(areaHome.searchParams.get('pathle-update'),'1.7.1');
   assert.match(areaHome.searchParams.get('fresh'),/^\d+$/,
     'Coral Coast Home must bypass stale cached HTML');
   assert.equal(h.root.PathleTreasureCampaign.getView(),'area',
@@ -541,7 +541,7 @@ test('a finished Coral Coast area keeps Haiko on the final unlocked level',async
     .find(item=>item.classList.contains('th-v2-area-haiko'));
   assert.ok(marker);
   assert.equal(marker.children.length,1);
-  assert.match(h.$('thV2AreaSummary').textContent,/^40 \/ 40 CLEARED/);
+  assert.match(h.$('thV2AreaSummary').textContent,/^280 \/ 280 CLEARED/);
   assert.match(marker['aria-label'],/all levels cleared/);
 });
 
@@ -576,4 +576,57 @@ test('Haiko remains visible when scrolled behind fixed headings',async()=>{
  refresh();
  assert.equal(h.$('thV2AreaHere').hidden,true);
  assert.equal(marker.classList.contains('th-v2-haiko-occluded'),false);
+});
+
+test('all 1000 map stops are contiguous, playable in isolation and test mode never writes',async()=>{
+  const numbers=[];
+  for(const [first,last] of [[1,360],[361,720],[721,1000]]){
+    const h=harness(null,{search:'?test='+first});await idle();
+    const c=h.root.PathleTreasureCampaign;
+    assert.equal(h.selected.at(-1),first+2);
+    c.requestMap();
+    assert.equal(c.getView(),'area');
+    const nodes=h.$('thV2AreaCanvas').children.flatMap(s=>s.children).filter(x=>x.classList.contains('th-v2-node'));
+    assert.equal(nodes.length,last-first+1);
+    for(const node of nodes){
+      const n=Number(node.children[0].textContent);
+      assert.equal(node.disabled,false);
+      numbers.push(n);
+      node.click();
+      assert.equal(h.selected.at(-1),n+2);
+    }
+    const level=release.levels[first+2];
+    let shown=false;
+    await c.handleCompletion({level,levelIndex:first+2,run:completedRun(level)},()=>shown=true);
+    assert.ok(shown);
+    assert.equal(h.storage.writes,0);
+  }
+  assert.deepEqual(numbers.sort((a,b)=>a-b),Array.from({length:1000},(_,i)=>i+1));
+});
+
+test('saved campaign opens every chapter boundary, including dives 61, 361, 721 and 1000',async()=>{
+  const bank=require('../js/pearl-bank');
+  const saved=original(),records={};
+  saved.extensions.treasureHuntV2={version:2,records,unlockedAreas:['coral-coast']};
+  for(let i=0;i<1002;i++){
+    const level=release.levels[i];
+    records[level.id]={bestMoves:i<3?solver.solve(level).optimalMoves:bank.values[i-3][1]};
+    const n=i-1;
+    if(n<1||((n-1)%60!==0&&n!==1000))continue;
+    const h=harness(saved,{});await idle();
+    const c=h.root.PathleTreasureCampaign;
+    const pins=h.$('thV2WorldPins').children.flatMap(s=>s.children).filter(x=>x.classList.contains('th-v2-world-pin'));
+    const pin=pins.find(p=>p.textContent===release.catalog.areas[n<=360?0:n<=720?1:2].title);
+    assert.equal(pin.disabled,false);
+    pin.click();
+    const nodes=h.$('thV2AreaCanvas').children.flatMap(s=>s.children);
+    const next=nodes.find(x=>x.classList.contains('is-next'));
+    assert.equal(next.children[0].textContent,String(n));
+    next.click();
+    assert.equal(h.selected.at(-1),n+2);
+    assert.equal(c.canEnter(n+3),false);
+    c.requestMap();
+    assert.equal(c.getView(),'area');
+    assert.equal(h.storage.writes,0);
+  }
 });
