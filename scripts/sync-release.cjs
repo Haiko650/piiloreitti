@@ -149,7 +149,7 @@ stage('index.html',home);
 let hunt=read('treasure-hunt.html');
 hunt=hunt.replace(/(class="th-back" href=")index\.html(?:\?[^"]*)?"/,
   '$1index.html?pathle-update='+ver+'"');
-hunt=hunt.replace(/(href=")index\.html"/g,'$1index.html?pathle-update='+ver+'"');
+hunt=hunt.replace(/(href=")index\.html(?:\?pathle-update=[^"]*)?"/g,'$1index.html?pathle-update='+ver+'"');
 hunt=stampAssets(hunt);
 stage('treasure-hunt.html',hunt);
 // Tests keep asserting the exact asset URLs, but their expected fingerprints

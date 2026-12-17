@@ -87,6 +87,8 @@
   }
   const optimalCache=new Map();
   const optimal=level=>{
+    const row=root.PearlBank?.values[Number(level.id.split('-').pop())-1];
+    if(row&&level.id.startsWith('th-water-coral-'))return row[1];
     if(!optimalCache.has(level.id))optimalCache.set(level.id,solver.solve(level).optimalMoves);
     return optimalCache.get(level.id);
   };
@@ -223,7 +225,7 @@
       root.PathleTreasureVictory.dismiss();
     else{result.hidden=true;shell.inert=false;}
   }
-  function showSection(which){
+  function showSection(which,page){
     dismissVictory();
     stopHaikoWatch();
     areaView.classList.remove('is-exploring');
@@ -235,7 +237,7 @@
     worldView.hidden=which!=='world';
     areaView.hidden=which!=='area';
     if(which==='world')renderWorld();
-    if(which==='area')renderArea();
+    if(which==='area')renderArea(page);
     if(which==='tutorial')renderTutorial();
     rememberRoute(which);
   }
@@ -258,7 +260,7 @@
     marker.className='th-v2-map-haiko';
     marker.setAttribute('role','img');
     marker.setAttribute('aria-label',description);
-    const sprite=art.forArea(areaId)?.haiko;
+    const sprite=art.forArea(areaId)?.haiko||art.forArea('coral-coast').haiko;
     art.applyLayer(marker,'--th-haiko-art',sprite);
     // Render the actual image as well as the CSS fallback for mobile browsers.
     if(sprite){
@@ -293,15 +295,10 @@
     worldPins.replaceChildren();
     currentWorldPin=null;
     currentWorldMarker=null;
-    const areaStates=worlds.getAreas(catalog,world.id).map(area=>({
-      area,access:model.areaAccess(progress,catalog,area.id,finsFor)
-    }));
-    // Follow the first unfinished released area, or the furthest completed
-    // unlocked area when all currently available puzzles have been solved.
-    const availableAreas=areaStates.filter(item=>item.access.available);
-    const activeArea=availableAreas.find(item=>
-      item.area.levelIds.some(id=>!progress.records[id]))||
-      availableAreas[availableAreas.length-1];
+    const voyage=catalog.areas[0].levelIds;
+    const sailed=voyage.filter(id=>progress.records[id]).length;
+    const activeSea=sailed>=720?2:sailed>=360?1:0;
+    const areas=worlds.getAreas(catalog,world.id);
     const sectionNodes=new Map();
     // One separate, replaceable artwork panel per geographic section.
     // Both the artwork and the number of panels are data-driven.
@@ -320,7 +317,9 @@
       sectionNodes.set(section.id,box);
     }
     if(!sectionNodes.size)throw new Error('Water World has no map artwork sections');
-    for(const {area,access} of areaStates){
+    for(const area of areas){
+      const sea=areas.indexOf(area);
+      const start=[0,360,720][sea],end=[360,720,1000][sea];
       const position=art.worldAreaPosition(world.id,area.id);
       const section=position&&sectionNodes.get(position.sectionId);
       if(!section||!Number.isFinite(position.x)||!Number.isFinite(position.y)||
@@ -330,33 +329,32 @@
       const button=document.createElement('button');
       button.type='button';
       button.className='th-v2-world-pin';
-      button.classList.add(access.available?'is-current':'is-locked');
+      button.classList.add(sailed>=start?'is-current':'is-locked');
       button.style.left=(position.x*100)+'%';
       button.style.top=(position.y*100)+'%';
-      button.disabled=!access.available;
-      const cleared=area.levelIds.filter(id=>Boolean(progress.records[id])).length;
+      button.disabled=sailed<start;
       button.textContent=area.title;
       const status=document.createElement('span');
       status.className='th-v2-world-pin-progress';
-      status.textContent=access.available
-        ?cleared+' / '+area.levelIds.length+' CLEARED'
-        :'Soon';
+      const tally=Math.max(0,Math.min(end,sailed)-start)+' / '+(end-start)+' CLEARED';
+      status.textContent=button.disabled?'After dive '+start:tally;
       button.append(status);
-      if(access.available){
+      if(!button.disabled){
         const action=document.createElement('small');
         action.className='th-v2-world-pin-action';
         action.textContent='Explore';
         button.append(action);
       }
-      button.setAttribute('aria-label',area.title+(access.available
-        ?', '+cleared+' of '+area.levelIds.length+' levels cleared, explore area'
-        :', coming in a future update'));
-      button.addEventListener('click',()=>openArea(area.id));
+      button.setAttribute('aria-label',area.title+', '+status.textContent);
+      button.addEventListener('click',()=>{
+        if(button.disabled)return;
+        openArea(catalog.areas[0].id,Math.floor(Math.min(end-1,sailed)/60));
+      });
       section.append(button);
-      if(area.id===activeArea?.area.id){
+      if(sea===activeSea){
         currentWorldPin=button;
         const haiko=makeHaikoMarker(area.id,
-          'Haiko is in '+area.title+', '+cleared+' of '+area.levelIds.length+' levels cleared');
+          'Haiko is in '+area.title+', '+sailed+' of '+voyage.length+' levels cleared');
         haiko.classList.add('th-v2-world-haiko');
         haiko.style.left=(position.x*100)+'%';
         haiko.style.top=(position.y*100)+'%';
@@ -450,7 +448,7 @@
         const id=node.levelId;
         const preview=node.preview===true;
         const score=preview?null:(progress.records[id]?.bestMoves??null);
-        const available=!preview&&model.canPlay(progress,catalog,id,finsFor);
+        const available=!preview&&(score!==null||id===currentId);
         const button=document.createElement('button');
         button.type='button';
         button.className='th-v2-node';
@@ -493,7 +491,7 @@
         sectionElement.append(button);
         if(id===currentId){
           currentNodeElement=button;
-          const completed=area.levelIds.every(levelId=>Boolean(progress.records[levelId]));
+          const completed=clearedTotal===total&&page===latest;
           const nextNumber=offset+node.index+1;
           const haiko=makeHaikoMarker(area.id,
             'Haiko at '+area.title+', '+(completed?'all levels cleared':
@@ -522,11 +520,11 @@
     if(!catalog.tutorial.levelIds.every(id=>progress.records[id]))return showSection('tutorial');
     hideError();showSection('world');
   }
-  function openArea(areaId){
+  function openArea(areaId,page){
     if(!ready||busy)return;
     const access=model.areaAccess(progress,catalog,areaId,finsFor);
     if(!access.available)return;
-    currentArea=areaId;hideError();showSection('area');
+    currentArea=areaId;hideError();showSection('area',page);
   }
   function showFallbackMap(){
     if(!ready||busy)return;
@@ -552,6 +550,7 @@
     // A future sprite-only renderer can switch on this explicit mode.
     document.body.dataset.thVisualMode=stage.visualMode;
     stopHaikoWatch();
+    worldView.hidden=true;areaView.hidden=true;tutorialView.hidden=true;
     map.hidden=true;panel.hidden=false;mapButton.hidden=false;
     view='level';
     if(headerBack)headerBack.setAttribute('aria-label','Go back one screen');
@@ -646,6 +645,7 @@
         if(state.needsInitialSave)throw Error('Could not verify new save');
       }
       progress=state.progress;
+      root.PearlMarket?.load(progress);
       ready=true;hideError();
       if(catalog.tutorial.levelIds.every(id=>progress.records[id]))showWorld();
       else showSection('tutorial');
@@ -672,7 +672,7 @@
         ready=true;busy=false;shell.inert=false;hideError();
         showVictory({firstClear:result.firstClear,improved:result.improved,
           previousBest:previous,bestMoves:progress.records[level.id].bestMoves});
-        if(index===levels.length-1)root.PathleVoyage?.finale();
+        root.PearlMarket?.sell(progress,index,result,openLevel);
       }catch(error){
         busy=false;
         showError('Treasure Hunt progress could not be saved',error,commit);

@@ -39,3 +39,36 @@ test('Play receipts only unlock purchased orders and acknowledge once',async()=>
     return {purchaseState:0,acknowledgementState:0,consumptionState:0};
   }));
 });
+test('Pearl payouts match all shortest routes, account for replay deltas and require both ticket conditions',()=>{
+  const bank=require('../js/pearl-bank');
+  const records={};
+  for(const [i,level] of release.levels.slice(3).entries()){
+    const moves=solver.solve(level).optimalMoves;
+    assert.deepEqual(bank.values[i],[level.treasures.length,moves]);
+    records[level.id]={bestMoves:moves*2};
+  }
+  const low=bank.summary(records);
+  assert.equal(low.coins,4114);
+  assert.equal(low.ticket,false);
+  const target=release.levels[low.upgrade.index];
+  records[target.id].bestMoves=solver.solve(target).optimalMoves;
+  assert.equal(bank.summary(records).coins,low.coins+low.upgrade.gain);
+  for(const level of release.levels.slice(3)) records[level.id].bestMoves=bank.values[Number(level.id.split('-').at(-1))-1][1];
+  const high=bank.summary(records);
+  assert.equal(high.balance,3*4114-7000);
+  assert.equal(high.ticket,true);
+  assert.equal(high.items.filter(i=>i.earned).length,16);
+  assert.deepEqual(bank.summary(records),high);
+  delete records[release.levels.at(-1).id];
+  assert.equal(bank.summary(records).ticket,false);
+});
+test('Purchase verification isolates all four permanent items',async()=>{
+  const {verify}=await import('../server/play.mjs');
+  const token='test-purchase-token';
+  for(const product of ['pathle_navigator','pathle_studio','pathle_pairs','pathle_rewind']){
+    const receipt={purchaseState:0,acknowledgementState:1,consumptionState:0,productId:product};
+    assert.equal((await verify(token,'game.pathle',async()=>receipt,product)).owned,true);
+    assert.equal((await verify(token,'game.pathle',async()=>({...receipt,productId:'another'}),product)).owned,false);
+  }
+  await assert.rejects(verify(token,'game.pathle',()=>{},'unknown'));
+});

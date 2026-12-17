@@ -15,11 +15,12 @@
   <link rel="stylesheet" href="css/visual-polish.css?v=2a3d0e214606">
 <link rel="stylesheet" href="css/lagoon.css?v=7d3c0865112c">
 <link rel="stylesheet" href="css/voyage.css?v=198b561092f6">
+<link rel="stylesheet" href="css/moon.css?v=c738d073d708">
 </head>
 <body class="th-page">
   <main class="th-shell">
     <header class="th-header">
-      <a class="th-back" href="index.html?pathle-update=1.6.0" aria-label="Go back one screen"><span class="th-back-arrow" aria-hidden="true">←</span><svg class="th-back-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5M5.5 9V20h13V9M9.5 20v-6h5v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a class="th-back" href="index.html?pathle-update=1.7.0" aria-label="Go back one screen"><span class="th-back-arrow" aria-hidden="true">←</span><svg class="th-back-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5M5.5 9V20h13V9M9.5 20v-6h5v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <img class="th-water-world-logo" src="images/water-world-logo.webp?v=f165cd36d510" width="600" height="200" alt="Water World" draggable="false" decoding="async">
       <div class="th-heading"><small>HAIKO’S ADVENTURE</small><h1>Treasure Hunt</h1></div>
       <span class="th-test-badge" id="thMapTotal" aria-label="Available adventure levels">WATER WORLD</span>
@@ -61,7 +62,7 @@
       </div>
       <p id="thMessage" class="th-message" role="status" aria-live="polite">Collect every treasure, then reach the golden X.</p>
       <div class="th-actions">
-        <button id="sonar" type="button">Sonar</button>
+        <button id="sonar" type="button">Dive shop</button>
         <button id="thRestart" type="button">↻ Restart</button>
         <button id="thMapReturn" class="th-map-return" type="button" hidden>🗺 Map</button>
       </div>
@@ -95,13 +96,14 @@
         <div><span>OPTIMAL</span><strong id="thWinOptimal">0</strong></div>
       </div>
       <p class="th-win-record" id="thWinRecord">FIRST CLEAR!</p>
+      <div id="trade" role="status"></div><button hidden id="improve">Improve a dive</button>
       <p class="th-win-best" id="thWinBest">Best this session: 0 moves</p>
       <button class="th-win-primary" id="thWinNext" type="button">Next Level →</button>
       <p class="th-win-last" id="thWinFinal" hidden>1,000 dives complete! <button id="watchAgain">Replay launch</button></p>
       <div class="th-win-secondary">
         <button type="button" id="thWinReplay">↻ Replay Level</button>
         <button type="button" id="thWinMap" hidden>🗺 Adventure Map</button>
-        <a href="index.html?pathle-update=1.5.67">Back to Menu</a>
+        <a href="index.html?pathle-update=1.7.0">Back to Menu</a>
       </div>
     </section>
   </div>  <script src="js/treasure-engine.js?v=07aed4c4261a"></script>
@@ -114,30 +116,37 @@
   <script src="js/treasure-map-art.js?v=4cef3d6ca6de"></script>
   <script src="js/treasure-map-layout.js?v=0b839ddca766"></script>
   <script src="js/visual-assets.js?v=22f15e921ff8"></script>
-  <script src="js/treasure-ui.js?v=e2a4629f3552"></script>
+  <script src="js/treasure-ui.js?v=ae3c4cfd9925"></script>
   <script src="js/save-schema.js?v=162963691312"></script>
   <script src="js/storage.js?v=50def4457dd6"></script>
   <script src="js/treasure-progress-v2.js?v=a58e023ecdf1"></script>
   <script src="js/treasure-save-v2.js?v=3a36335da4d4"></script>
   <script src="js/treasure-victory.js?v=ebfe7a693db9"></script>
-  <script src="js/treasure-campaign-v2.js?v=f82c9909e27f"></script>
+  <script src="js/dive-values.js?v=44f343eb5c42"></script>
+<script src="js/pearl-bank.js?v=dd5763007847"></script>
+<script src="js/market.js?v=6bf24ef0845a"></script>
+<script src="js/treasure-campaign-v2.js?v=18d5a740419f"></script>
 <dialog id="navigator" aria-labelledby="navTitle">
-  <h2 id="navTitle">Navigator Pack</h2>
-  <p>Reveal the next step on a shortest route from wherever you are. You still steer Haiko.</p>
+  <h2 id="navTitle">Dive shop</h2><div id="offers"></div>
+  <p id="packCopy"></p>
   <button id="ping">Try one free hint</button>
   <button id="night">Preview Starfall Reef</button>
-  <p id="offer">Unlimited hints and Starfall Reef. One purchase, yours to keep.</p>
+  <button id="sample" hidden></button><p id="offer">One purchase · Permanent unlock</p>
   <button id="purchase" hidden></button>
   <button id="restore" hidden>Restore purchase</button>
   <p role="status" id="billStatus"></p>
   <form method="dialog"><button>Back to dive</button></form>
 </dialog>
+<dialog id="pairs" aria-labelledby="pairTitle">
+<h2 id="pairTitle">Pearl pairs</h2><p id="pairStatus" role="status"></p>
+<div id="pairGrid"></div><button id="morePairs">Shuffle</button>
+<form method="dialog"><button>Return to dive</button></form></dialog>
 <dialog id="launch" aria-label="Haiko’s launch">
   <div class="nightSky"></div><div class="oceanMoon"></div>
   <div class="pod"><div class="glass"></div></div>
   <div class="caption" aria-live="polite"></div>
   <button id="skipFlight">Skip</button>
 </dialog>
-<script src="js/voyage.js?v=a03db7b33a0d"></script>
+<script src="js/voyage.js?v=4e70baf2cbd8"></script>
 </body>
 </html>

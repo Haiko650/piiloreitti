@@ -25,6 +25,7 @@
   let levelIndex = 0;
   let level = null;
   let state = null;
+  const history=[];
   let tiles = [];
   let fin = null;
   let pointerId = null;
@@ -82,6 +83,7 @@
     board.querySelectorAll('.sonar-step').forEach(cell=>cell.classList.remove('sonar-step'));
     const allCollected = state.collected.length === level.treasures.length;
     tiles.forEach((tile,id) => {
+      tile.classList.toggle('has-fin',id===state.position);
       tile.classList.toggle('treasure-gone',state.collected.includes(id));
       tile.classList.toggle('is-ready',allCollected && id===level.goal);
     });
@@ -178,6 +180,7 @@
     document.dispatchEvent(new CustomEvent('pathle:treasure-level-change', {detail:{levelId:chosen.id}}));
     levelIndex=index;
     level=chosen;
+    history.length=0;
     state=engine.createRun(level);
     blocked = new Set(level.blocked);
     makeBoard();
@@ -199,6 +202,8 @@
       return;
     }
     const from=state.position;
+    history.push(state);
+    if(history.length>100)history.shift();
     state = result.state;
     visualAssets.setFinFacing(fin,visualAssets.finDirection(from,to,level.width),
       level.environment,FIN_SVG);
@@ -330,6 +335,14 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) processPendingMoves();
   });
+  function undo(){
+    if(!level||state.completed||animating||pendingMoves.length||!history.length)return false;
+    const from=state.position;
+    state=history.pop();
+    visualAssets.setFinFacing(fin,visualAssets.finDirection(from,state.position,level.width),level.environment,FIN_SVG);
+    update();
+    return true;
+  }
   function sonar(){
     if(!level||!state||state.completed||animating||pendingMoves.length)return false;
     const path=window.PathleTreasureSolver.solve(level,state).path;
@@ -338,6 +351,6 @@
     msg.textContent='Follow the glowing ring · '+(path.length-1)+' moves left on the shortest route.';
     return true;
   }
-  window.PathleTreasureUI=Object.freeze({sonar,selectLevel,fitBoard,leaveLevel,hasUnfinishedProgress,getCurrentLevel:()=>levelIndex});
+  window.PathleTreasureUI=Object.freeze({undo,sonar,selectLevel,fitBoard,leaveLevel,hasUnfinishedProgress,getCurrentLevel:()=>levelIndex});
   // The map opens a level after shared progress has been loaded and verified.
 })();

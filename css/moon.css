@@ -1,0 +1,109 @@
+:root{--passage:url("../images/skins/passage.webp?v=03695ef9dc41");--prizes:url("../images/skins/keepsakes.webp?v=30095a4b613c")}
+#thV2World .th-v2-world-section:is([data-section-id="northern-sea"],[data-section-id="island-passage"]){aspect-ratio:1}
+#thV2World [data-section-id="northern-sea"] .th-v2-world-art,
+#thV2World [data-section-id="island-passage"] .th-v2-world-art{background:var(--passage) center top/100% 200% no-repeat}
+#thV2World [data-section-id="island-passage"] .th-v2-world-art{background-position:center bottom}
+#thV2World .th-v2-world-section:not([data-section-id="southern-reef"]) .th-v2-world-art img{display:none}
+#thV2World .th-v2-world-section[data-section-id="southern-reef"]::before{
+ content:"";position:absolute;inset:0 0 auto;height:5%;z-index:1;pointer-events:none;background:linear-gradient(#07c9cd88,transparent)}
+#moonStory{padding:0;border:2px solid #9deffd;border-radius:28px;background:#06204c;color:white;
+ width:min(92vw,420px);text-align:center;max-height:92dvh;box-shadow:0 16px 70px #001532aa}
+#moonStory::backdrop{background:#010a2bd9}
+#moonStory section{padding:16px 20px 21px}
+#moonStory h2{color:#ffdc75;font:900 clamp(21px,5vw,28px)/1.12 system-ui;margin:0}
+#moonStory p{font:600 16px/1.45 system-ui;color:#e3faff;margin:14px auto}
+#moonStory button,#readStory,#improve{
+ border:1px solid #79faff;border-radius:24px;padding:10px 18px;font:800 15px system-ui;
+ color:white;background:linear-gradient(#0086b6,#07437e);min-height:44px}
+#moonStory #turnPage,#improve{background:linear-gradient(#fff5b0,#ffb21a);color:#542609;border-color:#fff1b1;margin-left:8px}
+#storyScene{height:min(40dvh,335px);position:relative;background:linear-gradient(transparent 78%,#06204c),url("../images/skins/orbit.webp?v=dca071ebcc8a") center 18%/cover}
+#storyScene[data-page="1"]{background-image:linear-gradient(transparent 75%,#06204c),var(--passage);background-position:50% 86%}
+#storyScene[data-page="2"]{background-image:linear-gradient(transparent 75%,#06204c),url("../images/skins/vault.webp?v=0c1336499be9");background-position:50% 84%}
+.pilot{position:absolute;bottom:2%;left:4%;width:68%;height:55%;background:url("../images/haiko-swimming-menu.webp?v=23b8cf3245ec") center/contain no-repeat;filter:drop-shadow(0 6px 6px #002a68)}
+.relic,#shelf button.relic{aspect-ratio:1;background:#00062a var(--prizes) var(--pos)/400% 400% no-repeat;
+ border:1px solid #63e4ff88;border-radius:19%;box-shadow:inset 0 0 10px #3993ffa1,0 3px 4px #00112a8f}
+#storyIcon{position:absolute;right:9%;top:12%;width:25%;transform:rotate(9deg);border:2px solid #ffdc65}
+[data-page="0"] #storyIcon{display:none}
+#hideoutScreen:not([hidden]){overflow-y:auto;overscroll-behavior:contain;display:block;padding-bottom:24px}
+#hideoutScreen .hideoutHeader{position:sticky;top:0;z-index:12;background:#06487b;padding:6px;border-radius:18px}
+#hideoutScreen .hideoutStage{height:clamp(150px,25dvh,290px);background-position:50% 55%!important}
+#hideoutScreen .hideoutStory,#hideoutScreen .collectible.future{display:none}
+#hideoutScreen .hideoutInventory{display:block}
+#hideoutScreen .hideoutBottom{position:relative;z-index:4;padding-bottom:env(safe-area-inset-bottom)}
+#shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px}
+#shelf button.relic{width:100%;height:auto;min-width:0;padding:0;cursor:pointer}
+#shelf button.relic[aria-pressed=true]{outline:2px solid #ffe874;outline-offset:1px}
+.sealed{filter:grayscale(.95) brightness(.6)}
+.fundPanel,.case,#trade{color:#ffdf86;background:linear-gradient(130deg,#093f77,#051844);border:1px solid #64dfed99;border-radius:16px;padding:10px 13px;font:800 15px/1.4 system-ui}
+.fundPanel small,.case p,#trade small{color:#dcfcff;font:600 13px/1.4 system-ui;margin:0}
+.case,.found{display:flex;gap:12px;align-items:center}
+#showpiece{width:64px;flex:none}
+#fund{display:block;width:100%;height:12px;margin:6px auto;accent-color:#ffc648}
+#fundText{font-size:13px;color:white}
+#trade{font-size:14px;padding:7px;flex:none}
+.found{justify-content:center;margin-top:5px}
+.found .relic{width:40px}
+#thVictory .th-win-card{max-height:90dvh;overflow-y:auto;justify-content:flex-start}
+#thVictory .th-win-card>*{flex-shrink:0}
+#thVictory .th-win-heading::before{display:none}
+#thVictory .th-win-heading{font-size:13px}
+#thVictory #thWinTier{margin:0}
+#thVictory .th-win-card:has(.found) .th-win-fins{min-height:48px}
+body.game-active #board .tile.route-dot:not(.current)::after{
+ content:"";position:absolute;inset:38%;background:#aaffed;border-radius:50%;box-shadow:0 0 4px white}
+#board .tile.current::after,#board .tile.pearl-tile::after,
+#board .tile.obstacle::before,#board .tile.obstacle::after{display:none!important}
+#thBoard .th-tile.is-goal:not(.sonar-step)::after,#thBoard .th-tile.is-land::after{content:none!important}
+#thBoard .th-tile.sonar-step::after{color:transparent!important;text-shadow:none!important}
+body.th-page .th-panel:not([hidden]) .th-board-container{overflow:hidden;margin:5px 0}
+#thBoard{max-width:100%;max-height:100%}
+body.game-active #playPanel .gameOceanGuide{display:none!important}
+body.game-active #playPanel #message:not(.hidden){position:static!important;height:auto;min-height:0;margin:6px auto;font:700 12px/1.2 system-ui}
+#thBoard .th-tile.is-goal:has(.lagoon-art){font-size:0}
+#thBoard .th-tile.has-fin .lagoon-art{visibility:hidden}
+body.th-page #navigator{overflow-y:auto;overscroll-behavior:contain}
+#navigator #offers{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:12px 0}
+#navigator #offers button{background:#082951;color:white;border:1px solid #58cbe1;box-shadow:none;margin:0;font-size:13px}
+#navigator #offers button[aria-pressed=true]{background:#ffe897;color:#402000}
+#navigator button[hidden],#improve[hidden]{display:none!important}
+body[data-look="sunset"] #thBoard{background-image:linear-gradient(#ac27536b,#291a75bf),var(--pa-water)!important}
+body[data-look="jade"] #thBoard{background-image:linear-gradient(#23c47960,#005e57c0),var(--pa-water)!important}
+body[data-look="aurora"] #thBoard{background-image:linear-gradient(130deg,#021755a6,#7843aa82,#18dda66b),var(--pa-water)!important}
+body[data-look="sunset"] .th-fin img{filter:hue-rotate(160deg) brightness(1.25)}
+body[data-look="jade"] .th-fin img{filter:hue-rotate(-70deg)}
+body[data-look="aurora"] .th-fin img{filter:hue-rotate(75deg) brightness(1.3)}
+@media(prefers-reduced-motion:no-preference){
+ .pilot{animation:swimUp 3s ease-in-out infinite alternate}
+ .found .relic,#showpiece{animation:emerge .45s ease-out}
+ @keyframes swimUp{to{translate:5% -8%;rotate:-5deg}}
+ @keyframes emerge{from{scale:.5;opacity:.3}to{scale:1;opacity:1}}
+}
+#pairs{background:#042452;color:white;text-align:center;border:2px solid #6befff;border-radius:22px;width:min(92vw,410px);max-height:92dvh}
+#pairs::backdrop{background:#000c28dc}
+#pairs h2{color:#ffdb75;margin:4px}
+#pairGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px auto}
+#pairs button{color:white;background:#096ca3;padding:10px 15px;border-radius:15px;margin:3px}
+#pairGrid button:not(.relic){background:radial-gradient(circle,#61dcf7 0 8%,#148cb9 9% 22%,#084580 23%);border:1px solid #90e9ff}
+#pairGrid button{aspect-ratio:1;width:100%;margin:0;padding:0}
+#pairGrid button.relic{background:#000629 var(--prizes) var(--pos)/400% 400% no-repeat}
+#pairGrid button:disabled{outline:2px solid #72ffbf;opacity:.72}
+#navigator #offers button{min-height:44px}
+#thBoard .th-tile.has-fin.is-goal .lagoon-art{display:none}
+/* Reserve the chart title bar so scrolling markers never cross its text. */
+body.th-page:has(#thV2Area:not([hidden])) .th-header :is(.th-heading,.th-test-badge){display:none!important}
+#thV2Area .th-v2-map-heading{
+ top:calc(10px + env(safe-area-inset-top,0px));left:max(67px,calc(50vw - 175px));right:max(10px,calc(50vw - 235px));
+ align-items:center;gap:4px}
+#thV2Area .th-v2-map-heading small{display:none}
+#thV2Area .th-v2-map-heading h2{font-size:clamp(15px,4vw,21px);line-height:1.04;margin:2px 0}
+#thV2Area .th-v2-map-heading #thV2AreaSummary{font-size:11px;line-height:1.2}
+#thV2Area .th-v2-map-heading #thV2AreaWorld{padding:9px;font-size:13px}
+#thV2Area.is-exploring .th-v2-map-heading > div{visibility:visible;opacity:1}
+#thCampaignMap.th-v2-campaign-map:has(#thV2Area:not([hidden])),
+#thCampaignMap.th-v2-campaign-map:has(#thV2World:not([hidden])){
+ --bar:calc(80px + env(safe-area-inset-top,0px));top:var(--bar);min-height:0;
+ height:calc(100dvh - var(--bar));scroll-padding-top:12px;box-shadow:0 -1px 0 #75e6fa,0 -42px 44px 25px #003867}
+#thCampaignMap.th-v2-campaign-map:has(#thV2World:not([hidden])){--bar:calc(100px + env(safe-area-inset-top,0px))}
+#thV2World .th-v2-world-section[data-section-id="northern-sea"] .th-v2-world-pin,
+#thV2World .th-v2-world-section[data-section-id="northern-sea"] .th-v2-world-haiko{top:max(50%,185px)!important}
+#thV2World .th-v2-world-section[data-section-id="island-passage"]{margin-bottom:-12%;z-index:1;mask-image:linear-gradient(black 88%,transparent)}

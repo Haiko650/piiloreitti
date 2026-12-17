@@ -2,67 +2,111 @@
   'use strict';
   const byId=id=>document.getElementById(id);
   const shop=byId('navigator'),status=byId('billStatus');
-  const buy=byId('purchase'),restore=byId('restore');
-  const sku='pathle_navigator',method='https://play.google.com/billing';
-  let goods,price,owned=false,working=false,preview=false,used=false;
-  const theme=enabled=>document.body.classList.toggle('starfall',enabled);
+  const buy=byId('purchase'),restore=byId('restore'),sample=byId('sample');
+  const method='https://play.google.com/billing';
+  const packs=[
+    ['pathle_navigator','Navigator','Unlimited next-step hints and the Starfall Reef theme. Try one hint per dive.'],
+    ['pathle_rewind','Rewind','Undo a wrong turn, including a pearl pickup. Keep up to 100 steps per dive. Try one undo free.'],
+    ['pathle_studio','Fin Studio','Three matching water and fin colours. Preview any look for this dive. Unlock to keep your favourite.'],
+    ['pathle_pairs','Pearl Pairs','Match the lost treasures. Play six pairs free or unlock the eight-pair expert board and chase your best score.']
+  ];
+  const looks=['Daylight','Sunset','Jade','Aurora'];
+  const prices=new Map(),owned=new Set();
+  let selected=0,goods,working=false,used=false,undone=false;
+  const buttons=packs.map(([,label],i)=>{
+    const button=document.createElement('button');
+    button.textContent=label;
+    button.onclick=()=>{selected=i;refresh()};
+    byId('offers').append(button);
+    return button;
+  });
+  function get(key){
+    try{return localStorage.getItem('pathle.'+key)}catch{return null}
+  }
+  function keep(key,value){
+    try{localStorage.setItem('pathle.'+key,value)}catch{}
+  }
+  function look(name){
+    document.body.classList.toggle('starfall',name==='starfall');
+    document.body.dataset.look=name;
+  }
+  function restoreLook(){
+    const saved=get('look');
+    const allowed=saved==='starfall'?owned.has(packs[0][0]):owned.has(packs[2][0]);
+    look(saved&&allowed?saved:'daylight');
+  }
   function refresh(){
-    byId('ping').disabled=used&&!owned;
-    byId('ping').textContent=owned?'Show next step':used?'Free hint used this dive':'Try one free hint';
-    byId('night').textContent=document.body.classList.contains('starfall')?'Use daylight':owned?'Use Starfall Reef':'Preview Starfall Reef';
-    byId('offer').hidden=owned;
-    buy.hidden=owned||!price;
+    const [sku,,copy]=packs[selected],active=owned.has(sku),price=prices.get(sku);
+    buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===selected));b.disabled=working});
+    byId('packCopy').textContent=copy;
+    byId('ping').hidden=byId('night').hidden=selected!==0;
+    byId('ping').disabled=used&&!active;
+    byId('ping').textContent=active?'Show next step':used?'Free hint used':'Try one free hint';
+    byId('night').textContent=document.body.classList.contains('starfall')?'Use daylight':active?'Use Starfall Reef':'Preview Starfall Reef';
+    sample.hidden=selected===0;
+    sample.disabled=selected===1&&undone&&!active;
+    const current=looks.findIndex(l=>l.toLowerCase()===document.body.dataset.look);
+    sample.textContent=['',active?'Undo last move':undone?'Free undo used':'Try undo', 'Next look · '+looks[(current+1)%4],active?'Play expert pairs':'Play free pairs'][selected];
+    byId('offer').textContent=active?'Unlocked':'One purchase · Permanent unlock';
+    buy.hidden=active||!price;
     restore.hidden=!goods;
     buy.disabled=restore.disabled=working;
-    if(price)buy.textContent='Unlock both · '+new Intl.NumberFormat(undefined,
+    if(price)buy.textContent='Unlock · '+new Intl.NumberFormat(undefined,
       {style:'currency',currency:price.currency}).format(price.value);
   }
-  async function verify(token){
+  async function verify(token,product){
     const response=await fetch('/api/play/verify',{method:'POST',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify({token}),
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({token,product}),
       cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw Error('Verification unavailable');
     const result=await response.json();
-    return result.product===sku&&result.owned===true;
+    return result.product===product&&result.owned===true;
   }
   async function transact(start){
     if(working)return;
+    const [sku,label]=packs[selected];
     working=true;
     refresh();
     let payment;
     try{
       if(start){
         const request=new PaymentRequest([{supportedMethods:method,data:{sku}}],
-          {total:{label:'Navigator Pack',amount:price}});
+          {total:{label,amount:prices.get(sku)}});
         payment=await request.show();
-        owned=await verify(payment.details.purchaseToken);
-        await payment.complete(owned?'success':'unknown');
+        const ok=await verify(payment.details.purchaseToken,sku);
+        if(ok)owned.add(sku);
+        await payment.complete(ok?'success':'unknown');
+        status.textContent=ok?label+' unlocked.':'Awaiting confirmation. Restore after payment.';
       }else{
         const items=await goods.listPurchases();
-        const item=items.find(entry=>entry.itemId===sku);
-        owned=item?await verify(item.purchaseToken):false;
+        const verified=new Set();
+        for(const item of items){
+          if(packs.some(([id])=>id===item.itemId)&&await verify(item.purchaseToken,item.itemId))
+            verified.add(item.itemId);
+        }
+        owned.clear();
+        verified.forEach(id=>owned.add(id));
+        restoreLook();
+        status.textContent=owned.size+' packs restored.';
       }
-      if(!owned&&!preview)theme(false);
-      status.textContent=owned?'Navigator Pack active.':'No confirmed purchase yet. Pending orders unlock after payment.';
     }catch(error){
       if(payment)await payment.complete('unknown').catch(()=>{});
-      status.textContent=error.name==='AbortError'?'Checkout closed.':'Could not confirm payment. Try Restore purchase before buying again.';
+      status.textContent=error.name==='AbortError'?'Checkout closed.':'Could not confirm payment. Try Restore before buying again.';
     }finally{
       working=false;
       refresh();
     }
   }
   async function connect(){
-    status.textContent='Browser preview · no payments. Try the hint and theme for free.';
+    status.textContent='Browser preview · free trials only';
     if(!window.getDigitalGoodsService)return;
     try{
       goods=await window.getDigitalGoodsService(method);
       if(!goods)return;
       await transact(false);
-      const products=await goods.getDetails([sku]);
-      price=products.find(item=>item.itemId===sku)?.price;
+      for(const item of await goods.getDetails(packs.map(([id])=>id)))prices.set(item.itemId,item.price);
       refresh();
-    }catch{status.textContent='Google Play is unavailable. You can keep playing.'}
+    }catch{status.textContent='Google Play unavailable. Free trials are open.'}
   }
   buy.onclick=()=>transact(true);
   restore.onclick=()=>transact(false);
@@ -71,22 +115,93 @@
   });
   document.addEventListener('pathle:treasure-level-change',()=>{
     used=false;
-    if(preview&&!owned)theme(false);
-    preview=false;
+    undone=false;
+    restoreLook();
   });
   byId('sonar').onclick=()=>{refresh();shop.showModal()};
   byId('ping').onclick=()=>{
-    if((owned||!used)&&window.PathleTreasureUI.sonar()){
+    if((owned.has(packs[0][0])||!used)&&window.PathleTreasureUI.sonar()){
       used=true;
       shop.close();
     }
   };
   byId('night').onclick=()=>{
-    const active=!document.body.classList.contains('starfall');
-    theme(active);
-    preview=active&&!owned;
+    const choice=document.body.classList.contains('starfall')?'daylight':'starfall';
+    look(choice);
+    if(owned.has(packs[0][0]))keep('look',choice);
     shop.close();
   };
+  sample.onclick=()=>{
+    const active=owned.has(packs[selected][0]);
+    if(selected===1){
+      if((!undone||active)&&window.PathleTreasureUI.undo())undone=true;
+      else{status.textContent='Make a move first.';return}
+    }
+    if(selected===2){
+      const current=looks.findIndex(l=>l.toLowerCase()===document.body.dataset.look);
+      const name=looks[(current+1)%4].toLowerCase();
+      look(name);
+      if(active)keep('look',name);
+    }
+    shop.close();
+    if(selected===3){
+      deal();
+      byId('pairs').showModal();
+    }
+  };
+  const grid=byId('pairGrid'),score=byId('pairStatus');
+  let delay;
+  function deal(){
+    clearTimeout(delay);
+    grid.replaceChildren();
+    const count=owned.has(packs[3][0])?8:6;
+    const key='pairs'+count;
+    const best=Number(get(key))||0;
+    const deck=Array.from({length:count*2},(_,i)=>i%count);
+    for(let i=deck.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [deck[i],deck[j]]=[deck[j],deck[i]];
+    }
+    let first=null,found=0,turns=0,busy=false;
+    function tally(){
+      score.textContent=found+' / '+count+' pairs · '+turns+' turns'+(best?' · Best '+best:'');
+    }
+    tally();
+    deck.forEach((value,i)=>{
+      const card=document.createElement('button');
+      card.setAttribute('aria-label','Card '+(i+1));
+      card.style.setProperty('--pos',(value%4*100/3)+'% '+(Math.floor(value/4)*100/3)+'%');
+      card.onclick=()=>{
+        if(busy||card===first||card.disabled)return;
+        card.className='relic';
+        card.setAttribute('aria-label','Treasure '+(value+1));
+        if(!first){first=card;card.value=String(value);return}
+        turns++;
+        const other=first;
+        first=null;
+        if(Number(other.value)===value){
+          card.disabled=other.disabled=true;
+          found++;
+        }else{
+          busy=true;
+          delay=setTimeout(()=>{
+            for(const b of [other,card]){
+              b.className='';
+              b.setAttribute('aria-label','Face down');
+            }
+            busy=false;
+          },760);
+        }
+        tally();
+        if(found===count){
+          if(!best||turns<best)keep(key,String(turns));
+          score.textContent='All found in '+turns+' turns! Best '+Math.min(turns,best||turns);
+        }
+      };
+      grid.append(card);
+    });
+  }
+  byId('morePairs').onclick=deal;
   const scene=byId('launch'),caption=scene.querySelector('.caption');
   let timers=[];
   function finale(){

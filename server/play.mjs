@@ -1,9 +1,10 @@
 // Node 22. Run behind the game's HTTPS origin using a Play-authorized service account.
 import {createServer} from 'node:http';
 import {pathToFileURL} from 'node:url';
-const product='pathle_navigator';
+const products=new Set(['pathle_navigator','pathle_rewind','pathle_studio','pathle_pairs']);
 
-export async function verify(token,packageName,request){
+export async function verify(token,packageName,request,product='pathle_navigator'){
+  if(!products.has(product))throw new TypeError('Unknown product');
   if(typeof token!=='string'||!/^[a-zA-Z0-9._~-]{10,2048}$/.test(token)||/^\.+$/.test(token)){
     throw new TypeError('Invalid token');
   }
@@ -34,18 +35,23 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
        req.headers['content-type']!=='application/json'){
       res.writeHead(404).end('{}');return;
     }
+    let product;
     try{
       let body='';
       for await(const part of req){
         body+=part;
         if(body.length>4096){res.writeHead(413).end('{}');return}
       }
-      const result=await verify(JSON.parse(body).token,packageName,request);
+      const payload=JSON.parse(body);
+      product=payload.product;
+      const token=payload.token;
+      if(!products.has(product))throw new TypeError("Unknown product");
+      const result=await verify(token,packageName,request,product);
       res.end(JSON.stringify(result));
     }catch(error){
       const code=error.response?.status;
       if(code===404||code===410)res.end(JSON.stringify({product,owned:false}));
-      else res.writeHead(error instanceof SyntaxError?400:503).end('{}');
+      else res.writeHead(error instanceof SyntaxError||error instanceof TypeError?400:503).end('{}');
     }
   }).listen(Number(process.env.PORT||8080));
 }
