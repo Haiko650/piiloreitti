@@ -54,6 +54,15 @@ async function mobilePage(width=390,height=844){
 async function screenshot(page,name){
   await page.screenshot({path:path.join(output,name+'.png'),animations:'disabled'});
 }
+async function openHome(page){
+  await page.goto(origin+'/index.html',{waitUntil:'load'});
+  const book=page.locator('#moonStory[open]');
+  if(await book.isVisible()){
+    await page.locator('#skipStory').click();
+    await book.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>localStorage.getItem('pathle.moonStory')),'read');
+  }
+}
 async function seedTutorialCompletion(page){
   await page.evaluate(async()=>{
     const release=window.PathleTreasureReleaseV2;
@@ -74,10 +83,41 @@ async function seedTutorialCompletion(page){
   });
 }
 
+test('Pathle 2 opens directly on the puzzle, sells a pearl and remembers the next dive',{timeout:45000},async()=>{
+  const {page,context,exceptions}=await mobilePage(390,844);
+  try{
+    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await page.locator('#board .cell.tip').waitFor();
+    assert.equal(await page.locator('#panel').isVisible(),false);
+    assert.equal(await page.locator('#chapter').textContent(),'Training 1 / 3');
+    await screenshot(page,'pathle2-portrait');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('#moves').textContent(),'1');
+    await page.keyboard.press('z');
+    assert.equal(await page.locator('#moves').textContent(),'0');
+    for(const dir of ['Right','Up','Up','Up','Right','Right'])await page.keyboard.press('Arrow'+dir);
+    await page.locator('#panel[open] #heading').waitFor();
+    assert.equal(await page.locator('#heading').textContent(),'First pearl sold!');
+    assert.equal(await page.locator('.trade b').textContent(),'+3 coins');
+    await page.getByRole('button',{name:'Next dive'}).click();
+    await page.waitForFunction(()=>document.querySelector('#chapter').textContent==='Training 2 / 3');
+    await page.reload({waitUntil:'load'});
+    await page.locator('#board .cell.activeFin').waitFor();
+    assert.equal(await page.locator('#chapter').textContent(),'Training 2 / 3');
+    await page.setViewportSize({width:800,height:450});
+    await page.waitForFunction(()=>{
+      const r=document.querySelector('#board').getBoundingClientRect();
+      return r.width>=270&&r.height>=250&&r.left>=0&&r.right<=800&&r.top>=0&&r.bottom<=450;
+    });
+    await screenshot(page,'pathle2-landscape');
+    assert.deepEqual(exceptions,[]);
+  }finally{await context.close();}
+});
+
 test('mobile home boots, displays artwork and can enter/exit Daily Challenge',{timeout:60000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
-    await page.goto(origin+'/index.html',{waitUntil:'load'});
+    await openHome(page);
     await page.locator('#welcomeScreen:not([hidden])').waitFor();
     await page.waitForFunction(()=>Boolean(window.PathleBoardEngine)&&
       !document.querySelector('#welcomeScreen').inert);
@@ -118,7 +158,7 @@ test('main menu buttons stay inside narrow and tablet viewports',{timeout:60000}
   for(const width of [360,768]){
     const {page,context,exceptions}=await mobilePage(width,850);
     try{
-      await page.goto(origin+'/index.html',{waitUntil:'load'});
+      await openHome(page);
       await page.locator('#welcomeScreen:not([hidden])').waitFor();
       await page.waitForFunction(()=>!document.querySelector('#welcomeScreen').inert);
       // The menu logo and animated Haiko load asynchronously. Wait for
@@ -160,7 +200,7 @@ test('illustrated gameplay fits a phone and uses the approved graphic language',
   for(const [width,height] of [[390,844],[320,600]]){
     const {page,context,exceptions}=await mobilePage(width,height);
     try{
-      await page.goto(origin+'/index.html',{waitUntil:'load'});
+      await openHome(page);
       await page.locator('#welcomeScreen:not([hidden])').waitFor();
       await page.waitForFunction(()=>!document.querySelector('#welcomeScreen').inert);
       await page.locator('#playDaily').click();
@@ -179,13 +219,15 @@ test('illustrated gameplay fits a phone and uses the approved graphic language',
             top:board.top,bottom:board.bottom},
           logoNaturalWidth:logo.naturalWidth,
           guideDisplay:getComputedStyle(guide).display,
-          reef:getComputedStyle(screen.querySelector('.gameOcean')).backgroundImage,
+          reef:getComputedStyle(document.body).backgroundImage,
+          overlay:getComputedStyle(screen.querySelector('.gameOcean')).backgroundImage,
           border:getComputedStyle(document.getElementById('board')).borderTopStyle,
           buttons:[...screen.querySelectorAll('#playPanel .actions button')].map(b=>({width:b.getBoundingClientRect().width}))
         };
       });
       assert.ok(layout.logoNaturalWidth>500,'Missing original Pathle logo');
-      assert.ok(layout.reef.includes('home-reef-background.webp'),'Old purple game background shown');
+      assert.ok(layout.reef.includes('images/skins/vault.webp'),'Missing vault backdrop');
+      assert.equal(layout.overlay,'none','Old ocean artwork covers the vault');
       assert.equal(layout.border,'solid');
       assert.ok(layout.board.width>=180&&layout.board.height>=180,'Board too small');
       assert.ok(layout.board.left>=-1&&layout.board.right<=width+1,'Board clipped horizontally');
@@ -200,7 +242,7 @@ test('illustrated gameplay fits a phone and uses the approved graphic language',
 test('Treasure Hunt opens its genuine first-run tutorial',{timeout:45000},async()=>{
   const {page,context,exceptions}=await mobilePage(360,740);
   try{
-    await page.goto(origin+'/index.html',{waitUntil:'load'});
+    await openHome(page);
     await page.locator('#playTreasure').click();
     await page.locator('#thV2Tutorial:not([hidden])').waitFor();
     assert.match(await page.locator('#thV2TutorialSummary').textContent(),/0\s*\/\s*3/);
@@ -239,7 +281,7 @@ test('shared water tiles load their textured WebP in both real game boards',{tim
     await screenshot(page,shotName);
   }
   try{
-    await page.goto(origin+'/index.html',{waitUntil:'load'});
+    await openHome(page);
     await page.waitForFunction(()=>!document.querySelector('#welcomeScreen').inert);
     await page.locator('#playDaily').click();
     await page.locator('#gameScreen:not([hidden])').waitFor();
@@ -254,7 +296,7 @@ test('shared water tiles load their textured WebP in both real game boards',{tim
   }finally{await context.close();}
 });
 
-test('Coral Coast renders 60 markers, disabled previews and Return to Haiko',{timeout:90000},async()=>{
+test('Coral Coast renders 360 markers across six chapters and Return to Haiko',{timeout:90000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
     await page.goto(origin+'/treasure-hunt.html',{waitUntil:'load'});
@@ -266,6 +308,8 @@ test('Coral Coast renders 60 markers, disabled previews and Return to Haiko',{ti
     await page.locator('#thV2World:not([hidden])').waitFor();
     const worldPin=page.locator('.th-v2-world-pin.is-current');
     assert.equal(await worldPin.count(),1);
+    assert.equal(await worldPin.getAttribute('aria-label'),'Coral Coast, 0 / 360 CLEARED');
+    assert.equal(await page.locator('.th-v2-world-pin:disabled').count(),2);
     await worldPin.click();
     await page.locator('#thV2Area:not([hidden])').waitFor();
     const areaMarker=page.locator('#thV2Area .th-v2-map-haiko.th-v2-area-haiko');
@@ -275,16 +319,16 @@ test('Coral Coast renders 60 markers, disabled previews and Return to Haiko',{ti
       return {width:s.width,height:s.height,zIndex:s.zIndex,border:s.borderTopWidth,
         pointerEvents:s.pointerEvents,display:s.display};
     });
-    assert.deepEqual(markerStyle,{width:'96px',height:'126px',zIndex:'24',
+    assert.deepEqual(markerStyle,{width:'76px',height:'99px',zIndex:'24',
       border:'0px',pointerEvents:'none',display:'block'},
       'Upright Haiko must retain its approved dimensions and layer priority');
     const sections=page.locator('#thV2AreaCanvas .th-v2-area-section');
-    assert.equal(await sections.count(),6);
-    assert.equal(await page.locator('#thV2AreaCanvas .th-v2-node').count(),60);
+    assert.equal(await sections.count(),36);
+    assert.equal(await page.locator('#thV2AreaCanvas .th-v2-node').count(),360);
     const future=page.locator('#thV2AreaCanvas .th-v2-node.is-coming-soon');
     assert.equal(await future.count(),0);
     assert.equal(await page.locator('#thV2AreaCanvas .th-v2-node.is-next').count(),1);
-    assert.equal(await page.locator('#thV2AreaCanvas .th-v2-node.is-locked').count(),59);
+    assert.equal(await page.locator('#thV2AreaCanvas .th-v2-node.is-locked').count(),359);
     const previews=await future.evaluateAll(items=>items.map(el=>({
       disabled:el.disabled,label:el.textContent.includes('Coming soon')
     })));
@@ -292,8 +336,13 @@ test('Coral Coast renders 60 markers, disabled previews and Return to Haiko',{ti
       'Published Coral Coast must not contain coming-soon markers');
     const imageSources=await sections.locator('.th-v2-art-base img').evaluateAll(items=>
       items.map(img=>new URL(img.src).pathname));
-    assert.equal(imageSources.length,6);
-    assert.equal(new Set(imageSources).size,6,'Each section needs distinct artwork');
+    assert.equal(imageSources.length,36);
+    assert.deepEqual(await page.locator('#chartJump option').evaluateAll(options=>options.map(o=>o.value)),
+      ['1','61','121','181','241','301','']);
+    const markers=await page.locator('#thV2AreaCanvas .th-v2-node strong').allTextContents();
+    assert.deepEqual(markers.map(Number).sort((a,b)=>a-b),Array.from({length:360},(_,i)=>i+1));
+    for(let i=0;i<36;i+=6)assert.equal(new Set(imageSources.slice(i,i+6)).size,6);
+    assert.equal(new Set(imageSources).size,6,'Each chapter must reuse all six approved illustrations');
     assert.ok(imageSources.every(name=>name.endsWith('.webp')));
     await screenshot(page,'coral-coast-current-390');
     await page.setViewportSize({width:320,height:740});
@@ -301,7 +350,7 @@ test('Coral Coast renders 60 markers, disabled previews and Return to Haiko',{ti
       const s=getComputedStyle(el);
       return {width:s.width,height:s.height,zIndex:s.zIndex};
     });
-    assert.deepEqual(compactStyle,{width:'80px',height:'110px',zIndex:'24'},
+    assert.deepEqual(compactStyle,{width:'76px',height:'99px',zIndex:'24'},
       'Small-screen map Haiko must remain unobstructed');
     await screenshot(page,'coral-coast-compact-320');
     await page.setViewportSize({width:390,height:844});
@@ -330,7 +379,7 @@ test('Coral Coast renders 60 markers, disabled previews and Return to Haiko',{ti
 test('damaged retired cosmetics cannot block gameplay or overwrite IndexedDB',{timeout:60000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
-    await page.goto(origin+'/index.html',{waitUntil:'load'});
+    await openHome(page);
     await page.waitForFunction(()=>window.PathleSaveBoot?.status==='created'&&
       !document.querySelector('#welcomeScreen').inert);
     await page.evaluate(async()=>{
@@ -377,7 +426,7 @@ test('record diagnostic browser resource and Coral Coast paint metrics',{timeout
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
     const started=Date.now();
-    await page.goto(origin+'/index.html',{waitUntil:'load'});
+    await openHome(page);
     await page.waitForFunction(()=>!document.querySelector('#welcomeScreen').inert);
     const home=await page.evaluate(async()=>{
       await Promise.all([...document.querySelectorAll('#welcomeScreen img')]
@@ -402,7 +451,7 @@ test('record diagnostic browser resource and Coral Coast paint metrics',{timeout
     await page.locator('.th-v2-world-pin.is-current').click();
     await page.locator('#thV2Area:not([hidden])').waitFor();
     // The production map deliberately defers offscreen art. In this isolated
-    // measurement, explicitly activate all six images, with a bounded wait,
+    // measurement, explicitly activate all 36 image elements, with a bounded wait,
     // before sampling a full-map scroll. Never alter production lazy loading.
     const beforeFullDecode=await page.locator('#thV2AreaCanvas .th-v2-art-base img')
       .evaluateAll(images=>images.filter(img=>img.naturalWidth>0).length);
@@ -410,7 +459,7 @@ test('record diagnostic browser resource and Coral Coast paint metrics',{timeout
       .evaluateAll(images=>images.forEach(img=>{img.loading='eager';}));
     await page.waitForFunction(()=>{
       const images=[...document.querySelectorAll('#thV2AreaCanvas .th-v2-art-base img')];
-      return images.length===6&&images.every(img=>img.complete&&img.naturalWidth>0);
+      return images.length===36&&images.every(img=>img.complete&&img.naturalWidth>0);
     },null,{timeout:20000});
     const coast=await page.evaluate(async()=>{
       const panels=[...document.querySelectorAll('#thV2AreaCanvas .th-v2-area-section')];
@@ -456,9 +505,9 @@ test('record diagnostic browser resource and Coral Coast paint metrics',{timeout
         maxFrameIntervalMs:Math.round(maxFrameMs*10)/10
       };
     });
-    assert.equal(coast.sections,6);
-    assert.equal(coast.decodedSectionImages,6);
-    // One WebP resource entry per section: the former CSS + img duplication
+    assert.equal(coast.sections,36);
+    assert.equal(coast.decodedSectionImages,36);
+    // One WebP resource entry per unique image: the former CSS + img duplication
     // created 12 entries for six unique landscapes in Chromium.
     assert.equal(coast.imageResourceCount,6,'Duplicate map artwork requests');
     assert.equal(coast.uniqueImageResourceUrls,6);
@@ -539,7 +588,7 @@ test('Treasure Hunt progress and unrelated preferences survive reload and app-li
       return {id:levelId,optimum,revision:snapshot.revision,
         record:snapshot.data.extensions.treasureHuntV2.records[levelId].bestMoves};
     });
-    await page.goto(origin+'/index.html',{waitUntil:'load'});
+    await openHome(page);
     await page.locator('#welcomeScreen:not([hidden])').waitFor();
     const second=await context.newPage(); // Simulate switching to another tab/app.
     await second.goto(origin+'/index.html',{waitUntil:'load'});
@@ -582,7 +631,7 @@ test('six Coral Coast illustrations join without section gaps at phone/tablet si
       });
       await page.waitForFunction(()=>{
         const all=[...document.querySelectorAll('#thV2AreaCanvas .th-v2-art-base img')];
-        return all.length===6&&all.every(img=>img.complete&&img.naturalWidth>0);
+        return all.length===36&&all.every(img=>img.complete&&img.naturalWidth>0);
       },null,{timeout:20000});
       const geometry=await page.evaluate(()=>{
         const sections=[...document.querySelectorAll('#thV2AreaCanvas .th-v2-area-section')];
@@ -601,9 +650,9 @@ test('six Coral Coast illustrations join without section gaps at phone/tablet si
         };
       });
       measurements.push({width,...geometry});
-      assert.equal(geometry.markers,60);
+      assert.equal(geometry.markers,360);
       assert.equal(geometry.markupSummary,0,'Retired footer explanation has returned');
-      assert.equal(geometry.seams.length,5);
+      assert.equal(geometry.seams.length,35);
       if(width>=600){
         const expected=width*1846/852;
         assert.ok(geometry.heights.every(h=>Math.abs(h-expected)<2),
@@ -711,7 +760,7 @@ test('Visual Standard: water spans whole board and both game HUDs stay readable'
      await screenshot(page,'visual-standard-'+kind+'-'+w);
    };
    try{
-     await page.goto(origin+'/index.html',{waitUntil:'load'});
+     await openHome(page);
      await page.waitForFunction(()=>!document.querySelector('#welcomeScreen').inert);
      await page.locator('#playDaily').click();
      await page.locator('#gameScreen:not([hidden])').waitFor();
@@ -735,7 +784,8 @@ test('adjacent terrain joins without changing touch geometry in Daily and Treasu
   ]){
     const {page,context,exceptions}=await mobilePage(390,844);
     try{
-      await page.goto(origin+pageUrl,{waitUntil:'load'});
+      if(kind==='daily')await openHome(page);
+      else await page.goto(origin+pageUrl,{waitUntil:'load'});
       if(kind==='daily'){
         await page.waitForFunction(()=>!document.querySelector('#welcomeScreen').inert);
         await page.locator('#playDaily').click();

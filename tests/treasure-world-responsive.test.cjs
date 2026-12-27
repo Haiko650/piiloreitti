@@ -104,7 +104,9 @@ test('Water World area signs match the approved home Treasure capsule look',()=>
   assert.match(css,/\.th-v2-world-pin-action\{/);
   assert.match(js,/button\.className='th-v2-world-pin'/);
   assert.match(js,/button\.append\(status\)/);
-  assert.match(js,/button\.disabled=!access\.available/);
+  assert.match(js,/button\.disabled=!testing&&sailed<start/);
+  assert.match(js,/const ranges=\[\[0,360\],\[360,720\],\[720,release\.RELEASE_COUNT\]\]/);
+  assert.match(js,/if\(button\.disabled\)return/);
   for(const viewport of [320,360,390,430]){
     const width=Math.min(viewport*.62,240);
     const leftCoral=.32*viewport-width/2;

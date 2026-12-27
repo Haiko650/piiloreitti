@@ -8,6 +8,11 @@ const art=require('../js/treasure-map-art.js');
 const release=require('../js/treasure-release-v2.js');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 const mutable=o=>JSON.parse(JSON.stringify(o));
+function chapterArea(start=0){
+  const area=release.catalog.areas[0];
+  const levelIds=area.levelIds.slice(start,start+60);
+  return {...area,levelIds,targetLevelCount:levelIds.length};
+}
 
 test('Coral Coast numbered stops are twice as close while retaining their map section',()=>{
   const area=release.catalog.areas[0];
@@ -29,7 +34,7 @@ test('appending sixty additional levels preserves published Coral Coast map IDs'
   const sections=layout.getSections(area);
   assert.ok(sections.length>5);
   assert.deepEqual(sections[0].nodes.map(n=>n.levelId),oldIds.slice(0,4));
-  assert.equal(sections.flatMap(s=>s.nodes.map(n=>n.levelId)).length,120);
+  assert.equal(sections.flatMap(s=>s.nodes.map(n=>n.levelId)).length,oldIds.length+60);
   assert.equal(new Set(sections.map(s=>s.id)).size,sections.length);
   for(const section of sections){
     assert.ok(section.nodes.every(n=>n.x>=0&&n.x<=1&&n.y>=0&&n.y<=1));
@@ -106,7 +111,8 @@ test('art assets are independent of stable level IDs and allow replacement image
 
 test('player-facing area renderer obtains art by section ID, not by level ID',()=>{
   const body=read('js/treasure-campaign-v2.js');
-  assert.match(body,/layout\.getPreviewDisplaySections\(area\)/);
+  assert.match(body,/layout\.getPreviewDisplaySections\(slice\)/);
+  assert.match(body,/levelIds:full\.levelIds\.slice\(start,stop\)/);
   assert.match(body,/layout\.pathForUp\(section\.nodes/);
   assert.match(body,/art\.forSection\(area\.id,section\.id\)/);
   assert.match(body,/art\.forArea\(areaId\)\?\.haiko/);
@@ -124,7 +130,7 @@ test('no changes to old level identities or old save keys',()=>{
   const body=read('js/treasure-campaign-v2.js');
   assert.ok(!body.includes('extensions.treasureHunt='));
   assert.equal(release.catalog.tutorial.levelIds.length,3);
-  assert.equal(release.levels.length,63);
+  assert.equal(release.levels.length,1003);
 });
 
 test('world area pins use stable section IDs and valid image-independent positions',()=>{
@@ -165,15 +171,11 @@ test('Coral Coast level 1 is at the bottom, with unchanged level IDs and map art
   assert.deepEqual(release.levels.slice(3).map(l=>l.id),area.levelIds);
 });
 
-test('60 or 120 levels render as bottom-to-top sections with connected upward trails',()=>{
-  for(const count of [60,120]){
+test('60, 120 and 1,000 levels render as bottom-to-top sections with connected upward trails',()=>{
+  for(const count of [60,120,1000]){
     const area=mutable(release.catalog.areas[0]);
     area.targetLevelCount=count;
-    area.levelIds=[
-      ...area.levelIds,
-      ...Array.from({length:count-area.levelIds.length},(_,i)=>
-        'th-water-coral-'+String(i+area.levelIds.length+1).padStart(3,'0'))
-    ];
+    area.levelIds=area.levelIds.slice(0,count);
     const original=layout.getSections(area);
     const display=layout.getDisplaySections(area);
     assert.equal(display.length,original.length);
@@ -229,8 +231,8 @@ test('Coral Coast path stays continuous and neighboring stops are approximately 
   assert.match(renderer,/path\.setAttribute\('d',up/);
 });
 
-test('Coral Coast release has sixty playable nodes on the finished map',()=>{
-  const area=release.catalog.areas[0];
+test('Coral Coast starts with sixty playable nodes and all 17 chapters preserve level order',()=>{
+  const area=chapterArea();
   const sections=layout.getPreviewDisplaySections(area);
   assert.equal(sections.length,6);
   assert.equal(sections[0].nodes.at(-1).index,59);
@@ -243,9 +245,17 @@ test('Coral Coast release has sixty playable nodes on the finished map',()=>{
     section.nodes.every((node,i,list)=>i===0||node.y<list[i-1].y)));
   assert.ok(sections.every(section=>
     section.nodes.every(node=>node.x>=.25&&node.x<=.75&&node.y>=0&&node.y<=1)));
-  assert.equal(release.levels.length,63,'All sixty Coral Coast levels are published');
-  assert.equal(worldsForPreview().levelIds.length,60);
-  function worldsForPreview(){return release.catalog.areas[0];}
+  assert.equal(release.levels.length,1003);
+  assert.equal(release.chapters.length,17);
+  const mapped=[];
+  for(let i=0;i<17;i++){
+    const chapter=chapterArea(i*60);
+    const stops=layout.getPreviewDisplaySections(chapter).slice().reverse().flatMap(s=>s.nodes);
+    assert.equal(stops.length,i===16?40:60);
+    assert.ok(stops.every(node=>!node.preview));
+    mapped.push(...stops.map(n=>n.levelId));
+  }
+  assert.deepEqual(mapped,release.catalog.areas[0].levelIds);
 });
 
 test('six Coral Coast images are real WebP assets with versioned source URLs',()=>{
@@ -258,7 +268,7 @@ test('six Coral Coast images are real WebP assets with versioned source URLs',()
     ['coral-coast-section-06','coral-coast-section-06-gate.webp']
   ];
   const hash=require('node:crypto').createHash('sha1');
-  const preview=layout.getPreviewDisplaySections(release.catalog.areas[0]);
+  const preview=layout.getPreviewDisplaySections(chapterArea());
   assert.deepEqual(preview.map(item=>item.id),ordered.slice().reverse().map(item=>item[0]));
   for(const [id,file] of ordered){
     const scene=art.forSection('coral-coast',id);

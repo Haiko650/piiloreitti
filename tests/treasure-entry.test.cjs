@@ -75,7 +75,7 @@ function finished(level){
 
 test('the canonical Treasure Hunt URL loads v2 tutorial and Water World (not retired 30 maps)',async()=>{
   const html=read('treasure-hunt.html'),home=read('index.html');
-  assert.match(home,/id="playTreasure" href="treasure-hunt.html\?v=1\.5\.67"/);
+  assert.match(home,/id="playTreasure" href="treasure-hunt.html\?v=1\.7\.1"/);
   assert.match(html,/js\/treasure-bootstrap-v2\.js/);
   assert.match(html,/js\/treasure-campaign-v2\.js/);
   assert.match(html,/js\/treasure-worlds\.js/);
@@ -99,7 +99,7 @@ test('legacy TH.5 regression: completing old levels 1–3 still reaches old leve
     h.document.dispatchEvent({type:'pathle:treasure-complete',detail:{level:levels[i],run:state,levelIndex:i}});
     await idle();
     assert.equal(h.$('thVictory').hidden,false,'Missing victory for level '+(i+1));
-    assert.equal(h.$('thWinLevel').textContent,'LEVEL '+(i+1)+' / 30');
+    assert.equal(h.$('thWinLevel').textContent,'LESSON '+(i+1)+' / 3');
     assert.equal(h.$('thWinNext').hidden,false);
     h.$('thWinNext').click();
     assert.equal(h.$('thVictory').hidden,true);
