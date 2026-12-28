@@ -15,12 +15,8 @@ body[data-sea] #water{background:#005798 var(--horizon) center/100% 100% no-repe
 #goal{padding:0 2px}
 #suit{width:100%;height:100%;position:relative;display:grid;place-items:center;animation:swim 4.2s ease-in-out infinite}
 #haiko{display:block;position:absolute;inset:0;width:100%;height:100%;animation:none}
-#hat{position:absolute;width:100%;aspect-ratio:840/430;max-height:100%;container-type:size}
-.costume{position:absolute;z-index:3;top:3%;left:56%;width:26%;transform:rotate(8deg);filter:drop-shadow(0 2px 2px #002452aa)}
-.c42,.c43{left:49%;width:44%;top:6%;transform:rotate(8deg) scaleY(.83)}
-.c44,.c45,.c46,.c47{top:-13%;left:48%;width:27%}
-.c48{left:41%;width:33%;top:51%;transform:rotate(31deg)}
-.c49{left:42%;width:60%;top:-9%}
+#hat,.costume{position:absolute;inset:0;pointer-events:none}
+.costume svg{width:100%;height:100%;stroke:none;overflow:visible;filter:drop-shadow(0 1px 1px #00245266)}
 .shoal{position:absolute;inset:0;pointer-events:none}
 .shoal::after,.shoal::before{content:"";position:absolute;top:19%;height:13px;width:33px;background:#023e636e;clip-path:polygon(0 5%,27% 38%,53% 0,85% 22%,100% 56%,76% 88%,48% 100%,25% 63%,0 93%,6% 52%);animation:shoal 28s linear -14s infinite}
 .shoal::after{top:22%;animation-delay:-13.2s;scale:.7}
@@ -56,6 +52,11 @@ body[data-sea] #water{background:#005798 var(--horizon) center/100% 100% no-repe
 svg.token,.cell svg.token{width:100%;height:100%;color:inherit;stroke:none;filter:drop-shadow(0 2px 2px #001c5ba6);pointer-events:none;overflow:visible}
 .cell svg.token{width:83%;height:83%}
 .cell.special{background-color:#001e5614}
+.cell .whirl{animation:swirl 6s linear infinite}
+@keyframes swirl{to{transform:rotate(360deg)}}
+.cell.activeFin .whirl{animation-play-state:paused}
+.cell .token:not(.whirl){filter:drop-shadow(0 3px 1px #00245c99) drop-shadow(0 -1px 2px #cfffff77)}
+.cell.special:not(.spent):has(.token){background:radial-gradient(ellipse at 50% 75%,#05256888 6%,#00407755 44%,transparent 73%)}
 .cell.special.spent,.cell.special.closed{background:#123d66;box-shadow:inset 0 0 14px #052043}
 .cell.closed .token,.cell.spent .token{opacity:.35}
 .tidal::after,.avoid::after,.spent::after{content:"✓";display:grid;place-items:center;position:absolute;right:2%;bottom:2%;width:43%;height:43%;font-size:calc(.32*var(--s));color:#fff;background:#056539;border-radius:50%;z-index:2}
@@ -65,7 +66,7 @@ svg.token,.cell svg.token{width:100%;height:100%;color:inherit;stroke:none;filte
 #board .twin.gem{border:2px solid #ff99f4;background:#cc51a886}
 .twin .piece{filter:hue-rotate(295deg) saturate(2)}
 .shell.gem::after{content:"";position:absolute;inset:5%;z-index:3;transform:rotate(var(--direction)) translateX(-58%);clip-path:polygon(16% 40%,53% 40%,53% 22%,88% 50%,53% 78%,53% 60%,16% 60%);background:#fff035}
-.activeFin svg.token{opacity:.28}
+.activeFin svg.token{opacity:.23}
 body.contrast .cell{border:2px solid #b3e8fa}
 body.contrast .cell.legal{border:2px solid white}
 body.contrast #board .gem{background:#ffa11d99}
@@ -110,9 +111,11 @@ dialog.atlas{overflow:hidden;width:min(560px,97vw);height:min(95dvh,950px)}
 .atlas #inside{height:100%;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;padding:14px}
 .atlas #inside #jump{min-width:0;font-size:clamp(13px,3vw,16px)}
 .atlas .jumper button{flex-basis:90px}
-#atlas{overflow-y:auto;overflow-x:hidden;position:relative;overscroll-behavior:contain;touch-action:pan-y;border-radius:20px;box-shadow:0 0 0 2px #ffeda3;scrollbar-width:thin;scrollbar-color:#62ded9 #03234e;min-height:0;overflow-anchor:none}
+#jump optgroup{background-color:#00345f;color:#ffd545}
+#jump option{color:#f5fdff;font-weight:650}
+#atlas{contain:layout paint;overflow-y:auto;overflow-x:hidden;position:relative;overscroll-behavior:contain;touch-action:pan-y;border-radius:20px;box-shadow:0 0 0 2px #ffeda3;scrollbar-width:thin;scrollbar-color:#62ded9 #03234e;min-height:0;overflow-anchor:none}
 #routeStrip{width:100%;position:relative}
-.strip{position:absolute;height:680px;left:0;right:0;isolation:isolate;background:linear-gradient(#032c618c,transparent 23%,#021e4033 87%,#032c619c),var(--mapPic) 40% center/cover}
+.strip{position:absolute;contain:layout paint;height:680px;left:0;right:0;isolation:isolate;background:linear-gradient(#032c618c,transparent 23%,#021e4033 87%,#032c619c),var(--mapPic) 40% center/cover}
 .strip.sea0{--mapPic:var(--coast27);background-position:22% center}
 .strip.sea1{--mapPic:var(--islands27);background-position:76% center}
 .strip.sea2{--mapPic:var(--deep27);background-position:19% center}
@@ -130,7 +133,7 @@ dialog.atlas{overflow:hidden;width:min(560px,97vw);height:min(95dvh,950px)}
 .strip .part{position:absolute;left:4%;translate:0 -50%;filter:drop-shadow(0 2px 2px #002)}
 .strip .part .gift{border-radius:50%;background-color:#032b53;border:2px solid #ffdc72}
 .transitionSea{animation:landscape .65s ease-out}
-@keyframes landscape{from{filter:brightness(1.7)}to{filter:none}}
+@keyframes landscape{from{opacity:.52}to{opacity:1}}
 #inside .pagers{align-items:center;justify-content:center;gap:14px}
 .pagers button{max-width:65px;font-size:25px;line-height:1;padding:0}
 .pagers span{flex:none}

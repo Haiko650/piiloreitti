@@ -92,7 +92,7 @@ function freezeRun(){
 }
 function stopSwim(){
  clearTimeout(timer);timer=0;steps=[];pointer=null;
- $('plan')?.setAttribute('points','');board.classList.remove('planning');
+ $('plan')?.setAttribute('points','');board.classList.remove('planning');board.querySelectorAll('.planHop').forEach(el=>el.remove());
  clearTimeout(rewinding);clearInterval(repeat);repeat=rewinding=0;
 }
 function queued(list){
@@ -119,9 +119,22 @@ function resumeMode(mode){
 }
 function preview(){
  const p=pointer;if(!p)return;
- const pts=[path[p.base],...p.sketched].map(s=>geo.xy(s.at).map(v=>(v+.5)*side).join(','));
- $('plan').setAttribute('points',pts.join(' '));
- board.classList.toggle('planning',pts.length>1);
+ const point=i=>geo.xy(i).map(v=>(v+.5)*side).join(',');
+ const segments=[[point(path[p.base].at)]];
+ for(const step of p.sketched){
+  if(step.at!==step.via){
+   segments.at(-1).push(point(step.via));
+   if(b.portals)segments.push([])
+  }
+  segments.at(-1).push(point(step.at))
+ }
+ const plan=$('plan');plan.setAttribute('points',segments.shift().join(' '));
+ board.querySelectorAll('.planHop').forEach(el=>el.remove());
+ for(const line of segments){
+  const copy=plan.cloneNode();copy.removeAttribute('id');copy.classList.add('planHop');
+  copy.setAttribute('points',line.join(' '));plan.parentElement.append(copy)
+ }
+ board.classList.toggle('planning',!!p.sketched.length);
 }
 
 function autosave(){clearTimeout(attemptTimer);attemptTimer=setTimeout(freezeRun,160)}
@@ -173,7 +186,7 @@ function instruction(current,pending){
  if(current.at===b.goal&&(pending||engine.key&&!(current.mask&engine.key)))return 'Come back with everything!';
  if(dive.mode==='strait'){
   if(b.anchor!=null&&!(current.mask&engine.key))return 'Take the anchor to stop the flow.';
-  if(b.tide!=null&&pending)return engine.tideOpen(current)?'Tide open · Cross now':'Tide blocked · Move to change it';
+  if(b.tide!=null&&pending)return engine.tideOpen(current)?'Tide open · Cross now':'Tide closed · Tap away and back.';
   if(b.jelly&&pending)return 'Avoid the jellyfish and its marked path.';
   if(b.fragile!=null&&current.spent&&pending&&!engine.route(current))return 'Undo to return across the reef.';
   if(b.dive!=null&&current.spent&&pending&&!engine.route(current))return 'Undo to dive again.';
@@ -331,14 +344,14 @@ board.onpointermove=drag;
 board.onpointerup=e=>{
  if(pointer?.p!==e.pointerId)return;
  drag(e);if(!pointer)return;
- const p=pointer;pointer=null;board.classList.remove('planning');$('plan').setAttribute('points','');
+ const p=pointer;pointer=null;board.classList.remove('planning');board.querySelectorAll('.planHop').forEach(el=>el.remove());$('plan').setAttribute('points','');
  if(!p.moved&&!p.acted&&!p.rewound)queued(S.line(engine,b,path.at(-1),p.start));
  else if(!p.live&&p.sketched.length)queued(p.sketched.map(s=>s.via))
 };
 board.onpointercancel=board.onlostpointercapture=e=>{if(pointer?.p===e.pointerId)stopSwim()};
 undoBtn.addEventListener('pointerdown',e=>{
  if(e.button!==0||busy||panel.open)return;
- suppressClick=false;
+ stopSwim();suppressClick=false;
  undoBtn.setPointerCapture(e.pointerId);
  rewinding=setTimeout(()=>{
   suppressClick=true;doUndo();repeat=setInterval(()=>{if(path.length<=1)clearInterval(repeat);else doUndo()},110);
@@ -539,7 +552,14 @@ function daily(){
 
 function map(start){
  const focus=Math.min(account.cleared+1,1000),at=Math.max(1,Math.min(start??focus,1000));
- const jump=T.series.chapters.map((name,i)=>`<option value="${1+i*60}">${i*60+1}–${Math.min(1000,(i+1)*60)} · ${name}</option>`).join('');
+ const jump=T.worlds.map((world,w)=>{
+  const end=Math.min(1000,360*(w+1));
+  const options=T.series.chapters.slice(6*w,6*w+6).map((name,k)=>{
+   const n=(6*w+k)*60;
+   return '<option value="'+(n+1)+'">'+(n+1)+'–'+Math.min(1000,n+60)+' · '+name+'</option>'
+  }).join('');
+  return '<optgroup label="'+world+' · '+(360*w+1)+'–'+end+'">'+options+'</optgroup>';
+ }).join('');
  const next=account.completed<3?'Finish training':account.ticket?'Replay flight':account.cleared===1000?'Improve dive '+(account.upgrade.index-2):'Dive '+focus;
  show('map','Water World',`<div class="row jumper"><select id="jump" aria-label="Jump to chapter">${jump}</select>${btn('lessons','Training')}</div>
  <div id="atlas" tabindex="0" aria-label="Adventure chart"><div id="routeStrip"></div></div>
@@ -561,7 +581,7 @@ function map(start){
    pts.push(x(n)+','+y);
    html+=btn('play:'+(n+2),n+(n===focus?'<img src="images/haiko-map-upright.webp" alt="">':score?'<i></i>':''),
      'node '+tier+(n===focus?' current':''),'aria-label="'+label+'" style="left:'+x(n)+'%;top:'+y+'px" '+(locked?'disabled':''));
-   if(n%5===0)html+=btn('bonus:'+n/5,icon('star')+(account.ext.reefs?.[n/5]?'✓':n/5),'reefDot '+mark(n),'aria-label="Bonus reef '+n/5+'" style="top:'+y+'px" '+(n>account.cleared?'disabled':''));
+   if(n%5===0)html+=btn('bonus:'+n/5,icon('star')+(account.ext.reefs?.[n/5]?'✓':n/5),'reefDot','aria-label="Bonus reef '+n/5+'" style="top:'+y+'px" '+(n>account.cleared?'disabled':''));
    if(n%10===0)html+='<span class="part" style="top:'+y+'px" aria-label="Rocket part '+n/10+'">'+gift(14)+'</span>';
   }
   if(i<99)pts.push('50,0');

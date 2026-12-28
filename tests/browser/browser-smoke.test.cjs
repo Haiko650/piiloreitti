@@ -903,3 +903,39 @@ test('Pathle 2.7 draws and edits a route before moving, including small screens 
     assert.deepEqual(exceptions,[]);
   }finally{await context.close()}
 });
+
+test('Pathle 2.7 rewinds the whirlpool, grants its medal once and remembers a furnished shelf',{timeout:35000},async()=>{
+  const {page,context,exceptions}=await mobilePage(390,844);
+  const button=key=>page.locator('#panel[open] [data-go="'+key+'"]');
+  try{
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await page.locator('#board .cell.tip').waitFor();
+    await page.locator('#pause').tap();
+    for(const key of ['challenges','expeditions','course:0','strait:1'])await button(key).tap();
+    await page.locator('#board .cell .whirl').first().waitFor();
+    for(const key of ['ArrowRight','ArrowRight'])await page.keyboard.press(key);
+    assert(await page.locator('#board .cell').nth(21).evaluate(el=>el.classList.contains('activeFin')));
+    await page.keyboard.press('z');
+    assert(await page.locator('#board .cell').nth(1).evaluate(el=>el.classList.contains('activeFin')));
+    for(const key of ['ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowDown'])await page.keyboard.press(key);
+    await button('found:17').tap();
+    await button('place:4').tap();
+    await page.locator('button[aria-label="Shelf 5, Whirlpool medal"]').waitFor();
+    await screenshot(page,'pathle27-furnished');
+    await page.reload({waitUntil:'load'});
+    await page.locator('#board .cell.tip').waitFor();
+    await page.locator('#pause').tap();
+    await button('hut').tap();
+    await page.locator('button[aria-label="Shelf 5, Whirlpool medal"]').waitFor();
+    assert.match(await page.locator('#panel .kicker').textContent(),/1 \/ 60/);
+    await button('menu').tap();
+    await button('challenges').tap();await button('expeditions').tap();await button('course:0').tap();
+    assert(await button('strait:9').isEnabled());
+    await button('strait:1').tap();
+    for(const key of ['ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowDown'])await page.keyboard.press(key);
+    await button('lesson:9').waitFor();
+    assert.equal(await button('found:17').count(),0);
+    assert.deepEqual(exceptions,[]);
+  }finally{await context.close()}
+});

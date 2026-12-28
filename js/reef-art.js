@@ -34,12 +34,64 @@ const clothes=[lens,lens,'M9 33Q-5 15 13 12Q33 1 50 12Q67 17 54 33L48 40H14ZM12 
 const wake=['#ffe648','#40ffe8','#ff78e4','#aff73b','#f4faff','#bca1ff'];
 const sky=['#ffbe31','#bf67ff','#ffd356','#ff6d74','#ffc83d','#fff897','#e95678','#a7faff'];
 function badge(i){
+ if(i===0)return '<svg class="token whirl" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="url(#vortex)" stroke="#044878" stroke-width="1.5"/><g fill="#e1ffff">'+[0,120,240].map(a=>'<path transform="rotate('+a+' 32 32)" d="M5 38C-1 13 32 -7 54 12C40 6 16 14 21 32Q24 40 33 37C23 46 12 32 15 24Q7 35 15 48Z"/>').join('')+'</g><g fill="white"><circle cx="50" cy="12" r="3"/><circle cx="14" cy="52" r="2"/><circle cx="9" cy="47" r="2"/><circle cx="60" cy="25" r="2"/></g></svg>';
  let path=i<25?shapes[i]:i<33?clothes[i-25]:i<39?shapes[5]:shapes[[2,10,16,24][i-39]];
  let color=i<25?palette[i%8]:i<33?sky[i-25]:i<39?wake[i-33]:sun();
- return '<svg aria-hidden="true" viewBox="0 0 64 64" class="token" style="color:'+color+'"><path fill="currentColor" stroke="#003961" stroke-width="5" stroke-linejoin="round" d="'+path+'"/><path fill="currentColor" stroke="#fff9cd" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" d="'+path+'"/></svg>'
+ return '<svg aria-hidden="true" viewBox="0 0 64 64" class="token" style="color:'+color+'"><path fill="currentColor" stroke="#003961" stroke-width="5" stroke-linejoin="round" d="'+path+'"/><path fill="url(#depth)" stroke="#fff9cd" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" d="'+path+'"/></svg>'
 }
 function sun(){return '#ffcd49'}
-function goggles(id){return id>=42&&id<=49?'<span class="costume c'+id+'">'+badge(id-17)+'</span>':''}
+// Match the mascot's native 840 x 430 viewBox. Accessories share its aspect
+// ratio and centre point, even when the layout letterboxes the image.
+let serial=0;
+function goggles(id){
+ if(!Number.isInteger(id)||id<42||id>49)return '';
+ const name='kit'+(++serial),url='url(#'+name;
+ const fill=url+'A)',metal=url+'B)',glass=url+'C)';
+ const colours=[
+  ['#fff8a0','#ffd338','#e88100','#914211'],
+  ['#f4e3ff','#ce8cff','#823ee2','#582192'],
+  ['#ffffff','#e3ffff','#8ed8eb','#376bb7'],
+  ['#ffcc68','#ff7b32','#f93842','#a71045'],
+  ['#fff9b7','#ffe465','#ffa014','#c25404'],
+  ['#ffffed','#ffff99','#ffb627','#de8520'],
+  ['#ffe483','#ff6043','#d72446','#7c1554'],
+  ['#ecffff','#74f5ff','#1a9bdd','#184485']
+ ][id-42];
+ const grad=(key,values)=>'<linearGradient id="'+name+key+'" x1="0" x2=".15" y1="0" y2="1">'+values.map((c,i)=>'<stop offset="'+i/(values.length-1)+'" stop-color="'+c+'"/>').join('')+'</linearGradient>';
+ const defs=grad('A',colours)+grad('B',['#fffec7','#ffd23b','#de7506','#77330b'])+'<radialGradient id="'+name+'C" cx=".28" cy=".2" r=".8"><stop stop-color="#f0ffff" stop-opacity=".38"/><stop offset=".68" stop-color="#56e6ff" stop-opacity=".03"/><stop offset="1" stop-color="#228edd" stop-opacity=".42"/></radialGradient>';
+ let art='';
+ if(id<44){
+  art=`<path fill="${fill}" stroke="${colours[3]}" stroke-width="4" fill-rule="evenodd" d="M418 173Q417 149 518 133Q521 124 548 126Q598 125 655 154Q668 159 680 153Q734 143 773 165L770 197L764 201Q757 258 720 250L720 236Q738 241 743 195Q745 168 697 168Q678 168 690 214L676 210Q670 176 664 179Q655 177 647 207Q624 244 567 231Q525 225 524 164Q489 162 418 177Z M545 160Q542 204 569 215Q623 232 640 174Q646 162 622 155Q548 131 545 160Z"/>
+   <path d="M424 165Q438 150 512 139M529 135Q571 122 651 156Q666 162 683 157Q729 147 767 167M536 192Q548 235 602 224M731 244Q754 243 758 194" fill="none" stroke="#fffacc" stroke-width="4" stroke-linecap="round"/>
+   <path d="M518 134L517 157" stroke="${colours[3]}" stroke-width="5"/><g fill="#fff" stroke="${colours[3]}" stroke-width="2"><circle cx="536" cy="144" r="6"/><circle cx="761" cy="178" r="4"/></g>
+   <path d="M561 151Q591 146 618 160L564 206Q548 197 548 166ZM701 168L724 174L690 202L688 183Z" fill="#fffffd" opacity=".095"/>`;
+ }else if(id===44){
+  art=`<g transform="rotate(8 549 90)"><path fill="${fill}" stroke="#064173" stroke-width="6" d="M441 106Q306 26 510 9Q746 2 628 98L609 119H448Z"/>
+  <path fill="#07326d" d="M434 89Q518 60 634 80L631 108Q533 94 451 120Z"/><path fill="${metal}" d="M442 104Q516 73 634 92L630 102Q541 86 447 115Z"/>
+  <path fill="#082657" stroke="#256093" stroke-width="5" d="M477 114Q581 83 630 102Q743 132 619 128Q563 113 477 114Z"/>
+  <circle cx="562" cy="68" r="33" fill="${metal}"/><circle cx="562" cy="68" r="25" fill="#092a5a"/><path d="M562 56V84M546 69Q562 96 578 69M553 66H571" fill="none" stroke="#ffd657" stroke-width="6"/><circle cx="562" cy="55" r="5" stroke="#ffe075" stroke-width="4" fill="none"/></g>`;
+ }else if(id===45){
+  art=`<path fill="${fill}" stroke="#982242" stroke-width="4" d="M341 174Q482 23 642 105L638 129Q510 89 344 191Z"/><path fill="${fill}" stroke="#a4203e" stroke-width="5" d="M504 123Q603 95 727 118Q785 134 692 145Q620 118 504 123Z"/>
+   <path stroke="#fff693" stroke-width="5" fill="none" d="M354 170Q443 86 544 88M545 116L708 119"/>`;
+ }else if(id===46){
+  art=`<g transform="rotate(8 535 92)"><path stroke="#994414" stroke-width="6" fill="${fill}" d="M426 114L393 20L483 62L529 -5L578 57L660 7L635 105Q546 83 426 114Z"/>
+   <path d="M429 102Q527 67 638 93" fill="none" stroke="#fff5a8" stroke-width="9"/>
+   <g fill="${metal}" stroke="#a56618" stroke-width="4"><circle cx="392" cy="20" r="13"/><circle cx="529" cy="3" r="14"/><circle cx="659" cy="7" r="13"/></g>
+   <path fill="#fb4071" stroke="#ffffc2" stroke-width="6" d="M532 28L554 54L532 79L509 54Z"/><path d="M521 51L532 39" stroke="white" stroke-width="6"/></g>`;
+ }else if(id===47){
+  art=`<g transform="rotate(8 546 30)"><ellipse cx="546" cy="32" rx="143" ry="27" stroke="#fff374" stroke-width="36" opacity=".2" fill="none"/><ellipse cx="546" cy="32" rx="143" ry="27" stroke="${fill}" stroke-width="19" fill="none"/><ellipse cx="546" cy="29" rx="144" ry="26" stroke="#fff" stroke-width="4" fill="none"/><path d="M665 12L675 -23L683 11L718 21L684 29L674 65L665 29L632 21Z" fill="#fff9ad"/></g>`;
+ }else if(id===48){
+  art=`<path d="M435 111Q405 190 459 304Q484 349 575 401L499 407Q427 378 409 334L438 295Q431 276 393 270Q370 219 392 138Z" fill="${fill}" stroke="#931636" stroke-width="5"/>
+   <path d="M426 129Q399 190 440 280M477 349L530 388" fill="none" stroke="#ffe298" stroke-width="8"/>
+   <path d="M411 207Q297 165 274 198L307 213L280 242Q334 232 407 242Z" fill="${fill}"/><circle cx="405" cy="223" r="26" fill="${metal}"/><circle cx="405" cy="223" r="16" fill="#f6403d"/>`;
+ }else{
+  art=`<path d="M417 98Q486 12 597 21C874 40 847 394 582 419Q540 423 500 401Q336 275 417 98Z" fill="${glass}" stroke="#14549f" stroke-width="12"/>
+   <path d="M413 100Q486 12 597 21C874 40 847 394 582 419Q540 423 500 401Q336 275 413 100Z" fill="none" stroke="#affaff" stroke-width="8"/>
+   <path d="M471 60Q506 32 562 36M744 106Q769 139 773 169" fill="none" stroke="white" stroke-width="17" opacity=".74" stroke-linecap="round"/>
+   <circle cx="396" cy="220" r="65" fill="${fill}" stroke="#0f477c" stroke-width="10"/><circle cx="396" cy="220" r="47" fill="#003367"/><circle cx="396" cy="220" r="34" fill="${metal}"/><path d="M366 201Q396 175 424 202" fill="none" stroke="white" stroke-width="8"/>`;
+ }
+ return '<span class="costume"><svg viewBox="0 0 840 430" aria-hidden="true"><defs>'+defs+'</defs>'+art+'</svg></span>';
+}
 function specials(b,cells,g,s,geo){
  if(b.type==null)return;
  function draw(j,k,off=false){
