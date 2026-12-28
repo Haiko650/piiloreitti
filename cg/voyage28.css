@@ -1,0 +1,223 @@
+/* Ocean Journey 2.8 · direct board actions and Ink's trading post */
+#board #fin {
+ left:0;top:0;will-change:translate;
+ transition:translate var(--swim-time,0ms) var(--swim-ease,linear),rotate 115ms ease,filter .16s;
+}
+#board #fin[data-dir=left] { rotate:6deg }
+#board #fin[data-dir=right] { rotate:-6deg }
+#heads,body.large #heads {gap:clamp(7px,1.65dvh,20px)}
+#dressHaiko,#homeCove button.resident,#rulebook {
+ background:transparent;border:none;box-shadow:none;padding:0;
+}
+#dressHaiko {position:relative;display:flex;min-height:44px;border-radius:33%;height:22dvh}
+#dressHaiko #suit {display:block;width:100%;height:100%;pointer-events:none}
+#dressHaiko .colourWheel {
+ position:absolute;right:9%;bottom:3%;width:clamp(25px,4.7dvh,46px);aspect-ratio:1;border:2px solid white;
+ background:conic-gradient(#ff6684,#ffce38,#5affb1,#3ffff9,#7a7aff,#e364eb,#ff6684);
+ border-radius:50%;box-shadow:0 3px #033f77,0 6px 9px #02225599;pointer-events:none
+}
+.colourWheel:after{content:"";position:absolute;inset:23%;background:#06366e;border-radius:50%;border:1px solid #fff9}
+#quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:415px;width:100%}
+#quick button{
+ padding:5px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ border:1.5px solid #b1f5ff;border-radius:18px;background:linear-gradient(#118db3f5,#065888 52%,#034577 54%,#073566);
+ box-shadow:inset 0 2px #fff4,0 3px #032954,0 7px 12px #00255085;font-size:clamp(12px,1.12vw,16px)
+}
+#quick svg{width:clamp(23px,3.8dvh,34px);height:clamp(23px,3.8dvh,34px);color:#e2ffff}
+#quick button:nth-child(2) svg{color:#8dffeb}
+#heads #rulebook{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:26px;margin:0 auto;border-radius:9px}
+.qmark{font-size:14px;color:#c7fcff;line-height:1.15;display:inline-grid;place-items:center;min-width:19px;height:19px;border:1.5px solid #aaf7ff;border-radius:50%;opacity:.94}
+#heads #mission{padding-block:clamp(7px,1.55dvh,16px)}
+#heads #chapter{letter-spacing:.065em}
+@media(min-aspect-ratio:11/10) {
+ #brand{height:16dvh}
+ #quick{flex:none}
+ body.large #quick button{font-size:clamp(12px,1.02vw,15px)}
+ #dressHaiko{max-width:400px}
+}
+@media(min-aspect-ratio:11/10) and (max-width:1120px),(min-aspect-ratio:11/10) and (max-height:575px){
+ #quick span{display:none}
+ #quick{max-width:219px;gap:5px}
+ #quick button{border-radius:16px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:515px) {
+ #brand{display:none}
+ #dressHaiko{height:20dvh}
+ #heads #mission{padding:5px 4px}
+ #heads #meters{padding:5px 0}
+ #heads h1{font-size:clamp(15px,4.4dvh,23px)}
+ #heads #goal{font-size:clamp(12px,3.5dvh,15px)}
+ #heads #chapter{font-size:12px}
+ #heads #rulebook{min-height:20px;gap:3px}
+ #dressHaiko .colourWheel{bottom:0;right:5%;width:21px}
+}
+@media(max-aspect-ratio:11/10) {
+ #heads,body.large #heads {grid-template-rows:clamp(52px,8.5dvh,90px) auto;grid-template-columns:30% 38% 30%;gap:clamp(6px,1.4dvh,12px) 1%}
+ #brand {display:flex;grid-column:1;grid-row:1;height:100%;padding:0}
+ #brand .logo{width:100%}
+ #quick {grid-row:1;grid-column:2;align-self:center;gap:4px;max-width:208px;min-width:132px}
+ #quick button {border-radius:14px;min-height:44px}
+ #quick span{display:none}
+ #quick svg {width:23px;height:23px}
+ #dressHaiko{grid-row:1;grid-column:3;height:100%;max-width:190px}
+ #dressHaiko .colourWheel{width:clamp(19px,5.2vw,29px);bottom:0;right:0}
+ #heads #mission,#heads #meters{grid-row:2}
+ #heads #mission{padding:6px 5px}
+ #heads #rulebook{gap:4px;min-height:22px}
+ #heads #chapter {font-size:clamp(12px,3.2vw,16px)}
+ #heads #goal {min-height:2.5em}
+ #heads .qmark{font-size:12px;min-width:17px;height:17px}
+}
+@media(max-width:385px) and (orientation:portrait){
+ #heads,body.large #heads {grid-template-columns:24% 43% 31%;grid-template-rows:48px auto}
+ #heads #goal{font-size:13px}
+ #heads h1{font-size:18px}
+ #heads #chapter{font-size:11px}
+}
+@media(max-aspect-ratio:11/10) and (max-height:655px){
+ #heads,body.large #heads{grid-template-rows:46px auto;gap:5px 1%}
+ #heads #mission,#heads #meters {padding-block:3px}
+ #heads h1 {margin:.04em 0;font-size:17px}
+ #heads #goal{font-size:13px}
+ #heads #rulebook{min-height:19px}
+ #heads #meters{padding-inline:4px}
+ #dock button,#dock button:nth-child(4){height:48px}
+}
+/* Haiko's colour and outfit drawer */
+dialog.closet{width:min(94vw,480px)}
+.finPicker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.finPicker .finOpt{position:relative;padding:4px 1px 7px;border-radius:17px;border-width:2px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:14px}
+.finOpt img{width:90%;height:clamp(34px,7dvh,68px)}
+.finOpt small{font-size:13px;color:#fff294}
+.finOpt:disabled{opacity:.79;filter:none;background:linear-gradient(#1b5b81,#082b53);border-color:#5b9ab2}
+.finOpt[aria-pressed=true],.wardrobeOpt[aria-pressed=true]{border:2px solid #fff198;background:linear-gradient(#119e9c,#045f68);box-shadow:inset 0 0 0 2px #fff5,0 3px #012553}
+.finOpt[aria-pressed=true]:after{content:"✓";position:absolute;top:-4px;right:-3px;background:#ffdd65;border-radius:50%;width:21px;height:21px;color:#173b59;text-shadow:none}
+.wardrobe{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+.wardrobeOpt{font-size:14px;padding:.4em .8em;border-radius:14px}
+.rules{border-radius:16px;text-align:left;background:#00254e;padding:12px}
+.rules summary{cursor:pointer;color:var(--sun)}
+.rules ul {padding:0;margin:0}
+.rules li{display:flex;gap:11px;margin-top:12px;font-size:14px;line-height:1.34}
+.rules li svg{width:40px;height:40px;flex-shrink:0;stroke:none}
+.rules li span,.rules li b{display:block}
+.rules li span{color:#b4efff}
+.storyInk{display:flex;align-items:center;gap:6px}
+.storyInk img{width:33%}
+@media(min-width:640px) and (max-height:550px){
+ dialog.closet{width:min(96vw,750px)}
+ .finPicker{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .closet #inside{gap:8px;padding:12px 15px}
+}
+
+/* Ticket sales */
+#inside .boarding{display:flex;align-items:center;text-align:left;background:linear-gradient(115deg,#093e5e,#032452 65%);border:1px solid #6df2f2a6;gap:12px;padding:10px 12px;border-radius:17px}
+.boarding .ticketIcon{border-right:2px dashed #7ff9f661;padding-right:10px;display:grid;place-items:center}
+.boarding .ticketIcon .gift{width:clamp(43px,8.5dvh,69px);height:auto;aspect-ratio:1;display:block;rotate:-12deg}
+.boarding progress{display:block;height:10px;margin:3px 0}
+.boarding span{font-size:15px}
+.boarding .minor{font-size:13px;font-weight:650;line-height:1.28}
+#panel.deal{border:3px solid #ffe990;width:min(94vw,435px);background:radial-gradient(ellipse at 50% 0%,#087e9e 0%,#074780 34%,#02204d 80%);box-shadow:0 6px #b4691a,0 11px #042451,0 24px 70px #00112fbb,inset 0 0 0 3px #033666}
+#panel.deal #inside{display:flex;flex-direction:column;padding:clamp(13px,2.7dvh,24px);gap:clamp(8px,1.3dvh,14px)}
+#panel.deal #inside>header{gap:4px;padding:0}
+#panel.deal #heading{font-size:clamp(23px,3.8dvh,32px)}
+.deal .shop{display:flex;align-items:center;gap:6px;position:relative;overflow:hidden;border-radius:20px;padding:9px 10px 9px 3px;background:radial-gradient(ellipse at 20% 60%,#26e8ed 0%,#138cc2 23%,#075083 47%,#062f66 76%);border:1.5px solid #62e4ed;box-shadow:inset 0 0 8px #80faff33}
+.shop:before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 25deg at 20% 49%,#80ffff20 0deg 8deg,transparent 11deg 26deg);mask-image:linear-gradient(90deg,black,transparent 70%)}
+.deal .vendor{width:47%;flex-shrink:0;position:relative;display:grid;place-items:center}
+.vendor img{width:100%;height:auto;filter:drop-shadow(0 6px 6px #02175396)}
+.deal .counter{position:relative;flex:1;display:grid;justify-items:stretch}
+.counter small{font-weight:900;color:#a6f9ff;letter-spacing:.18em;font-size:12px}
+.deal #inside .counter h3{line-height:1.14;font-weight:900;font-size:clamp(14px,4.2vw,18px);color:#fff3ae;text-shadow:0 2px #79441f}
+.deal #inside .trade{flex-direction:column;gap:1px;border-radius:12px;margin-top:8px;padding:6px 3px;line-height:1.28;background:#011d48db;animation:none}
+.deal #inside .trade span{font-size:clamp(12px,3.5vw,15px);color:#c3f5ff}
+.deal #inside .trade b{font-size:clamp(17px,5vw,23px)}
+.deal .receipt{display:grid;gap:8px;align-content:center;justify-items:stretch}
+#panel.deal #inside .fins{height:clamp(38px,6.6dvh,62px)}
+.deal .resultScore{font-size:15px}
+.deal .quote{font-size:15px;color:#d9fbff;line-height:1.28}
+.quote strong{color:var(--sun)}
+#panel.deal .found{padding:5px 9px;min-height:44px;font-size:14px}
+#panel.deal .found .gift{width:34px;height:34px}
+.deal .resultActions{gap:10px}
+#panel.deal .resultActions .primary{font-size:18px;min-height:50px}
+.deal .tokenTurn{visibility:hidden;position:absolute;right:9%;top:48%;aspect-ratio:1;width:18%;filter:drop-shadow(0 2px 2px #f17403);border-radius:50%;border:2px solid #fffba1;background:radial-gradient(circle at 26% 15%,#fffaca,#ffcd1b 42%,#e17904)}
+.deal .tokenTurn:before{content:"";position:absolute;inset:16%;background:#fff69d;clip-path:polygon(50% 0,68% 32%,100% 37%,74% 60%,81% 99%,50% 78%,19% 99%,26% 60%,0 37%,32% 32%)}
+.deal.selling .tokenTurn{animation:inkCoin .65s .22s ease-out both}
+.deal.selling .trade b{animation:inkPay .5s .4s}
+.deal.selling .fins i{animation-delay:.06s}
+.deal.selling .fins i+i{animation-delay:.12s}
+.deal.selling .fins i:last-child{animation-delay:.18s}
+@keyframes inkCoin{0%{visibility:visible;transform:scale(.3)}55%{transform:translate(85%,-150%) rotateY(360deg)}100%{visibility:visible;opacity:0;transform:translate(170%,60%) scale(.6)}}
+@keyframes inkPay{50%{scale:1.11;color:#fff}}
+@media(min-width:730px) and (orientation:landscape) {
+ #panel.deal{width:min(92vw,780px)}
+ #panel.deal #inside{display:grid;grid-template-columns:42% 1fr;grid-template-rows:auto 1fr auto;gap:12px 24px;padding:22px}
+ #panel.deal #inside>header{grid-column:2;grid-row:1}
+ #panel.deal #inside .shop{grid-column:1;grid-row:1 / 4;align-self:stretch;flex-direction:column;justify-content:center;gap:12px;padding:18px 12px;background:radial-gradient(ellipse at 50% 34%,#26eeee 0%,#087ca5 30%,#013876 66%,#012657)}
+ #panel.deal .shop:before{background:repeating-conic-gradient(from 14deg at 50% 34%,#7dffff17 0deg 8deg,transparent 11deg 27deg);mask-image:linear-gradient(black,transparent 78%)}
+ #panel.deal .vendor{width:100%;max-width:39dvh}
+ .deal .counter{width:96%;flex:none}
+ #panel.deal #inside .counter h3{font-size:24px}
+ #panel.deal #inside .receipt{grid-column:2;grid-row:2}
+ #panel.deal #inside .resultActions{grid-column:2;grid-row:3;align-self:end}
+}
+@media(max-height:675px){
+ #panel.deal #inside{gap:7px 12px;padding:12px 14px}
+ #panel.deal .receipt{gap:5px}
+ #panel.deal #inside .fins{height:36px}
+ #panel.deal .quote,.deal .minor{font-size:13px}
+ #panel.deal #inside .boarding{padding:5px 9px}
+ #panel.deal .resultActions{gap:7px}
+ #panel.deal #inside .resultActions button{min-height:44px;padding-block:6px}
+ #panel.deal .resultScore{font-size:14px}
+ #panel.deal #heading{font-size:22px}
+ #panel.deal .vendor{max-width:27dvh}
+}
+@media(max-height:505px) and (orientation:landscape){
+ #panel.deal{width:min(95vw,740px)}
+ #panel.deal #inside{display:grid;grid-template-columns:41% 1fr;grid-template-rows:auto auto 1fr;gap:7px 15px}
+ #panel.deal #inside>header{grid-column:1;grid-row:1}
+ #panel.deal #inside .shop{grid-column:1;grid-row:2 / 4;display:flex;flex-direction:column;align-self:stretch;justify-content:center;padding:5px;gap:3px}
+ #panel.deal .counter{flex:none}
+ #panel.deal #inside .counter h3{font-size:17px}
+ #panel.deal #inside .receipt{grid-column:2;grid-row:1 / 3;gap:4px}
+ #panel.deal #inside .resultActions{grid-column:2;grid-row:3;align-self:center}
+ #panel.deal #inside .trade{margin-top:4px;gap:0;padding:4px}
+ #panel.deal #inside .trade b{font-size:18px}
+ #panel.deal .receipt .quote{font-size:12px}
+ #panel.deal #inside .boarding{gap:7px}
+ #panel.deal #inside .boarding h3,#panel.deal .boarding span{font-size:14px}
+ #panel.deal .boarding .minor{font-size:12px}
+ #panel.deal .boarding progress{margin:0}
+ #panel.deal #inside .fins{height:29px}
+}
+
+@media(orientation:landscape) and (max-height:360px) {
+ #panel.deal #inside {padding:6px 12px;gap:4px 12px}
+ #panel.deal .resultActions {gap:6px}
+ #panel.deal #inside .fins{height:25px}
+ #panel.deal #inside .boarding{padding:3px 7px}
+ #dock button,#dock #pause{font-size:11px}
+ #panel.deal #inside .resultActions button{min-height:42px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:439px) {
+ #heads #mission{padding:4px}
+ #heads #meters{padding-block:3px}
+ #heads .meter strong {font-size:clamp(16px,4.7dvh,20px)}
+}
+@media(max-aspect-ratio:11/10) and (max-height:640px){
+ #panel.deal #inside{padding:10px 11px;gap:6px}
+ #panel.deal #inside .trade{margin-top:5px}
+ #panel.deal #inside .fins{height:29px}
+ #panel.deal #inside .boarding {padding-block:4px}
+ #panel.deal .shop{padding-block:6px}
+ #panel.deal #inside .resultActions button{font-size:15px}
+}
+@media (min-width:1101px) and (max-width:1230px) and (min-aspect-ratio:11/10) {
+ body.large #quick button{font-size:11.5px}
+}
+#panel.deal .ticketIcon .gift{border-radius:25%}
+#panel.deal progress,#inside .boarding progress{appearance:none;overflow:hidden;border:0;border-radius:20px;background:#011936}
+#inside .boarding progress::-webkit-progress-bar{background:#011936;border:1px solid #2283a9;border-radius:20px}
+#inside .boarding progress::-webkit-progress-value{background:linear-gradient(#fff6a2,#f8aa15);border-radius:20px}
+#inside .boarding progress::-moz-progress-bar{background:#ffcb33;border-radius:20px}
+

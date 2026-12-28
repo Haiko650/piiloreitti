@@ -38,7 +38,7 @@ for(let i=0;i<1003;i++){
  assert.equal(oldSolver.solve(d.b).optimalMoves,d.opt);
  if(i>=3&&T.thresholds(d.opt).goldMaxMoves===d.opt)parity++;
  const win=T.finish(optimum,d,d.opt);
- if(i===0)assert.equal(win.gain,3);
+ if(i<3)assert.equal(win.gain,3*(i+1));
  if(i===3)assert.equal(win.gain,6);
  assert.equal(win.after.ticket,i===1002);
  assert.equal(win.after.completed,i+1);
@@ -48,8 +48,8 @@ for(let i=0;i<1003;i++){
  }
  T.finish(poor,d,d.opt+60);
 }
-assert.equal(parity,457);assert.equal(T.profile(optimum).coins,12345);
-assert(!T.profile(poor).ticket);assert.equal(T.profile(poor).coins,4115);
+assert.equal(parity,457);assert.equal(T.profile(optimum).coins,12360);
+assert(!T.profile(poor).ticket);assert.equal(T.profile(poor).coins,4120);
 for(let i=0;i<1000&&!T.profile(poor).ticket;i++){
  const d=T.stage('journey',T.profile(poor).upgrade.index);
  const r=T.finish(poor,d,d.opt);assert(r.improved&&r.gain>0);
@@ -63,7 +63,7 @@ for(let i=1;i<=200;i++){
  T.finish(optimum,d,d.opt);T.finish(optimum,d,d.opt);
  assert.equal(T.profile(optimum).stars,i);
 }
-assert.equal(T.profile(optimum).coins,12345);
+assert.equal(T.profile(optimum).coins,12360);
 let daily=saved();
 for(let day=1;day<=365;day++){
  const date=T.dayKey(new Date(2027,0,day,12));

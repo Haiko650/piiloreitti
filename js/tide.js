@@ -1,4 +1,4 @@
-/* Pathle 2.7. Shared rules for the board, hints, medals and offline verification. */
+/* Pathle 2.8. Shared rules for the board, hints, medals and offline verification. */
 (function(root){
 'use strict';
 const mod=(k,src)=>root?root[k]:require('./'+src+'.js');
@@ -117,15 +117,20 @@ function profile(data){
  const ext=data.extensions.ocean2??{};
  if(ext.v!==undefined&&ext.v!==1)throw Error('Unknown voyage version');
  const account=bank.summary(p.records);
- const intro=p.records[levels[0].id]?.bestMoves;
- const extra=intro?grades.rateMoves(intro,6).fins:0;
+ // Price every training board by the same rules as the adventure. Older
+ // saves get their missing sales from existing best scores, exactly once.
+ let extra=0;
+ for(let i=0;i<3;i++){
+  const best=p.records[levels[i].id]?.bestMoves;
+  if(best)extra+=levels[i].treasures.length*grades.rateMoves(best,[6,8,10][i]).fins;
+ }
  const coins=account.coins+extra,ticket=account.cleared===1000&&coins>=bank.fare;
  const completed=Object.keys(p.records).length;
  const dailyCount=(data.progress.chapters['ocean-01']?.completedDays||0)+(ext.days||0);
  const items=account.items.map((g,i)=>i===15?{...g,earned:ticket}:g);
  items.push({title:'Luminous Pearl',goal:7,earned:dailyCount>=7||!!data.collection.items.luminous_pearl});
  straits.addItems(items,account,ext);
- return {p,ext,coins,ticket,completed,dailyCount,items,cleared:account.cleared,
+ return {p,ext,coins,ticket,completed,dailyCount,items,cleared:account.cleared,pearls:account.pearls,fare:bank.fare,
   stars:Object.keys(ext.reefs||{}).length,upgrade:account.upgrade,gold:account.gold};
 }
 function unlocked(save,mode,index,date=dayKey()){

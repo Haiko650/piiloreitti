@@ -120,8 +120,8 @@ function corner(g,b,s,to,previous){
  }
  return -1;
 }
-// Straight taps respect every intervening tile. Never walk through a wall or
-// steer beyond a current, portal, dive, collectible or goal.
+// A pearl, key or unfinished exit is an ordinary stop along a straight swim.
+ // Stop at a jump, a fragile crossing or the actual finish. Check each square.
 function line(g,b,st,j){
  const w=b.width;
  if(j<0||j>=w*b.height||st.at===j||!Number.isInteger(j))return [];
@@ -131,7 +131,7 @@ function line(g,b,st,j){
  while(st.at!==j){
   const next=g.advance(st,st.at+step);if(!next)break;
   steps.push(next.via);
-  if(next.at!==next.via||next.mask!==st.mask||next.at===b.goal||next.at===b.fragile)break;
+  if(next.at!==next.via||g.won(next)||next.at===b.fragile)break;
   st=next;
  }
  return steps;
@@ -146,8 +146,8 @@ function addItems(items,a,ext){
  landmarks.forEach((v,i)=>{const end=Math.min(1000,(i+1)*60);put(v,a.cleared>=end,'Finish dive '+end)});
  outfits.forEach((v,i)=>{const k=[2,6,12,25,50,100,200,500][i];put(v,a.cleared>=k,'Finish dive '+k)});
  trails.forEach((v,i)=>{const k=[2,5,10,16,24,32][i];put(v,count>=k,'Solve '+k+' expeditions')});
- put('Shell whisperer',ext.pairs6<=8,'Find 6 pairs in 8 turns');
- put('Deep memory',ext.pairs8<=12,'Find 8 pairs in 12 turns');
+ put('Shell whisperer',ext.pairs6<=8||a.pearls>=25,'Sell 25 adventure pearls');
+ put('Deep memory',ext.pairs8<=12||a.pearls>=100,'Sell 100 adventure pearls');
  put('Golden tide',a.gold>=25,'Earn gold in 25 dives');
  put('Master navigator',count===40,'Solve all 40 expeditions');
 }

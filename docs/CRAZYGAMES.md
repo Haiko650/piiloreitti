@@ -1,4 +1,4 @@
-# Pathle 2.7.2 · Ocean Journey
+# Pathle 2.8.0 · Ocean Journey
 
 ## Play and package
 
@@ -10,9 +10,11 @@ For Basic Launch, use the contents of the resulting ZIP with `index.html` at the
 
 ## Controls
 
-Draw from the fin and release to swim. Reverse while drawing to correct the route, or drag backwards along the last moves to rewind. To intentionally revisit a tile, tap it or use the arrow keys. A tap along a row or column stops at events and obstacles. Hold Undo to rewind several steps. The optional live mode swims as you drag. Collect all pearls and finish on the red X. Use Z to undo, H for a single recommended step, R to restart and M to open Water World. Menu groups Adventure, Challenges, Hideout, Mini games, Settings and How to play. Settings include sound, reduced motion, high contrast, live dragging and low graphics. The scrolling map links 17 chapters across Coral Coast, Tropical Islands and Open Ocean. Only the nearby sections are rendered. Jump to any chapter or use Find Haiko.
+Draw from the fin and release to swim. A tap on any tile along the same row or column travels through pearls, keys and an unfinished exit. Walls, locked passages, jumps, a fragile crossing and the actual finish stop a straight tap. Reverse a stroke to correct ordinary steps. Once the route reaches a new pearl, doubling back keeps it. Use Undo to undo a pickup. Hold Undo to rewind several steps. Live mode swims as you drag.
 
-Challenges includes Daily dives, Bonus reefs and Expeditions. Each of the eight expedition types has five levels. Its first lesson is always open. Each win in a type unlocks its next crossing. Tides and jellyfish advance on player moves. To let the tide change without cancelling the step, tap out and back. A hint is computed from the current state. Undo can reverse a spent crossing and restore both paired pearls.
+Tap Haiko or press C to pick a fin colour or an outfit. Three colours are available at the start. Bonus reef stars unlock the other four. By level borrows a costume for the current area. Classic shows the original character. Wearing an earned costume pins it across levels. Map, Hideout and Challenges open from the board. The question mark shows the controls and a visual guide to the eight expedition rules. Z undoes, H shows a hint, R restarts and M opens the adventure map. The map follows 17 chapters through Coral Coast, Tropical Islands and Open Ocean.
+
+The Challenges menu includes Daily dives, Bonus reefs and Expeditions. Each of the eight expedition types has five levels. Its first lesson is always open. Each win in a type unlocks its next crossing. Tides and jellyfish advance on player moves. To let the tide change without cancelling the step, tap out and back. A hint is computed from the current state. Undo can reverse a spent crossing and restore both paired pearls.
 
 The Hideout features six display slots. Select an earned collectible, then tap a spot to place it or tap the same spot again to clear it. Use Wear on accessories or wake colours. Locked rewards list the conditions for earning them. The story is available from How to play.
 
@@ -24,7 +26,9 @@ The dashed line shows the remaining swim. If you pause or leave the tab, the rou
 
 Existing campaign IDs, board layouts and score thresholds are unchanged. Pathle 2 reads the same IndexedDB schema on the same origin. It uses atomic updates and keeps the existing backup slots. Unfinished routes are stored by mode and board in local storage. Daily runs expire at local midnight. Use Challenges to resume individual side activities. Changing browser, site origin, profile or embedded storage partition can start a separate game. If persistent storage fails a visible message indicates that progress is session-only.
 
-The first training pearl pays one to three coins based on the best recorded training result. Additional training levels teach the rules. A better campaign result pays only the difference. The Moon ticket requires 1,000 campaign clears and at least 7,000 earned coins. In the Hideout, rocket construction advances every ten dives.
+Ink trades training and adventure pearls for coins. Blue pays one per pearl, silver two and gold three. Improving the best price pays the difference. Existing saves include any unpaid training sales from recorded best scores. After 1,000 dives Haiko reaches Launch Lagoon and spends 7,000 coins on the Moon ticket. The rocket is waiting there. Rocket No. 7 is a souvenir. There is no separate building requirement.
+
+The two former matching-game trophies remain in their original slots. They now unlock after selling 25 and 100 distinct adventure pearls. Old matching-game records still unlock the same rewards.
 
 Every fifth campaign dive unlocks a separate bonus reef. Currents cost one move including the extra tile. Collecting a key opens the gate. Undo returns the player, pearls and key to the preceding state. Earn a single star per bonus reef to unlock new fin colours. Daily dives use the local calendar day. Players can improve their score without earning the same day twice.
 

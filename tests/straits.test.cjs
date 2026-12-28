@@ -35,7 +35,7 @@ function prove(d){
    for(const [k,v] of run.entries()){
     const n=g.advance(a,v);
     assert(n);
-    if(n.mask!==a.mask||n.via!==n.at||n.at===b.goal||n.at===b.fragile)assert.equal(k,run.length-1,'Stop on events');
+    if(n.via!==n.at||g.won(n)||n.at===b.fragile)assert.equal(k,run.length-1,'Stop on events');
     a=n;
    }
    live=to;
@@ -90,9 +90,9 @@ test('60 attainable rewards, no duplicate sale and optional challenges never gat
  for(let j=1;j<=7;j++)for(let i=0;i<3;i++){
   const d=T.stage('daily',i,T.dayKey(new Date(2027,0,j,12)));T.finish(data,d,d.opt)
  }
- const e=T.change(data);e.pairs6=8;e.pairs8=12;
+ assert(T.profile(data).items.slice(56,58).every(g=>g.earned));
  const a=T.profile(JSON.parse(JSON.stringify(data)));
- assert.equal(a.coins,record.coins);assert.equal(a.coins,12345);
+ assert.equal(a.coins,record.coins);assert.equal(a.coins,12360);
  assert.equal(a.items.filter(g=>g.earned).length,60);
  assert.equal(new Set(a.items.map(g=>g.title)).size,60);
 });
@@ -140,4 +140,30 @@ test('corner interpolation can never cross an illegal edge on an expedition boar
   assert(g.won(s));
  }
  assert(checks>1000);
+});
+test('long taps pass pearls and keys, respect walls, and finish only on a ready exit',()=>{
+ const first=T.stage('journey',0).b,g=T.game(first);
+ assert.deepEqual(S.line(g,first,g.initial,15),[13,14,15]);
+ for(const extra of [{},{key:2,gate:3},{blocked:[3]},{flow:3,to:0}]){
+  const b={width:6,height:1,start:0,goal:5,blocked:[],treasures:[1,4],...extra};
+  const e=T.game(b),run=S.line(e,b,e.initial,5);
+  assert.deepEqual(run,b.blocked.length?[1,2]:b.flow?[1,2,3]:[1,2,3,4,5]);
+ }
+ const b={width:6,height:1,start:0,goal:2,blocked:[],treasures:[3]};
+ const e=T.game(b);
+ assert.deepEqual(S.line(e,b,e.initial,5),[1,2,3,4,5]);
+ const s=[1,2,3].reduce((s,j)=>e.advance(s,j),e.initial);
+ assert.deepEqual(S.line(e,b,s,0),[2]);
+});
+test('retired pair prizes carry over and can now be earned through adventure alone',()=>{
+ const data=fresh(),e=T.change(data);
+ e.pairs6=8;e.pairs8=12;
+ assert(T.profile(data).items.slice(56,58).every(g=>g.earned));
+ delete e.pairs6;delete e.pairs8;
+ for(let i=0;i<90;i++){
+  const d=T.stage('journey',i),a=T.finish(data,d,d.opt).after;
+  assert.equal(a.items[56].earned,a.pearls>=25);
+  assert.equal(a.items[57].earned,a.pearls>=100);
+ }
+ assert(T.profile(data).items[57].earned);
 });

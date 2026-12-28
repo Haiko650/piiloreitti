@@ -1120,3 +1120,113 @@ test('Pathle 2.7.2 recovers an omitted click once and ignores a dragged menu tou
     assert.deepEqual(exceptions,[]);
   }finally{await context.close()}
 });
+
+test('Pathle 2.8 crosses the first pearl on pointer drags, distant taps and a return stroke',{timeout:35000},async()=>{
+ const {page,context,exceptions}=await mobilePage(1366,768);
+ try{
+  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  const cell=i=>page.locator('#board .cell').nth(i);
+  const position=async i=>{const r=await cell(i).boundingBox();return [r.x+r.width/2,r.y+r.height/2]};
+  const confirm=async (moves,index)=>{
+   await page.waitForFunction(([n,i])=>+document.querySelector('#moves').textContent===n&&document.querySelectorAll('#board .cell')[i].classList.contains('activeFin'),[moves,index],{timeout:3200});
+   assert.equal(await page.locator('#pearls').textContent(),'1/1');
+   await page.waitForFunction(i=>{
+    const f=document.querySelector('#fin').getBoundingClientRect(),at=document.querySelectorAll('#board .cell')[i].getBoundingClientRect();
+    return Math.hypot((f.left+f.right-at.left-at.right)/2,(f.top+f.bottom-at.top-at.bottom)/2)<1;
+   },index,{timeout:3000});
+  };
+  await page.locator('#board .cell.tip').waitFor();
+  await page.mouse.move(...await position(12));await page.mouse.down();
+  await page.mouse.move(...await position(15),{steps:10});await page.mouse.up();
+  await confirm(3,15);
+  assert.match(await page.locator('#fin').evaluate(e=>getComputedStyle(e).transitionProperty),/translate/);
+  await page.keyboard.press('r');
+  await cell(15).click();await confirm(3,15);
+  await page.keyboard.press('r');
+  await page.mouse.move(...await position(14));await page.mouse.down();
+  await page.mouse.move(...await position(15),{steps:4});await page.mouse.up();
+  await confirm(3,15);
+  await page.keyboard.press('r');await page.setViewportSize({width:360,height:740});
+  await cell(15).tap();await confirm(3,15);
+  await page.keyboard.press('r');
+  const input=await context.newCDPSession(page);
+  await drawTouchRoute(page,input,[12,13,12,8]);await confirm(3,8);
+  await page.keyboard.press('z');await confirm(2,12);
+  await page.keyboard.press('z');await confirm(1,13);
+  await page.keyboard.press('z');
+  assert.equal(await page.locator('#pearls').textContent(),'0/1');
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+test('Pathle 2.8 keeps the colour picker, chapter wardrobe, help and map one tap away',{timeout:36000},async()=>{
+ const {page,context,exceptions}=await mobilePage(320,600);
+ try{
+  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await page.locator('#board .cell.tip').waitFor();
+  for(const [w,h] of [[320,600],[360,740],[390,844],[568,320],[800,450],[1366,768]]){
+   await page.setViewportSize({width:w,height:h});
+   await page.waitForFunction(()=>['#dressHaiko','#quick','#rulebook','#board','#dock'].every(s=>{
+    const r=document.querySelector(s).getBoundingClientRect();
+    return r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1&&r.width>0&&r.height>0;
+   }),null,{timeout:3500});
+   const gaps=await page.evaluate(()=>{
+    const rects=['#quick','#dressHaiko','#mission','#board','#dock'].map(s=>document.querySelector(s).getBoundingClientRect());
+    return rects.every((a,k)=>rects.slice(k+1).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1));
+   });
+   assert(gaps,'shortcut overlap '+w);
+   if(w===1366||w===320)await screenshot(page,'pathle28-board-'+w);
+  }
+  await page.setViewportSize({width:360,height:740});
+  await page.locator('#dressHaiko').tap();
+  assert.equal(await page.locator('#panel .finOpt:enabled').count(),3);
+  await page.locator('[data-go="look:5"]').tap();
+  await page.locator('#panel').waitFor({state:'hidden'});
+  await page.reload({waitUntil:'load'});
+  await page.locator('#board .cell.tip').waitFor();
+  assert.equal(await page.locator('#board').evaluate(b=>b.style.getPropertyValue('--tint')),'128deg');
+  for(const [selector,title] of [['#rulebook','How to play'],['[data-go="chart"]','Water World'],['[data-go="home"]','Haiko’s Hideout'],['[data-go="extras"]','Challenges']]){
+   await page.locator(selector).tap();
+   await page.locator('#panel[open]').waitFor();
+   assert.equal(await page.locator('#heading').textContent(),title);
+   await page.locator('#panel .close').tap();
+   await page.locator('#panel').waitFor({state:'hidden'});
+  }
+  assert.equal(await page.locator('#moves').textContent(),'0');
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+test('Pathle 2.8 shows Ink, credits all training sales once and explains the trip on small screens',{timeout:40000},async()=>{
+ const {page,context,exceptions}=await mobilePage(390,844);
+ try{
+  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await page.locator('#board .cell.tip').waitFor();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const play=async (seq,payout,total)=>{
+   for(const k of seq)await page.keyboard.press('Arrow'+({u:'Up',r:'Right',l:'Left',d:'Down'}[k]));
+   await page.locator('#panel[open] .trade b').waitFor();
+   assert.equal(await page.locator('.trade b').textContent(),payout);
+   assert.equal(await page.locator('.boarding progress').getAttribute('value'),String(total));
+   assert.match(await page.locator('#inside').textContent(),/Moon ticket/);
+   assert.doesNotMatch(await page.locator('#inside').textContent(),/rocket part/i);
+   await page.locator('.buyer').evaluate(img=>img.decode());
+  };
+  await play('ruuurr','+3 coins',3);
+  for(const [width,height] of [[390,844],[320,600],[568,320],[800,450],[1366,768]]){
+   await page.setViewportSize({width,height});
+   await page.waitForFunction(()=>{
+    const d=document.querySelector('#panel'),r=d.querySelector('.resultActions .primary').getBoundingClientRect();
+    return d.scrollWidth<=d.clientWidth+1&&r.top>=d.getBoundingClientRect().top&&r.bottom<=d.getBoundingClientRect().bottom+1;
+   },null,{timeout:3500});
+   if(width===390||width===1366)await screenshot(page,'pathle28-ink-'+width);
+  }
+  await page.locator('#panel [data-go="retry"]').click();
+  await play('ruuurr','No extra coins',3);
+  await page.locator('#panel [data-go="continue"]').click();
+  await page.locator('#hat[data-style="45"]').waitFor();
+  await play('ruurruur','+6 coins',9);
+  await page.locator('#panel [data-go="play:2"]').click();
+  await page.locator('#hat[data-style="44"]').waitFor();
+  await play('ruruurruur','+9 coins',18);
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#003968">
-<meta name="application-version" content="2.7.2">
+<meta name="application-version" content="2.8.0">
 <title>Pathle · Ocean Journey</title>
 <meta name="description" content="Plot a course through coral reefs, collect every pearl and help Haiko buy a ticket to the Moon.">
 <link rel="icon" href="images/skins/haiko-fin.webp">
@@ -18,11 +18,12 @@
 <script defer src="js/treasure-progress-v2.js"></script>
 <script defer src="js/dive-values.js"></script>
 <script defer src="js/pearl-bank.js"></script>
-<script defer src="js/straits.js?v=2.7.2"></script>
-<script defer src="js/tide.js"></script>
-<link rel="stylesheet" href="cg/voyage27.css">
-<script defer src="js/reef-art.js"></script>
-<script defer src="js/ocean2.js?v=2.7.2"></script>
+<script defer src="js/straits.js?v=2.8.0"></script>
+<script defer src="js/tide.js?v=2.8.0"></script>
+<link rel="stylesheet" href="cg/voyage27.css?v=2.8.0">
+<link rel="stylesheet" href="cg/voyage28.css?v=2.8.0">
+<script defer src="js/reef-art.js?v=2.8.0"></script>
+<script defer src="js/ocean2.js?v=2.8.0"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -33,7 +34,6 @@
  <symbol id="i-retry" viewBox="0 0 32 32"><path d="M6 4v9h9M6 13a11.5 11.5 0 1 1 .5 9"/></symbol>
  <symbol id="i-map" viewBox="0 0 32 32"><path d="m3 8 9-4 9 4 8-4v20l-8 4-9-4-9 4zM12 4v20m9-16v20"/></symbol>
  <symbol id="i-hut" viewBox="0 0 32 32"><path d="M3 16v-4a6 6 0 0 1 6-6h14a6 6 0 0 1 6 6v4zm1 0v10q0 2 2 2h20q2 0 2-2V16M10 6v8m12-8v8"/><rect x="13" y="14" width="6" height="7" rx="1" fill="#087695"/></symbol>
- <symbol id="i-games" viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="21" rx="6"/><path d="M7 16h8m-4-4v8m10-2h1m1-5h1"/></symbol>
  <symbol id="i-options" viewBox="0 0 32 32"><path d="M4 8h6m7 0h11M4 16h15m6 0h3M4 24h3m7 0h14"/><circle cx="13" cy="8" r="3"/><circle cx="22" cy="16" r="3"/><circle cx="10" cy="24" r="3"/></symbol>
  <symbol id="i-guide" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M11 12a5 5 0 1 1 8 4c-2 1-3 2-3 4m0 4h.1"/></symbol>
  <symbol id="i-menu" viewBox="0 0 32 32"><path d="M4 7h24M4 16h24M4 25h24"/></symbol>
@@ -49,11 +49,19 @@
 
  <section id="heads" aria-label="Dive progress">
   <div id="brand"><img class="logo" src="images/pathle-logo.webp" alt="Pathle"></div>
-  <div class="mascot"><div id="suit"><img id="haiko" src="images/haiko-swimming-menu.webp" alt="Haiko"><span id="hat"></span></div></div>
+  <button type="button" class="mascot" id="dressHaiko" data-go="style" aria-label="Change fin colour and outfit" title="Fin colour and outfit (C)">
+   <span id="suit"><img id="haiko" draggable="false" src="images/haiko-swimming-menu.webp" alt=""><span id="hat"></span></span>
+   <span class="colourWheel" aria-hidden="true"></span>
+  </button>
+  <nav id="quick" aria-label="Shortcuts">
+   <button data-go="chart" title="Map (M)" aria-label="Adventure map"><svg aria-hidden="true"><use href="#i-map"/></svg><span>Map</span></button>
+   <button data-go="home" title="Hideout" aria-label="Haiko’s Hideout"><svg aria-hidden="true"><use href="#i-hut"/></svg><span>Hideout</span></button>
+   <button data-go="extras" title="Challenges" aria-label="Open challenges"><svg aria-hidden="true"><use href="#i-star"/></svg><span>Challenges</span></button>
+  </nav>
   <div id="mission">
-   <div id="chapter">Training 1 / 3</div>
+   <button id="rulebook" data-go="rules" aria-label="Tile guide and controls"><span id="chapter">Training 1 / 3</span><span class="qmark" aria-hidden="true">?</span></button>
    <h1 id="where">First pearl</h1>
-   <div id="goal" role="status">Drag the fin to the pearl.</div>
+   <div id="goal" role="status">Draw through the pearl to X.</div>
   </div>
   <div id="meters">
    <div class="meter"><span>Moves</span><strong id="moves">0</strong></div>

@@ -120,17 +120,5 @@ function specials(b,cells,g,s,geo){
   cells[b.flow].classList.toggle('braked',done)
  }
 }
-// The coral port trader catches the pearl, then throws a coin into the ticket fund.
-const merchant=`<svg class="buyer" viewBox="0 0 110 66" aria-hidden="true">
- <defs><linearGradient id="crab-shell" x2="0" y2="100%"><stop stop-color="#ffbf51"/><stop offset=".48" stop-color="#ff6c38"/><stop offset="1" stop-color="#c92952"/></linearGradient></defs>
- <g fill="url(#crab-shell)" stroke="#652441" stroke-width="2.4" stroke-linejoin="round">
- <path d="M37 40Q9 37 8 55Q17 46 37 50M39 47Q19 50 22 62L45 51M75 41Q99 36 102 55Q94 46 72 51M72 46Q92 51 86 63L66 50"/>
- <path d="M32 36Q21 39 15 34Q-3 28 7 11L17 23L23 10Q32 24 22 30L36 31ZM78 36Q90 39 96 34Q113 28 103 11L93 23L87 10Q78 24 88 30L74 31Z"/>
- <path d="M26 39Q27 19 55 18Q82 19 84 39Q82 57 55 57Q27 57 26 39Z"/>
- <g fill="#fff"><circle cx="43" cy="21" r="10"/><circle cx="67" cy="21" r="10"/></g>
- <path fill="#154667" d="M34 10L32 3Q55 0 78 3L76 10Q57 14 34 10Z"/>
- <path fill="#ffda5c" d="M39 10H72Q66 19 39 10Z"/>
- </g><g fill="#132449"><circle cx="41" cy="22" r="5"/><circle cx="65" cy="22" r="5"/><path d="M43 36Q55 40 67 36Q55 55 43 36"/></g>
- <g fill="#fff"><circle cx="42" cy="20" r="1.7"/><circle cx="66" cy="20" r="1.7"/><path d="M46 37Q55 39 64 37Q55 43 46 37"/></g></svg>`;
-window.ReefArt={badge,goggles,wake,specials,merchant};
+window.ReefArt={badge,goggles,wake,specials};
 })();

@@ -1,4 +1,4 @@
-/* Pathle · Ocean Journey 2.7.2. No external calls, billing or ads in Basic Launch. */
+/* Pathle · Ocean Journey 2.8.0. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -10,12 +10,12 @@ const icon=(name,kind='')=>`<svg class="${kind}" aria-hidden="true"><use href="#
 const btn=(a,t,cls='',attrs='')=>`<button data-go="${a}" class="${cls}" ${attrs}>${t}</button>`;
 const gift=i=>i>=17?'<i class="gift sigil">'+art.badge(i-17)+'</i>':i===16?'<i class="pearl"></i>':`<i class="gift" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
 const react=()=>{const m=$('suit').parentElement;m.classList.remove('yes');void m.offsetWidth;m.classList.add('yes')};
-const tips=['Drag the fin to the pearl.','Collect both pearls, then reach X.','Swim around the coral.'];
-const looks=[['Ocean','#c7fffa','0deg',0],['Mango','#ffd65d','185deg',1],['Jade','#74ffbf','-48deg',3],['Orchid','#ffafff','77deg',6],['Aurora','#c0f397','-90deg',15]];
+const tips=['Draw through the pearl to X.','Collect both pearls, then reach X.','Swim around the coral.'];
+const looks=[['Ocean','#c7fffa','0deg',0],['Mango','#ffd65d','185deg',1],['Jade','#74ffbf','-48deg',3],['Orchid','#ffafff','77deg',6],['Aurora','#c0f397','-90deg',15],['Rose','#ffadca','128deg',0],['Mint','#7fffe5','-66deg',0]];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let save,account,dive,b,engine,geo,trail,fin,cells,path=[],side,tip=null,pointer=null;
 let memoryOnly=false,busy=false,view='',lastResult,toastTimer,screenTimers=[],attemptTimer;
-let sfx,muted=false,saveError='',mapStart=1,match;
+let sfx,muted=false,saveError='',mapStart=1;
 const later=(fn,ms)=>screenTimers.push(setTimeout(fn,ms));
 function clearView(){if(mapCleanup){mapCleanup();mapCleanup=null}pauseSwim();screenTimers.forEach(clearTimeout);screenTimers=[]}
 function say(t){clearTimeout(toastTimer);$('toast').textContent=t;toastTimer=setTimeout(()=>$('toast').textContent='',1700)}
@@ -109,11 +109,11 @@ function cancelSwim(){
 }
 function runStep(){
  if(timer!==null||!remaining.length||busy||panel.open||document.hidden)return;
- const step=remaining.shift();
- if(!move(step.via)){cancelSwim();return}
+ const step=remaining.shift(),duration=reduced()?8:118;
+ if(!move(step.via,duration)){cancelSwim();return}
  preview();
  if(!remaining.length||busy)return;
- timer=setTimeout(()=>{timer=null;runStep()},reduced()?8:remaining.length>=4?62:106);
+ timer=setTimeout(()=>{timer=null;runStep()},duration);
 }
 function queued(list){
  if(!Array.isArray(list)||!list.length||remaining.length||busy||panel.open)return;
@@ -171,16 +171,42 @@ window.addEventListener('pageshow',runStep);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)suspendDive();else runStep()
 });
+// These are temporary region outfits. An earned and pinned item always wins.
+const chapterLooks=[45,44,42,44,43,47,44,45,46,45,43,44,48,42,48,47,49];
+function localLook(){
+ if(dive.mode==='strait')return [47,49,46,43,44,45,42,44][b.type];
+ if(dive.mode==='daily')return [45,44,48][dive.index];
+ const n=dive.mode==='bonus'?dive.index*5:dive.index-2;
+ if(n<=0)return [null,45,44][dive.index];
+ // The chapter sets the theme. A chapter crossing gets the captain’s cap,
+ // and the final stretch has the space helmet.
+ if(n>960)return 49;
+ if(n%60===0)return 44;
+ if(n%10===0)return n<=360?46:n<=720?42:47;
+ return chapterLooks[Math.floor((n-1)/60)];
+}
+function clothes(){
+ const {wear,plain}=account.ext;
+ if(Number.isInteger(wear)&&wear>=42&&wear<50&&account.items[wear]?.earned)return wear;
+ return plain?null:localLook();
+}
 function theme(){
  const option=looks[account.ext.look]||looks[0];
  const ext=account.ext;
  document.body.classList.toggle('lite',!!ext.lite);
  document.body.classList.toggle('contrast',!!ext.contrast);
- $('hat').innerHTML=art.goggles(ext.wear);
+ $('hat').innerHTML=art.goggles(clothes());
+ $('hat').dataset.style=clothes()??'plain';
+ $('suit').style.setProperty('--swatch',option[1]);
  board.style.setProperty('--wake',art.wake[ext.trail-50]||option[1]);board.style.setProperty('--tint',option[2]);
 }
 function position(el,i){
  const [x,y]=geo.xy(i);
+ if(el===fin){
+  // The sprite is composited separately. Never interpolate a portal jump.
+  el.style.translate=(x*side)+'px '+(y*side)+'px';
+  return;
+ }
  el.style.left=(x*side)+'px';el.style.top=(y*side)+'px';
 }
 function renderBoard(force=true){
@@ -315,13 +341,15 @@ function doHint(){
  if(route&&route.length){tip=route[0];note(700);paint()}else say('Use Undo to return to the route.');
  restoreFocus();
 }
-function move(j){
+function move(j,duration=128){
  if(panel.open||busy||!engine)return false;
  const from=path.at(-1),to=engine.advance(from,j);
  if(!to)return false;
+ const warp=to.at!==to.via;
+ fin.style.setProperty('--swim-time',(warp||reduced()?0:duration)+'ms');
+ fin.style.setProperty('--swim-ease',remaining.length?'linear':'cubic-bezier(.24,.38,.42,1)');
  tip=null;path.push(to);paint();autosave();
  if(!reduced()&&!account.ext.lite){
-  const warp=to.at!==to.via;
   if(warp)fin.animate?.([{opacity:1,scale:'1'},{opacity:0,scale:'.25',offset:.44},{opacity:1,scale:'1'}],{duration:315});
   const wake=document.createElement('i');wake.className='splash';position(wake,warp?to.via:from.at);board.append(wake);
   setTimeout(()=>wake.remove(),500)
@@ -349,8 +377,11 @@ function sketch(p,j){
  if(p.live){move(j);return}
  const a=p.sketched,now=a.at(-1)||path[p.base],prev=a.length>1?a.at(-2):path[p.base];
  if(j===now.at)return;
- if(a.length&&prev.at===j){a.pop();return}
- if(!a.length&&p.retrace&&p.base>0&&path[p.base-1].at===j){
+ // Returning from a pearl at a dead end is often the only way forward.
+ // Reversing an ordinary step still edits the sketch as before.
+ const picked=prev&&!!(now.mask&~prev.mask);
+ if(a.length&&prev.at===j&&!picked){a.pop();return}
+ if(!a.length&&p.retrace&&p.base>0&&path[p.base-1].at===j&&!(now.mask&~path[p.base-1].mask)){
    p.base--;p.rewound=true;path.pop();tip=null;paint();autosave();return
  }
  const t=engine.advance(now,j);
@@ -363,7 +394,12 @@ board.onpointerdown=e=>{
  pointer={x,y,p:e.pointerId,start:j,last:j,sketched:[],base:path.length-1,live:!!account.ext.liveDrag,retrace:j===path.at(-1).at,moved:false};
  if(pointer.live){pointer.acted=move(j)}
  else if(j!==path.at(-1).at){
-  const t=engine.advance(path.at(-1),j);if(t){pointer.sketched.push(t);preview()}
+  // A stroke may start further along a row, not just on the fin itself.
+  let cur=path.at(-1);
+  for(const via of S.line(engine,b,cur,j)){
+   cur=engine.advance(cur,via);pointer.sketched.push(cur);
+  }
+  if(pointer.sketched.length)preview();
  }
 };
 function traceSample(p,e,rect){
@@ -427,7 +463,7 @@ document.addEventListener('keydown',e=>{
   const [x,y]=geo.xy(path.at(-1).at);move(geo.index(x+dir[0],y+dir[1]));return;
  }
  if(e.repeat)return;
- const a={z:'undo',r:'retry',h:'hint',m:'map',escape:'menu'}[e.key.toLowerCase()];
+ const a={z:'undo',r:'retry',h:'hint',m:'map',c:'style',escape:'menu'}[e.key.toLowerCase()];
  if(a){e.preventDefault();action(a)}
 });
 new ResizeObserver(()=>renderBoard(false)).observe(stage);
@@ -452,6 +488,26 @@ function bestFor(d){
 function fins(n){
  return `<div class="fins tier${n}" aria-label="${n} fins">${[1,2,3].map(i=>`<i class="${i>n?'dim':''}"></i>`).join('')}</div>`;
 }
+function ticketCard(){
+ const {coins,cleared,ticket,fare}=account;
+ const progress=ticket?'Boarding pass ready':cleared===1000?'At Launch Lagoon':'Launch Lagoon · Dive 1,000';
+ const note=ticket?'Ticket paid · '+number(coins-fare)+' left':coins>=fare?'Fare saved · '+number(1000-cleared)+' dives left':number(coins)+' / '+number(fare)+' coins';
+ return `<div class="fund boarding"><div class="ticketIcon" aria-hidden="true">${gift(15)}</div><div>
+ <h3>Moon ticket</h3><span>${note}</span>
+ <progress aria-label="Moon ticket fund" max="${fare}" value="${Math.min(coins,fare)}"></progress>
+ <p class="minor">${progress}</p></div></div>`;
+}
+function inkTrade(first,gain,rate){
+ const pearls=b.treasures.length;
+ const units=pearls+' pearl'+(pearls===1?'':'s');
+ let receipt=units+' × '+rate+' coin'+(rate===1?'':'s');
+ if(!first)receipt=gain?'Better price on '+units:'Best price already paid';
+ return `<section class="shop" aria-label="Pearls to Money">
+ <div class="vendor"><img src="images/ink.webp" class="buyer" alt="Ink, the pearl dealer" width="440" height="330">
+ <i class="tokenTurn" aria-hidden="true"></i></div>
+ <div class="counter"><small>INK’S</small><h3>Pearls to Money</h3>
+ <div class="trade"><span>${receipt}</span><b>${gain?'+'+gain+(gain===1?' coin':' coins'):'No extra coins'}</b></div></div></section>`
+}
 function victory(result,returning=false){
  const {first,previous,rating,improved,gain,finds,newTicket}=result;
  const {mode,index,opt}=dive,n=index-2;
@@ -460,35 +516,22 @@ function victory(result,returning=false){
  if(mode==='journey'){
   if(index===0){
    label=first?'First pearl sold!':label;
-   lines=`<div class="trade"><i class="pearl"></i><b>${gain?'+'+gain+(gain===1?' coin':' coins'):'Best sale banked'}</b></div>
-    <div class="dream"><img src="images/haiko-swimming-menu.webp" alt="Haiko"><p>“I’m saving for a ticket to the Moon. Help me sell more pearls!”</p></div>`;
-  }else if(index===1)lines='<p>Shorter routes pay more. Gold earns three coins per pearl.</p>';
-  else if(index===2)lines='<p>Your first reef is open. Find two pearls for the merchant at Coral Coast.</p>';
-  else{
-   lines=`<div class="trade"><i class="pearl"></i><b>${gain?'+'+gain+' coins':'Best sale banked'}</b><span>${number(account.coins)} saved</span></div>`;
-   if(index===3&&rating.fins<3)lines+='<p>Try the other pearl first. A better sale adds the difference.</p>';
-   if(account.coins>=7000&&!done)lines+=`<p>Fare covered! ${1000-account.cleared} dives until launch.</p>`;
-   if(!done&&first&&n%10===0)lines+=`<p>New rocket part fitted · ${n/10} / 100</p>`;
-   if(!done&&first&&!finds.length&&n%5!==0&&account.coins<7000){
-    const soon=account.items.slice(0,15).find(g=>!g.earned&&g.goal-n<=4);
-    const nextStop=5-n%5;
-    const goal=soon?soon.title+' in '+(soon.goal-n):'Next bonus reef in '+nextStop;
-    const left=soon?soon.goal-n:nextStop;
-    lines+='<p class="minor">'+goal+(left===1?' dive':' dives')+'</p>';
-   }
-   if(!done&&first&&n%60===0)lines+=`<p>New waters ahead · ${T.series.chapters[n/60]}</p>`;
-  }
+   lines='<p class="quote">“I’ll sell my pearls for a ticket to the Moon!” <strong>Haiko</strong></p>';
+  }else if(index===1&&first)lines='<p class="minor">Shorter routes pay more. Gold earns three coins per pearl.</p>';
+  else if(index===2&&first)lines='<p class="minor">Follow the map to Launch Lagoon.</p>';
+  else if(n>0&&first&&!done&&n%60===0)lines=`<p>New waters · ${T.series.chapters[n/60]}</p>`;
+  else if(n===1&&rating.fins<3)lines='<p class="minor">A better sale pays the difference.</p>';
   if(done&&account.ticket){
    actions+=btn('launch','Fly to the Moon','primary');
    if(newTicket)lines+='<p>Moon ticket secured. Time for liftoff!</p>';
   }else if(done){
-   lines+=`<p>All 1,000 dives complete! Earn ${number(7000-account.coins)} more coins by improving your routes.</p>`;
+   lines+=`<p>All 1,000 dives complete! Earn ${number(account.fare-account.coins)} more coins by improving your routes.</p>`;
    actions+=btn('continue','Improve dive '+(account.upgrade.index-2),'primary');
   }else{
    const next=first?'play:'+(index+1):'continue';
    actions+=btn(next,index===2?'Dive into Coral Coast':first?'Next dive':'Continue journey','primary');
   }
-  if(n>0&&n%5===0&&!newTicket)actions+=btn('bonus:'+n/5,icon('star')+'Bonus reef '+n/5,'bonusLink');
+  if(n>0&&n%5===0&&!account.ticket)actions+=btn('bonus:'+n/5,icon('star')+'Bonus reef '+n/5,'bonusLink');
  }else if(mode==='strait'){
   lines='<div class="trade">'+art.badge(b.type)+'<b>'+dive.title+' · '+(b.round+1)+' / 5</b></div>';
   actions+=index<=32?btn('lesson:'+(index+8),'Next crossing','primary'):btn('expeditions','More expeditions','primary');
@@ -503,24 +546,24 @@ function victory(result,returning=false){
  }
  if(finds.length&&!newTicket)lines+=btn('found:'+finds[0],gift(finds[0])+'Found · '+account.items[finds[0]].title,'found');
  if(improved)lines+=`<p class="minor">New record · ${previous-rating.score} fewer moves</p>`;
- if(mode==='journey'&&n>0&&!done&&n%5!==0&&!lines.includes('Next bonus')&&!lines.includes(' dives</p>'))lines+='<p class="minor">Bonus reef in '+(5-n%5)+' dives</p>';
- const banked=mode==='journey'&&gain>0;
- const scene=banked&&!returning&&!reduced()&&!account.ext.lite;
- const exchange=banked?`<div class="sale" aria-hidden="true"><i class="pearl"></i>${art.merchant}<i class="goldCoin"></i></div>`:'';
- const fund=banked?'<div class="balance"><span>'+number(account.coins)+' / 7,000</span><progress aria-label="Ticket fund" max="7000" value="'+Math.min(account.coins,7000)+'"></progress><span>'+Math.floor(account.cleared/10)+' / 100 parts</span></div>':'';
- show('result',label,`${exchange}${fins(rating.fins)}
-  <div class="resultScore">${rating.score} moves <em>·</em> ${rating.score===opt?'Perfect route':'Shortest '+opt}</div>
-  ${lines}${fund}<div class="stack">${actions}<div class="row">${btn('retry','Try again')}${btn('map','Map')}</div></div>`,
-  {kicker:dive.label,close:false,cls:'results'});
+ const scene=mode==='journey'&&gain>0&&!returning&&!reduced()&&!account.ext.lite;
+ const buttons=`<div class="stack resultActions">${actions}<div class="row">${btn('retry','Try again')}${btn('map','Map')}</div></div>`;
+ const score=`<div class="resultScore">${rating.score} moves <em>·</em> ${rating.score===opt?'Perfect route':'Shortest '+opt}</div>`;
+ if(mode==='journey'){
+  show('result',label,`${inkTrade(first,gain,rating.fins)}
+   <div class="receipt">${fins(rating.fins)}${score}${ticketCard()}${lines}</div>${buttons}`,
+   {kicker:dive.label,close:false,cls:'results deal'});
+ }else{
+  show('result',label,`${fins(rating.fins)}${score}${lines}${buttons}`,{kicker:dive.label,close:false,cls:'results'});
+ }
  if(scene){
   panel.classList.add('selling');
-  later(()=>{note(850,.15,0,.036);note(1275,.26,.085,.033)},480);
-  box.insertAdjacentHTML('beforeend',btn('skipSale','Skip','skipSale'));
-  later(skipSale,1420)
+  later(()=>{note(850,.15,0,.036);note(1275,.26,.085,.033)},405);
+  later(skipSale,1100);
  }
  if(newTicket)later(showLaunch,reduced()?500:2450);
 }
-function skipSale(){panel.classList.remove('selling');box.querySelector('.skipSale')?.remove()}
+function skipSale(){panel.classList.remove('selling')}
 function closePage(){
  if(view==='flight')return closeFlight();
  if(view==='result'){
@@ -532,12 +575,11 @@ function closePage(){
  resume()
 }
 function menu(){
- const n=account.cleared;
- show('menu','Ocean Journey',`<div class="row ledger"><span>${n} / 1,000 dives</span><span>${number(account.coins)} coins</span></div>
+ show('menu','Ocean Journey',`${ticketCard()}
  <div class="stack"><div class="stack">${btn('resume','Continue · '+dive.title,'primary')}</div>
  ${dive.mode!=='journey'?btn('journey','Return to adventure'):''}
  <div class="row">${btn('map',icon('map')+'Adventure')}${btn('challenges',icon('star')+'Challenges')}</div>
- <div class="row">${btn('hut',icon('hut')+'Hideout')}${btn('mini',icon('games')+'Mini games')}</div>
+ <div class="row">${btn('hut',icon('hut')+'Hideout')}${btn('daily',icon('star')+'Daily dives')}</div>
  <div class="row">${btn('settings',icon('options')+'Settings')}${btn('guide',icon('guide')+'How to play')}</div></div>
  <p class="minor">${memoryOnly?(saveError||'Session only. Progress cannot be saved here.'):'Progress saves on this device.'}</p>`,{kicker:'Pathle',cls:'hub'});
 }
@@ -549,13 +591,14 @@ function settings(){
  ${reduce.matches?'<p class="minor">Reduced motion follows your device.</p>':''}</div>
  ${btn('resume','Back to dive','primary')}`,{back:'menu'})
 }
+let challengeBack='menu',guideBack='menu';
 function challenges(){
  const saved=['daily','bonus','strait'].map(m=>currentRun(m)).filter(r=>r?.steps.length).map(r=>btn('slot:'+r.mode,'Resume · '+T.stage(r.mode,r.index,r.date).title+' · '+r.steps.length+(r.steps.length===1?' move':' moves'),'saved')).join('');
  show('challenges','Challenges',`<div class="stack">${saved}
  ${btn('daily','Daily dives','primary')}
  ${btn('expeditions','Expeditions · '+Object.keys(account.ext.straits||{}).length+' / 40')}
  ${btn('reefs','Bonus reefs · '+account.stars+' / 200')}</div>
- <p class="minor">Experiment with new moves in Expeditions. A new bonus reef opens every five adventure dives.</p>`,{back:'menu'})
+ <p class="minor">Learn new moves in Expeditions. Each five adventure dives open a bonus reef.</p>`,{back:challengeBack})
 }
 function reefList(pg){
  const count=Math.floor(account.cleared/5),p=Math.max(0,Math.min(9,pg||0));
@@ -579,25 +622,25 @@ function course(i){
  }).join('')}</div>
  <p class="minor">Gather every pearl and finish on the red X.</p>`,{back:'expeditions',kicker:'Expeditions'})
 }
-function mini(){
- show('mini','Mini games',`<div class="lessonIcon">${gift(16)}</div><p>Match the treasures hidden in the shells.</p>${btn('pairs:6','Pearl Pairs · 6 pairs','primary')}${btn('pairs:8','Pearl Pairs · 8 pairs')}`,{back:'menu'})
-}
-
 function guide(){
+ const rules=S.names.map((name,i)=>`<li>${art.badge(i)}<div><b>${name}</b><span>${S.guide[i]}</span></div></li>`);
+ if(dive.mode==='strait')rules.unshift(...rules.splice(b.type,1));
  show('guide','How to play',`<div class="guide">
- <p><img src="images/skins/haiko-fin.webp" alt="">Tap along a row or column, draw a route from the fin, or use the arrows. Drag back to erase steps.</p>
- <p><i class="pearl"></i>Collect every pearl. Avoid coral. Each step costs one move.</p>
- <p><i class="flag"></i>Reach the red X to finish. Finish in the target number of moves or fewer to earn gold.</p>
- <p>${icon('flow')}A current carries you one more tile for free. Find the key to open a gate.</p>
- <p>${icon('hint')}Hint shows the next step. Hold Undo to rewind. Switch to live dragging in Settings.</p>
- </div><p class="minor">Z · Undo &nbsp; H · Hint &nbsp; R · Restart &nbsp; M · Map</p>
- ${btn('story','Haiko’s story')}${btn('resume','Ready to dive','primary')}`,{back:'menu'});
+ <p><img src="images/skins/haiko-fin.webp" alt="">Draw through pearls to the red X. Release to swim. Tap a distant tile in the same row or column for a straight swim.</p>
+ <p><i class="pearl"></i>Trace back to erase. Turning back from a new pearl keeps it. Use Undo to take back a pickup.</p>
+ <p><i class="flag"></i>Coral blocks the way. Take all pearls and reach X. Stay within Target for gold.</p>
+ <p>${icon('flow')}A current carries you one extra tile. A key unlocks its gate.</p>
+ </div>
+ ${btn('resume','Back to dive','primary')}
+ <details class="rules" ${dive.mode==='strait'?'open':''}><summary>Expedition tiles</summary><ul>${rules.join('')}</ul></details>
+ <p class="minor">Arrows to swim · Z Undo · H Hint · R Restart · M Map · C Colours</p>
+ ${btn('story','Haiko’s story')}`,{back:guideBack});
 }
 function story(){
- show('story','One small fin…',`<div class="storyart"><img src="images/haiko-swimming-menu.webp" alt="Haiko"></div>
- <p>Every night at Coral Coast, Haiko wonders what it would be like to swim on the Moon.</p>
- <p>The dock merchant buys pearls. Blue earns one coin per pearl, silver two and gold three. A faster route pays the difference.</p>
- <p>The last ferry leaves after 1,000 dives. A ticket costs 7,000 coins. Haiko has already packed his sunglasses.</p>
+ show('story','A ticket to the Moon',`<div class="storyart"><img src="images/haiko-swimming-menu.webp" alt="Haiko"></div>
+ <p>Every night Haiko watches the Moon ripple on the water. “What would it be like to swim up there?”</p>
+ <div class="storyInk"><img src="images/ink.webp" alt="Ink the pearl dealer"><p>“Psst! Bring me pearls, kid. One coin each for blue, two for silver, three for gold.”</p></div>
+ <p>Ink pays the difference on a better sale. Haiko needs 7,000 coins for a ticket. The rocket waits at Launch Lagoon, dive 1,000.</p>
  ${btn('resume','Let’s dive','primary')}`,{back:'guide',kicker:'Haiko’s dream'});
 }
 function daily(){
@@ -641,7 +684,7 @@ function map(start){
    html+=btn('play:'+(n+2),n+(n===focus?'<img src="images/haiko-map-upright.webp" alt="">':score?'<i></i>':''),
      'node '+tier+(n===focus?' current':''),'aria-label="'+label+'" style="left:'+x(n)+'%;top:'+y+'px" '+(locked?'disabled':''));
    if(n%5===0)html+=btn('bonus:'+n/5,icon('star')+(account.ext.reefs?.[n/5]?'✓':n/5),'reefDot','aria-label="Bonus reef '+n/5+'" style="top:'+y+'px" '+(n>account.cleared?'disabled':''));
-   if(n%10===0)html+='<span class="part" style="top:'+y+'px" aria-label="Rocket part '+n/10+'">'+gift(14)+'</span>';
+   if(n===1000)html+='<span class="part" style="top:'+y+'px" aria-label="Launch Lagoon">'+gift(14)+'</span>';
   }
   if(i<99)pts.push('50,0');
   el.innerHTML='<svg class="pathline" viewBox="0 0 100 '+H+'" preserveAspectRatio="none"><polyline points="'+pts.join(' ')+'" vector-effect="non-scaling-stroke" /></svg>'+html;
@@ -669,8 +712,8 @@ function lessons(){
 function hut(i=account.ext.show??0){
  i=Number.isInteger(i)&&account.items[i]?i:0;
  selected=i;
- const g=account.items[i],parts=Math.floor(account.cleared/10);
- const name=g.earned?'Pick a spot in the room. Tap again to remove.':g.how||(i===16?'Complete daily dives on 7 days':i===15?'Finish 1,000 dives and save 7,000 coins':'Complete dive '+g.goal);
+ const g=account.items[i];
+ const name=g.earned?(i===14?'Launch Lagoon souvenir':'Choose a shelf to display it.'):g.how||(i===16?'Complete daily dives on 7 days':i===15?'Finish 1,000 dives and save 7,000 coins':'Complete dive '+g.goal);
  const page=Math.floor(i/12),ext=account.ext;
  const items=account.items.slice(page*12,page*12+12).map((o,j)=>{
   const k=j+page*12;return btn('item:'+k,gift(k),'relic '+(!o.earned?'sealed':''),'aria-label="'+o.title+'" aria-pressed="'+(i===k)+'"')
@@ -680,13 +723,9 @@ function hut(i=account.ext.show??0){
   return btn('place:'+k,v?.earned?gift(t):'+','slot s'+k,'aria-label="Shelf '+(k+1)+(v?.earned?', '+v.title:'')+'"');
  }).join('');
  const dress=i>=42&&i<50,trailItem=i>=50&&i<56,prop=dress?'wear':'trail';
- const equip=(dress||trailItem)&&g.earned?btn('equip:'+i,ext[prop]===i?'Remove':'Wear','primary'):'';
- show('hut','Haiko’s Hideout',`<div class="fund">
- <div class="rocket" style="--built:${parts}%">${gift(14)}${gift(14)}</div>
- <div><h3>${account.ticket?'Ticket purchased!':number(account.coins)+' / 7,000 coins'}</h3>
- <progress value="${Math.min(account.coins,7000)}" max="7000" aria-label="Ticket fund"></progress>
- <p class="minor">${parts} / 100 rocket parts · ${parts===100?'Ready for flight':'Next at dive '+(parts+1)*10}</p></div></div>
- <div id="homeCove"><div class="resident"><img src="images/haiko-swimming-menu.webp" alt="Haiko">${art.goggles(ext.wear)}</div>${room}</div>
+ const equip=(dress||trailItem)&&g.earned?btn('equip:'+i,ext[prop]===i?(dress?'Auto':'Remove'):'Wear','primary'):'';
+ show('hut','Haiko’s Hideout',`${ticketCard()}
+ <div id="homeCove"><button class="resident" data-go="colours" aria-label="Change fin colour"><img src="images/haiko-swimming-menu.webp" alt="">${art.goggles(clothes())}</button>${room}</div>
  <div class="featured">${gift(i)}<div><h3>${g.title}</h3><span>${name}</span></div>${equip}</div>
  <div class="row pagers">${btn('item:'+((page+4)%5*12),'‹','', 'aria-label="Previous treasures"')}<span>${page+1} / 5</span>${btn('item:'+((page+1)%5*12),'›','','aria-label="More treasures"')}</div>
  <div class="shelf">${items}</div><div class="row">${btn('colours','Fin colours · '+account.stars,'primary')}${btn(account.ticket?'launch':'daily',account.ticket?'Replay flight':'Daily dives')}</div>`,
@@ -695,37 +734,23 @@ function hut(i=account.ext.show??0){
 let selected=0,mapBack='resume',hutBack='resume';
 
 
+let styleBack='resume';
 function colours(){
- show('colours','Fin colours',`<p>Win a star in each new bonus reef. Choose your fin and wake.</p>
- <div class="stack">${looks.map(([name,color,angle,stars],i)=>btn('look:'+i,`<img src="images/skins/haiko-fin.webp" alt="" style="filter:hue-rotate(${angle})"><b>${name}</b><span>${account.stars<stars?stars+' stars':(account.ext.look||0)===i?'Wearing':'Wear'}</span>`,'dailyRow',(account.stars<stars?'disabled':'')+' aria-pressed="'+((account.ext.look||0)===i)+'"')).join('')}</div>
- ${btn('resume','Back to dive','primary')}`,{back:'hut',kicker:account.stars+' reef stars'});
-}
-function pairs(k=6){
- let deck=Array.from({length:2*k},(_,j)=>j%k);
- for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
- match={deck,k,picked:null,turns:0,found:0,wait:false};
- const cards=deck.map((v,i)=>btn('turn:'+i,'?','card','aria-label="Face-down shell '+(i+1)+'"')).join('');
- show('pairs','Pearl Pairs',`<div class="cards">${cards}</div><p id="pairInfo">Find ${k} pairs · Best ${account.ext['pairs'+k]||'–'}</p><div class="row">${btn('pairs:6','6 pairs')}${btn('pairs:8','8 pairs')}</div>`,{back:'mini',kicker:'The shell game'});
-}
-function turn(i){
- const m=match,el=box.querySelectorAll('.card')[i];
- if(m.wait||el.disabled||i===m.picked)return;
- const item=m.deck[i];note(470);
- el.innerHTML=gift(item);el.setAttribute('aria-label',account.items[item].title);
- if(m.picked===null){m.picked=i;return}
- const j=m.picked,a=box.querySelectorAll('.card')[j];
- m.picked=null;m.turns++;
- if(item===m.deck[j]){
-  m.found++;el.disabled=a.disabled=true;chord(465);
- }else{
-  m.wait=true;later(()=>{[el,a].forEach(t=>{t.textContent='?';t.setAttribute('aria-label','Face-down shell')});m.wait=false},740);
- }
- $('pairInfo').textContent=m.turns+' turns · '+m.found+' / '+m.k+' pairs';
- if(m.found===m.k){
-  const key='pairs'+m.k;
-  $('pairInfo').textContent='All found! '+m.turns+' turns · Best '+Math.min(account.ext[key]||Infinity,m.turns);
-  persist(data=>{const ext=T.change(data);ext[key]=Math.min(ext[key]||Infinity,m.turns)}).then(()=>{if(view==='pairs'&&match===m&&account.items[m.k===6?56:57].earned)$('pairInfo').textContent+=' · '+account.items[m.k===6?56:57].title})
- }
+ const chosen=account.ext.look||0;
+ const options=[0,5,6,1,2,3,4].map(i=>{
+  const [name,,angle,stars]=looks[i],locked=account.stars<stars;
+  return btn('look:'+i,`<img src="images/skins/haiko-fin.webp" alt="" style="filter:hue-rotate(${angle})"><b>${name}</b>${locked?'<small>'+stars+' ★</small>':''}`,'finOpt',(locked?'disabled ':'')+'aria-pressed="'+(chosen===i)+'"');
+ }).join('');
+ const worn=account.ext.wear,plain=account.ext.plain;
+ const items=[['auto','By level'],['plain','Classic'],...account.items.slice(42,50).map((item,i)=>[String(42+i),item.title,item.earned]).filter(it=>it[2])];
+ const dress=items.map(([id,name])=>{
+  const active=String(worn)===id||(!Number.isInteger(worn)&&id===(plain?'plain':'auto'));
+  return btn('outfit:'+id,name,'wardrobeOpt','aria-pressed="'+active+'"');
+ }).join('');
+ show('colours','Fin colours',`<div class="finPicker">${options}</div>
+ <p class="minor">Earn more colours on bonus reefs · ${account.stars} ★</p>
+ <h3>Haiko’s outfit</h3><div class="wardrobe">${dress}</div>
+ ${btn('resume','Back to dive','primary')}`,{back:styleBack,cls:'closet'});
 }
 function reduced(){return reduce.matches||!!account?.ext.lowMotion}
 function showLaunch(){
@@ -754,16 +779,19 @@ async function action(key){
  case 'bonus':runFrom('bonus',k);break;
  case 'slot':resumeMode(arg);break;
  case 'journey':resumeMode('journey');break;
- case 'skipSale':skipSale();break;
  case 'resume':closePage();break;
  case 'continue':onward();break;
  case 'menu':menu();break;
- case 'guide':guide();break;
+ case 'guide':if(view!=='story')guideBack='menu';guide();break;
  case 'story':story();break;
- case 'mini':mini();break;
+ case 'chart':mapBack='resume';map();break;
+ case 'home':hutBack='resume';hut();break;
+ case 'extras':challengeBack='resume';challenges();break;
+ case 'rules':guideBack='resume';guide();break;
+ case 'style':styleBack='resume';colours();break;
  case 'settings':settings();break;
  case 'lite':case 'contrast':case 'liveDrag':await toggleOption(cmd);break;
- case 'challenges':challenges();break;
+ case 'challenges':if(view==='menu')challengeBack='menu';challenges();break;
  case 'reefs':reefList(k);break;
  case 'expeditions':expeditions();break;
  case 'course':course(k);break;
@@ -792,14 +820,17 @@ async function action(key){
    await persist(data=>{const e=T.change(data);e[p]=e[p]===k?null:k;e.show=k});
    theme();if(view==='hut')hut(k);
   }break;
- case 'colours':colours();break;
+ case 'colours':styleBack='hut';colours();break;
  case 'look':
-  if(account.stars>=looks[k][3]){
-   await persist(data=>{T.change(data).look=k;T.change(data).trail=null});theme();if(view==='colours')colours();
+  if(looks[k]&&account.stars>=looks[k][3]){
+   await persist(data=>{T.change(data).look=k});
+   theme();if(view==='colours')closePage();
   }break;
-
- case 'pairs':pairs(k||6);break;
- case 'turn':turn(k);break;
+ case 'outfit':
+  if(arg==='auto'||arg==='plain'||(k>=42&&k<=49&&account.items[k]?.earned)){
+   await persist(data=>{const e=T.change(data);e.wear=Number.isInteger(k)?k:null;e.plain=arg==='plain'});
+   theme();if(view==='colours')closePage();
+  }break;
  case 'sound':
   muted=!muted;if(!muted)chord(465);else if(sfx)sfx.suspend().catch(()=>{});
   {const sound=!muted;await persist(data=>{data.settings.sound=sound})}
