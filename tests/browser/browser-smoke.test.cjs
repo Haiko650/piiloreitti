@@ -996,18 +996,23 @@ test('Pathle 2.7.1 completes a drawn touch route across a board resize, pearl an
 });
 test('Pathle 2.7.1 resumes only pending moves after a pause or reload and respects explicit undo and restart',{timeout:45000},async()=>{
   const {page,context,exceptions}=await mobilePage(360,740);
+  let mode='setup';
   try{
     await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
     const waitForMoves=n=>page.waitForFunction(n=>Number(document.querySelector('#moves').textContent)===n,n,{timeout:4500});
-    for(const mode of ['menu','reload','undo','restart']){
+    for(mode of ['menu','reload','undo','restart']){
       await page.locator('#board .cell.tip').waitFor();
       await watchSwim(page,mode==='reload'?'menu':mode);
       await drawTouchRoute(page,context,[12,13,9,5,1,2]);
       if(mode==='menu'||mode==='reload'){
         await page.getByRole('button',{name:'Continue · First pearl',exact:true}).waitFor({timeout:3500});
         assert.equal(await page.locator('#moves').textContent(),'2');
+        const paused=await page.evaluate(()=>JSON.parse(localStorage.getItem('pathle2.run')));
+        assert.deepEqual(paused.steps,[13,9],mode+' completed prefix');
+        assert.deepEqual(paused.pending,[5,1,2],mode+' saved tail');
         if(mode==='menu')await page.getByRole('button',{name:'Continue · First pearl',exact:true}).tap();
         else await page.reload({waitUntil:'load'});
+        await page.locator('#panel').waitFor({state:'hidden',timeout:2500});
         await waitForMoves(5);
         assert.equal(await page.locator('#pearls').textContent(),'1/1');
         assert(await page.locator('#board .cell').nth(2).evaluate(el=>el.classList.contains('activeFin')));
@@ -1021,6 +1026,18 @@ test('Pathle 2.7.1 resumes only pending moves after a pause or reload and respec
       await page.keyboard.press('r');await waitForMoves(0);
     }
     assert.deepEqual(exceptions,[]);
+
+  }catch(error){
+    const state=await page.evaluate(()=>({
+      trace:window.swimTest,dialog:document.querySelector('#panel')?.open,
+      visibility:document.visibilityState,focus:document.activeElement?.id,
+      moves:document.querySelector('#moves')?.textContent,
+      fin:[...document.querySelectorAll('#board .cell')].findIndex(x=>x.classList.contains('activeFin')),
+      pending:document.querySelector('#plan')?.getAttribute('points'),
+      saved:localStorage.getItem('pathle2.run')
+    }));
+    console.error('Interrupted swim',JSON.stringify({mode,state,exceptions}));
+    throw error;
   }finally{await context.close()}
 });
 test('Pathle 2.7.1 handles a quick corner in both drag modes and keeps the preview during a resize',{timeout:30000},async()=>{
