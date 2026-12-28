@@ -96,3 +96,48 @@ test('60 attainable rewards, no duplicate sale and optional challenges never gat
  assert.equal(a.items.filter(g=>g.earned).length,60);
  assert.equal(new Set(a.items.map(g=>g.title)).size,60);
 });
+
+test('a fast stroke across a corner still uses two legal, adjacent moves',()=>{
+ const make=(overrides={})=>{
+  const b={width:4,height:4,start:13,goal:3,treasures:[14],blocked:[],...overrides};
+  const g=T.game(b);
+  return {b,g,turn:(to=10,previous=12)=>S.corner(g,b,g.initial,to,previous)}
+ };
+ const {g,turn}=make();
+ assert.equal(turn(),14);
+ const mid=g.advance(g.initial,turn());
+ assert.equal(mid.mask,1);
+ assert.equal(g.advance(mid,10).at,10);
+ assert.equal(turn(10,14),9);
+ assert.equal(turn(10,9),14);
+ assert.equal(turn(-1),-1);
+ assert.equal(turn(2),-1);
+ assert.equal(turn(15),-1);
+ assert.equal(make({blocked:[14]}).turn(),9);
+ assert.equal(make({blocked:[9,14]}).turn(),-1);
+ assert.equal(make({blocked:[10]}).turn(),-1);
+ assert.equal(make({blocked:[9],flow:14,to:15}).turn(),-1);
+ assert.equal(make({blocked:[9],gate:14,key:0}).turn(),-1);
+ assert.equal(make({blocked:[9],gate:10,key:0}).turn(),-1);
+});
+test('corner interpolation can never cross an illegal edge on an expedition board',()=>{
+ let checks=0;
+ for(let i=1;i<=40;i++){
+  const {b}=S.stage(i),g=S.engine(b);let s=g.initial;
+  for(const entry of g.route()){
+   for(const wide of [true,false]){
+    const geo=T.geometry(b,wide),[x,y]=geo.xy(s.at);
+    for(const dx of [-1,1])for(const dy of [-1,1]){
+     const j=geo.index(x+dx,y+dy);
+     const via=S.corner(g,b,s,j);
+     if(via<0)continue;
+     const a=g.advance(s,via);assert(a&&a.at===via);
+     assert(g.advance(a,j));checks++;
+    }
+   }
+   s=g.advance(s,entry);
+  }
+  assert(g.won(s));
+ }
+ assert(checks>1000);
+});

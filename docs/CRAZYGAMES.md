@@ -1,4 +1,4 @@
-# Pathle 2.7.0 · Ocean Journey
+# Pathle 2.7.1 · Ocean Journey
 
 ## Play and package
 
@@ -15,6 +15,10 @@ Draw from the fin and release to swim. Reverse while drawing to correct the rout
 Challenges includes Daily dives, Bonus reefs and Expeditions. Each of the eight expedition types has five levels. Its first lesson is always open. Each win in a type unlocks its next crossing. Tides and jellyfish advance on player moves. To let the tide change without cancelling the step, tap out and back. A hint is computed from the current state. Undo can reverse a spent crossing and restore both paired pearls.
 
 The Hideout features six display slots. Select an earned collectible, then tap a spot to place it or tap the same spot again to clear it. Use Wear on accessories or wake colours. Locked rewards list the conditions for earning them. The story is available from How to play.
+
+### Following a drawn route
+
+The dashed line shows the remaining swim. If you pause or leave the tab, the route continues from the last completed move when you return. Rotation or a change to the size of the game keeps the same sequence of tiles. Undo stops the swim and reverses the most recent step. Restart clears both the route and the current attempt.
 
 ## Progress
 

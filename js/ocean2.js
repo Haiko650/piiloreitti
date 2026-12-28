@@ -1,4 +1,4 @@
-/* Pathle · Ocean Journey 2.7. No external calls, billing or ads in Basic Launch. */
+/* Pathle · Ocean Journey 2.7.1. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -17,7 +17,7 @@ let save,account,dive,b,engine,geo,trail,fin,cells,path=[],side,tip=null,pointer
 let memoryOnly=false,busy=false,view='',lastResult,toastTimer,screenTimers=[],attemptTimer;
 let sfx,muted=false,saveError='',mapStart=1,match;
 const later=(fn,ms)=>screenTimers.push(setTimeout(fn,ms));
-function clearView(){if(mapCleanup){mapCleanup();mapCleanup=null}stopSwim();screenTimers.forEach(clearTimeout);screenTimers=[];pointer=null}
+function clearView(){if(mapCleanup){mapCleanup();mapCleanup=null}pauseSwim();screenTimers.forEach(clearTimeout);screenTimers=[]}
 function say(t){clearTimeout(toastTimer);$('toast').textContent=t;toastTimer=setTimeout(()=>$('toast').textContent='',1700)}
 function note(hz,len=.19,delay=0,volume=.05,bend=1.03){
  if(muted||document.hidden||!window.AudioContext)return;
@@ -62,7 +62,7 @@ async function persist(fn){
  const r=fn(local);save=local;account=T.profile(local);return r;
 }
 const S=window.Straits, art=window.ReefArt;
-let timer=0,steps=[],rewinding=0,repeat=0,suppressClick=false,menuBack='resume',mapCleanup=null;
+let timer=null,remaining=[],deferredLayout=false,rewinding=0,repeat=0,suppressClick=false,menuBack='resume',mapCleanup=null;
 const memory=new Map();
 const boardKey=(mode,index,day)=>'route.'+mode+'.'+(mode==='daily'?day+'.':'')+index;
 function recall(k){
@@ -88,59 +88,87 @@ function freezeRun(){
   record('run',null);return
  }
  const value={mode,index,date,steps:path.slice(1).map(s=>s.via)};
+ if(remaining.length)value.pending=remaining.map(s=>s.via);
  record(key,value);record('last.'+mode,value);record('run',value);
 }
-function stopSwim(){
- clearTimeout(timer);timer=0;steps=[];pointer=null;
- $('plan')?.setAttribute('points','');board.classList.remove('planning');board.querySelectorAll('.planHop').forEach(el=>el.remove());
+// Input, playback and presentation have different lifetimes. A resize only
+// changes the projection. The remaining swim is always stored in board cells.
+function releaseInput(){
+ const hadPointer=!!pointer;pointer=null;
  clearTimeout(rewinding);clearInterval(repeat);repeat=rewinding=0;
+ if(deferredLayout)renderBoard(false);
+ if(hadPointer)preview();
+}
+function pauseSwim(){
+ clearTimeout(timer);timer=null;
+ releaseInput();
+}
+function cancelSwim(){
+ pauseSwim();remaining=[];preview();
+}
+function runStep(){
+ if(timer!==null||!remaining.length||busy||panel.open||document.hidden)return;
+ const step=remaining.shift();
+ if(!move(step.via)){cancelSwim();return}
+ preview();
+ if(!remaining.length||busy)return;
+ timer=setTimeout(()=>{timer=null;runStep()},reduced()?8:remaining.length>=4?62:106);
 }
 function queued(list){
- if(!list.length||busy||panel.open)return;
- steps.push(...list);
- if(timer)return;
- function next(){
-  timer=0;
-  if(panel.open||busy||!steps.length){steps=[];return}
-  const j=steps.shift();
-  if(!move(j)){steps=[];return}
-  if(steps.length)timer=setTimeout(next,reduced()?8:steps.length>=4?62:106)
+ if(!Array.isArray(list)||!list.length||remaining.length||busy||panel.open)return;
+ // Validate the entire input before accepting it, including a restored tail.
+ // A jump is replayed via its entrance, not the distant landing tile.
+ let at=path.at(-1);
+ const route=[];
+ for(const via of list){
+  if(!Number.isInteger(via))return;
+  at=engine.advance(at,via);if(!at)return;
+  route.push(at);
  }
- next()
+ remaining=route;
+ runStep();
 }
 function runFrom(mode,index,day=T.dayKey()){
  const a=recall(boardKey(mode,index,day));
- begin(mode,index,a?.mode===mode&&a.index===index&&Array.isArray(a.steps)?a.steps:[],day)
+ const saved=a?.mode===mode&&a.index===index&&Array.isArray(a.steps)?a:null;
+ begin(mode,index,saved?.steps,day,saved?.pending)
 }
 function resumeMode(mode){
  const a=currentRun(mode);
- if(a)return begin(mode,a.index,a.steps,a.date);
+ if(a)return begin(mode,a.index,a.steps,a.date,a.pending);
  if(mode==='journey')return onward()
 }
 function preview(){
- const p=pointer;if(!p)return;
+ const plan=$('plan');if(!plan||!path.length)return;
+ const p=pointer&&!pointer.live?pointer:null,list=p?p.sketched:remaining;
+ board.querySelectorAll('.planHop').forEach(el=>el.remove());
+ board.classList.toggle('planning',!!p&&!!list.length);
+ if(!list.length){plan.setAttribute('points','');return}
  const point=i=>geo.xy(i).map(v=>(v+.5)*side).join(',');
- const segments=[[point(path[p.base].at)]];
- for(const step of p.sketched){
+ const segments=[[point((p?path[p.base]:path.at(-1)).at)]];
+ for(const step of list){
   if(step.at!==step.via){
    segments.at(-1).push(point(step.via));
    if(b.portals)segments.push([])
   }
   segments.at(-1).push(point(step.at))
  }
- const plan=$('plan');plan.setAttribute('points',segments.shift().join(' '));
- board.querySelectorAll('.planHop').forEach(el=>el.remove());
+ plan.setAttribute('points',segments.shift().join(' '));
  for(const line of segments){
   const copy=plan.cloneNode();copy.removeAttribute('id');copy.classList.add('planHop');
   copy.setAttribute('points',line.join(' '));plan.parentElement.append(copy)
  }
- board.classList.toggle('planning',!!p.sketched.length);
 }
 
 function autosave(){clearTimeout(attemptTimer);attemptTimer=setTimeout(freezeRun,160)}
-window.addEventListener('pagehide',freezeRun);
+function suspendDive(){
+ pauseSwim();freezeRun();
+ if(sfx)sfx.suspend().catch(()=>{})
+}
+window.addEventListener('pagehide',suspendDive);
+window.addEventListener('pageshow',runStep);
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){stopSwim();freezeRun();if(sfx)sfx.suspend().catch(()=>{})}
+ if(document.hidden)suspendDive();else runStep()
 });
 function theme(){
  const option=looks[account.ext.look]||looks[0];
@@ -154,11 +182,17 @@ function position(el,i){
  const [x,y]=geo.xy(i);
  el.style.left=(x*side)+'px';el.style.top=(y*side)+'px';
 }
-function renderBoard(){
+function renderBoard(force=true){
  if(!b)return;
+ // Keep one coordinate system until the gesture is released. The next
+ // projection can rotate the board without invalidating the accepted route.
+ if(!force&&pointer){deferredLayout=true;return}
+ deferredLayout=false;
  const w=Math.max(1,stage.clientWidth-28),h=Math.max(1,stage.clientHeight-39);
- geo=T.geometry(b,w>h);stopSwim();
- side=Math.max(1,Math.floor(Math.min(w/geo.cols,h/geo.rows)));
+ const projection=T.geometry(b,w>h);
+ const tile=Math.max(1,Math.floor(Math.min(w/projection.cols,h/projection.rows)));
+ if(!force&&side===tile&&geo?.turn===projection.turn)return;
+ geo=projection;side=tile;
  board.style.width=(side*geo.cols)+'px';board.style.height=(side*geo.rows)+'px';
  board.style.setProperty('--s',side+'px');board.style.setProperty('--corner',side*.12+'px');
  board.innerHTML=`<svg id="trail" aria-hidden="true"><polyline fill="none" stroke-width="${Math.max(3,side*.12)}" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/><polyline id="plan" fill="none" stroke="#fff478" stroke-width="${Math.max(3,side*.12)}" stroke-dasharray="${side*.2} ${side*.12}" stroke-linecap="round"/></svg>`;
@@ -178,7 +212,7 @@ function renderBoard(){
   if(j===b.key)c.innerHTML=icon('key','key');
   board.append(c);return c;
  });
- fin=document.createElement('div');fin.id='fin';board.append(fin);theme();paint();
+ fin=document.createElement('div');fin.id='fin';board.append(fin);theme();paint();preview();
 }
 function instruction(current,pending){
  if(engine.won(current))return 'All aboard!';
@@ -247,19 +281,21 @@ function paint(){
  undoBtn.disabled=path.length===1;
 }
 function restoreFocus(){if(!panel.open)board.focus({preventScroll:true})}
-function begin(mode,index,steps=[],day=T.dayKey()){
+function begin(mode,index,steps=[],day=T.dayKey(),pending=[]){
  if(!T.unlocked(save,mode,index,day))return;
  if(dive&&(dive.mode!==mode||dive.index!==index))freezeRun();
- clearView();view='';panel.close();busy=false;lastResult=null;
+ clearView();remaining=[];view='';panel.close();busy=false;lastResult=null;
  dive=T.stage(mode,index,day);b=dive.b;engine=T.game(b);path=[engine.initial];tip=null;
  for(const j of steps.slice(0,10000)){
-  const s=engine.advance(path.at(-1),j);if(!s||engine.won(s)){path=[engine.initial];break}
+  const s=engine.advance(path.at(-1),j);if(!s||engine.won(s)){path=[engine.initial];pending=[];break}
   path.push(s);
  }
  document.body.dataset.sea=String(dive.region);
  document.body.classList.toggle('large',b.width!==b.height);
  $('chapter').textContent=dive.label;$('where').textContent=dive.title;
- $('toast').textContent='';renderBoard();restoreFocus();freezeRun();
+ $('toast').textContent='';renderBoard();restoreFocus();
+ if(path.length===steps.length+1&&Array.isArray(pending)&&pending.length<=10000)queued(pending);
+ freezeRun();
 }
 function onward(){
  if(account.ticket)return showLaunch();
@@ -267,7 +303,7 @@ function onward(){
 }
 function resume(){
  if(engine.won(path.at(-1)))return onward();
- clearView();panel.close();view='';restoreFocus();
+ clearView();panel.close();view='';restoreFocus();runStep();
 }
 function doUndo(){
  if(path.length>1){path.pop();note(320);tip=null;paint();autosave()}
@@ -285,14 +321,14 @@ function move(j){
  tip=null;path.push(to);paint();autosave();
  if(!reduced()&&!account.ext.lite){
   const warp=to.at!==to.via;
-  if(warp)fin.animate([{opacity:1,scale:'1'},{opacity:0,scale:'.25',offset:.44},{opacity:1,scale:'1'}],{duration:315});
+  if(warp)fin.animate?.([{opacity:1,scale:'1'},{opacity:0,scale:'.25',offset:.44},{opacity:1,scale:'1'}],{duration:315});
   const wake=document.createElement('i');wake.className='splash';position(wake,warp?to.via:from.at);board.append(wake);
   setTimeout(()=>wake.remove(),500)
  }
  waterSound(from,to);
  if(to.mask&~from.mask){
   react();chord();
-  const el=$('pearls');if(!reduced())el.animate([{color:'#fff389',scale:'1.24'},{color:'white',scale:'1'}],{duration:340});
+  const el=$('pearls');if(!reduced())el.animate?.([{color:'#fff389',scale:'1.24'},{color:'white',scale:'1'}],{duration:340});
  }
  if(engine.won(to)){
   pointer=null;busy=true;const moves=path.length-1;freezeRun();chord(472);
@@ -304,7 +340,7 @@ function move(j){
  }
  return true;
 }
-function locate(e){const r=board.getBoundingClientRect();return [(e.clientX-r.left)/side,(e.clientY-r.top)/side]}
+function locate(e,r=board.getBoundingClientRect()){return [(e.clientX-r.left)/side,(e.clientY-r.top)/side]}
 const square=(x,y)=>geo.index(Math.floor(x),Math.floor(y));
 function sketch(p,j){
  if(j===-1||j===p.last)return;
@@ -320,7 +356,7 @@ function sketch(p,j){
  if(t){a.push(t);p.retrace=false}
 }
 board.onpointerdown=e=>{
- if(!b||busy||pointer||timer||e.isPrimary===false||e.button!==0||panel.open)return;
+ if(!b||busy||pointer||remaining.length||e.isPrimary===false||e.button!==0||panel.open)return;
  e.preventDefault();restoreFocus();board.setPointerCapture(e.pointerId);
  const [x,y]=locate(e),j=square(x,y);
  pointer={x,y,p:e.pointerId,start:j,last:j,sketched:[],base:path.length-1,live:!!account.ext.liveDrag,retrace:j===path.at(-1).at,moved:false};
@@ -329,29 +365,51 @@ board.onpointerdown=e=>{
   const t=engine.advance(path.at(-1),j);if(t){pointer.sketched.push(t);preview()}
  }
 };
-function drag(e){
- if(!pointer||e.pointerId!==pointer.p)return;
- const p=pointer,[x,y]=locate(e),a=p.x,z=p.y,n=Math.min(300,Math.ceil(6*Math.hypot(x-a,y-z)));
+function traceSample(p,e,rect){
+ const [x,y]=locate(e,rect),a=p.x,z=p.y,n=Math.min(300,Math.ceil(6*Math.hypot(x-a,y-z)));
  p.x=x;p.y=y;
  for(let k=1;k<=n&&pointer;k++){
   const j=square(a+(x-a)*k/n,z+(y-z)*k/n);
+  if(j===p.last)continue;
   if(j!==p.start)p.moved=true;
-  sketch(p,j);
+  if(j<0){p.last=-1;continue}
+  const chain=p.live?path:p.sketched;
+  const now=chain.at(-1)||path[p.base];
+  // Recover a missed corner only if the finger was still on the route.
+  // An illegal move must never be treated as permission to find a detour.
+  if(p.last===now.at&&!engine.adj[now.at].includes(j)){
+   const prev=chain.at(-2)||(p.live?null:path[p.base-(chain.length?0:1)]);
+   const back=!p.live&&(chain.at(-3)||path[p.base+(chain.length-2)]);
+   const reverse=back?.at===j&&prev?.via===prev?.at&&now.via===now.at;
+   const via=reverse?prev.at:S.corner(engine,b,now,j,prev?.at);
+   if(via!==-1)sketch(p,via);
+  }
+  if(pointer)sketch(p,j);
  }
+}
+function drag(e){
+ if(!pointer||e.pointerId!==pointer.p)return;
+ const p=pointer,rect=board.getBoundingClientRect();
+ // Phones can batch several points into one move, notably at quick turns.
+ for(const sample of e.getCoalescedEvents?.()||[]){
+  traceSample(p,sample,rect);
+  if(!pointer)return;
+ }
+ traceSample(p,e,rect);
  if(pointer&&!p.live)preview()
 }
 board.onpointermove=drag;
 board.onpointerup=e=>{
  if(pointer?.p!==e.pointerId)return;
  drag(e);if(!pointer)return;
- const p=pointer;pointer=null;board.classList.remove('planning');board.querySelectorAll('.planHop').forEach(el=>el.remove());$('plan').setAttribute('points','');
+ const p=pointer;releaseInput();
  if(!p.moved&&!p.acted&&!p.rewound)queued(S.line(engine,b,path.at(-1),p.start));
  else if(!p.live&&p.sketched.length)queued(p.sketched.map(s=>s.via))
 };
-board.onpointercancel=board.onlostpointercapture=e=>{if(pointer?.p===e.pointerId)stopSwim()};
+board.onpointercancel=board.onlostpointercapture=e=>{if(pointer?.p===e.pointerId)releaseInput()};
 undoBtn.addEventListener('pointerdown',e=>{
  if(e.button!==0||busy||panel.open)return;
- stopSwim();suppressClick=false;
+ cancelSwim();suppressClick=false;
  undoBtn.setPointerCapture(e.pointerId);
  rewinding=setTimeout(()=>{
   suppressClick=true;doUndo();repeat=setInterval(()=>{if(path.length<=1)clearInterval(repeat);else doUndo()},110);
@@ -359,19 +417,19 @@ undoBtn.addEventListener('pointerdown',e=>{
 });
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])undoBtn.addEventListener(evt,()=>{clearTimeout(rewinding);clearInterval(repeat);repeat=rewinding=0});
 undoBtn.addEventListener('click',e=>{if(suppressClick&&e.detail){suppressClick=false;e.stopPropagation()}});
-window.addEventListener('blur',stopSwim);
+window.addEventListener('blur',releaseInput);
 document.addEventListener('keydown',e=>{
  if(panel.open||!b||busy||e.ctrlKey||e.altKey||e.metaKey||pointer)return;
  const dir={ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0]}[e.key];
  if(dir){
-  e.preventDefault();if(timer)return;
+  e.preventDefault();if(remaining.length)return;
   const [x,y]=geo.xy(path.at(-1).at);move(geo.index(x+dir[0],y+dir[1]));return;
  }
  if(e.repeat)return;
  const a={z:'undo',r:'retry',h:'hint',m:'map',escape:'menu'}[e.key.toLowerCase()];
  if(a){e.preventDefault();action(a)}
 });
-new ResizeObserver(renderBoard).observe(stage);
+new ResizeObserver(()=>renderBoard(false)).observe(stage);
 
 
 function show(where,title,content,{kicker='',back='resume',cls='',close=true}={}){
@@ -686,11 +744,10 @@ function closeFlight(){
 
 async function action(key){
  if(busy||!dive)return;
- if(key!=='here')stopSwim();
  const [cmd,arg]=key.split(':'),k=Number(arg);
  switch(cmd){
- case 'undo':doUndo();break;
- case 'hint':doHint();break;
+ case 'undo':cancelSwim();doUndo();break;
+ case 'hint':if(!remaining.length)doHint();break;
  case 'retry':begin(dive.mode,dive.index,[],dive.date);break;
  case 'play':runFrom('journey',k);break;
  case 'bonus':runFrom('bonus',k);break;
@@ -815,7 +872,7 @@ async function boot(){
   const last=JSON.parse(readLocal('run'));
   if(!memoryOnly&&last&&Number.isInteger(last.index)&&Array.isArray(last.steps)&&
    (last.mode!=='daily'||last.date===T.dayKey())&&T.unlocked(save,last.mode,last.index)){
-   begin(last.mode,last.index,last.steps,last.date);return;
+   begin(last.mode,last.index,last.steps,last.date,last.pending);return;
   }
  }catch{}
  begin('journey',Math.min(account.completed,1002));

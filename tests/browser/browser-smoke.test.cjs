@@ -939,3 +939,120 @@ test('Pathle 2.7 rewinds the whirlpool, grants its medal once and remembers a fu
     assert.deepEqual(exceptions,[]);
   }finally{await context.close()}
 });
+
+// Regressions for interrupted strokes. Run with an isolated mobile Chromium
+// context. Observe tile changes rather than sampling CSS during the fin tween.
+async function drawTouchRoute(page,context,ids){
+  const points=await page.locator('#board .cell').evaluateAll((cells,ids)=>ids.map(i=>{
+    const r=cells[i].getBoundingClientRect();
+    return {x:r.x+r.width/2,y:r.y+r.height/2,id:1};
+  }),ids);
+  const input=await context.newCDPSession(page);
+  try{
+    await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[points[0]]});
+    for(const pt of points.slice(1))await input.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pt]});
+    await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }finally{await input.detach()}
+}
+async function watchSwim(page,operation){
+  await page.evaluate(operation=>{
+    const moves=document.querySelector('#moves'),stage=document.querySelector('#stage');
+    const seen=window.swimTest={route:[],resized:false};
+    window.swimObserver?.disconnect();
+    let last=Number(moves.textContent);
+    window.swimObserver=new MutationObserver(()=>{
+      const n=Number(moves.textContent);
+      if(n===last)return;
+      last=n;
+      const at=[...document.querySelectorAll('#board .cell')].findIndex(x=>x.classList.contains('activeFin'));
+      seen.route.push([n,at]);
+      if(operation==='layout'&&n===1){
+        const h=stage.clientHeight;stage.style.height=(h-46)+'px';
+        seen.resized=stage.clientHeight<h;
+      }
+      if(operation==='layout'&&n===3)window.dispatchEvent(new Event('blur'));
+      if(operation==='menu'&&n===2)document.querySelector('#pause').click();
+      if(operation==='undo'&&n===3)document.querySelector('[data-go="undo"]').click();
+      if(operation==='restart'&&n===3)document.querySelector('[data-go="retry"]').click();
+    });
+    window.swimObserver.observe(moves,{childList:true,subtree:true,characterData:true});
+  },operation);
+}
+test('Pathle 2.7.1 completes a drawn touch route across a board resize, pearl and focus loss',{timeout:35000},async()=>{
+  const {page,context,exceptions}=await mobilePage(390,844);
+  try{
+    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await page.locator('#board .cell.tip').waitFor();
+    await watchSwim(page,'layout');
+    await drawTouchRoute(page,context,[12,13,9,5,1,2,3]);
+    await page.locator('#panel[open] .trade b').waitFor({timeout:6000});
+    const result=await page.evaluate(()=>window.swimTest);
+    assert(result.resized);
+    assert.deepEqual(result.route,[[1,13],[2,9],[3,5],[4,1],[5,2],[6,3]]);
+    assert.equal(await page.locator('#pearls').textContent(),'1/1');
+    assert.equal(await page.locator('#panel .trade b').textContent(),'+3 coins');
+    assert.deepEqual(exceptions,[]);
+  }finally{await context.close()}
+});
+test('Pathle 2.7.1 resumes only pending moves after a pause or reload and respects explicit undo and restart',{timeout:45000},async()=>{
+  const {page,context,exceptions}=await mobilePage(360,740);
+  try{
+    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    const waitForMoves=n=>page.waitForFunction(n=>Number(document.querySelector('#moves').textContent)===n,n,{timeout:4500});
+    for(const mode of ['menu','reload','undo','restart']){
+      await page.locator('#board .cell.tip').waitFor();
+      await watchSwim(page,mode==='reload'?'menu':mode);
+      await drawTouchRoute(page,context,[12,13,9,5,1,2]);
+      if(mode==='menu'||mode==='reload'){
+        await page.locator('#panel[open] [data-go="resume"]').waitFor({timeout:3500});
+        assert.equal(await page.locator('#moves').textContent(),'2');
+        if(mode==='menu')await page.locator('#panel[open] [data-go="resume"]').tap();
+        else await page.reload({waitUntil:'load'});
+        await waitForMoves(5);
+        assert.equal(await page.locator('#pearls').textContent(),'1/1');
+        assert(await page.locator('#board .cell').nth(2).evaluate(el=>el.classList.contains('activeFin')));
+        if(mode==='menu')assert.deepEqual(await page.evaluate(()=>window.swimTest.route),[[1,13],[2,9],[3,5],[4,1],[5,2]]);
+      }else{
+        await page.waitForFunction(()=>window.swimTest.route.length>=4,null,{timeout:4500});
+        assert.equal(await page.locator('#moves').textContent(),mode==='undo'?'2':'0');
+        assert.equal(await page.locator('#plan').getAttribute('points'),'');
+        assert.equal(await page.locator('#pearls').textContent(),mode==='undo'?'1/1':'0/1');
+      }
+      await page.keyboard.press('r');await waitForMoves(0);
+    }
+    assert.deepEqual(exceptions,[]);
+  }finally{await context.close()}
+});
+test('Pathle 2.7.1 handles a quick corner in both drag modes and keeps the preview during a resize',{timeout:30000},async()=>{
+  const {page,context,exceptions}=await mobilePage(390,844);
+  try{
+    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await page.locator('#board .cell.tip').waitFor();
+    const point=async n=>{
+      const r=await page.locator('#board .cell').nth(n).boundingBox();
+      return [r.x+r.width/2,r.y+r.height/2];
+    };
+    for(const live of [false,true]){
+      if(live){
+        await page.keyboard.press('r');await page.locator('#pause').tap();
+        await page.locator('#panel [data-go="settings"]').tap();
+        await page.locator('#panel [data-go="liveDrag"]').tap();
+        await page.locator('#panel [data-go="liveDrag"][aria-pressed=true]').waitFor();
+        await page.locator('#panel [data-go="resume"]').tap();
+      }
+      await page.mouse.move(...await point(12));await page.mouse.down();
+      for(const i of [13,10,6,2])await page.mouse.move(...await point(i));
+      if(!live){
+        assert.equal(await page.locator('#moves').textContent(),'0');
+        await page.locator('#stage').evaluate(el=>el.style.height=(el.clientHeight-24)+'px');
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
+        assert.equal(await page.locator('#plan').evaluate(el=>el.points.numberOfItems),6);
+      }
+      await page.mouse.up();
+      await page.waitForFunction(()=>document.querySelector('#moves').textContent==='5',null,{timeout:3800});
+      assert(await page.locator('#board .cell').nth(2).evaluate(el=>el.classList.contains('activeFin')));
+      assert.equal(await page.locator('#pearls').textContent(),'1/1');
+    }
+    assert.deepEqual(exceptions,[]);
+  }finally{await context.close()}
+});

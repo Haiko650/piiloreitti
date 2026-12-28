@@ -104,6 +104,22 @@ function stage(index){
  const b=build(index),route=engine(b).route();if(!route)throw Error('Unsolvable expedition '+index);
  return {mode:'strait',index,b,opt:route.length,title:names[b.type],label:'Expedition '+(b.round+1)+' / 5',region:b.type%3};
 }
+// A fast stroke can pass exactly through a grid vertex. Fill only a
+// single missing orthogonal step, with the same rules as two separate taps.
+// Never bridge a wall, skip a gate or jump over an intervening game event.
+function corner(g,b,s,to,previous){
+ const w=b.width,dx=to%w-s.at%w,dy=Math.floor(to/w)-Math.floor(s.at/w);
+ if(to<0||to>=w*b.height||Math.abs(dx)!==1||Math.abs(dy)!==1)return -1;
+ const across=s.at+dx,down=to-dx;
+ const straight=previous==null?-1:s.at+(s.at-previous);
+ const options=straight===down||previous===across?[down,across]:[across,down];
+ for(const via of options){
+  if(via===previous)continue;
+  const mid=g.advance(s,via);
+  if(mid&&mid.at===via&&g.advance(mid,to))return via;
+ }
+ return -1;
+}
 // Straight taps respect every intervening tile. Never walk through a wall or
 // steer beyond a current, portal, dive, collectible or goal.
 function line(g,b,st,j){
@@ -135,6 +151,6 @@ function addItems(items,a,ext){
  put('Golden tide',a.gold>=25,'Earn gold in 25 dives');
  put('Master navigator',count===40,'Solve all 40 expeditions');
 }
-const api={names,guide,landmarks,stage,engine,line,addItems};
+const api={names,guide,landmarks,stage,engine,line,corner,addItems};
 if(root)root.Straits=api;else module.exports=api;
 })(typeof window==='undefined'?null:window);
