@@ -942,17 +942,25 @@ test('Pathle 2.7 rewinds the whirlpool, grants its medal once and remembers a fu
 
 // Regressions for interrupted strokes. Run with an isolated mobile Chromium
 // context. Observe tile changes rather than sampling CSS during the fin tween.
-async function drawTouchRoute(page,context,ids){
+// Keep one touch input source for the full interaction. Switching CDP sessions
+// between the swipe and the next tap can discard touch events on Chromium.
+async function drawTouchRoute(page,input,ids){
   const points=await page.locator('#board .cell').evaluateAll((cells,ids)=>ids.map(i=>{
     const r=cells[i].getBoundingClientRect();
     return {x:r.x+r.width/2,y:r.y+r.height/2,id:1};
   }),ids);
-  const input=await context.newCDPSession(page);
-  try{
-    await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[points[0]]});
-    for(const pt of points.slice(1))await input.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pt]});
-    await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  }finally{await input.detach()}
+  await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[points[0]]});
+  for(const pt of points.slice(1))await input.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pt]});
+  await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+}
+async function tapTouchButton(button,input){
+  await button.evaluate(async el=>{
+    await Promise.all(el.closest('dialog').getAnimations().map(anim=>anim.finished));
+  });
+  const r=await button.boundingBox();
+  const touchPoints=[{x:r.x+r.width/2,y:r.y+r.height/2,id:1}];
+  await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints});
+  await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
 }
 async function watchSwim(page,operation){
   await page.evaluate(operation=>{
@@ -984,7 +992,7 @@ test('Pathle 2.7.1 completes a drawn touch route across a board resize, pearl an
     await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
     await page.locator('#board .cell.tip').waitFor();
     await watchSwim(page,'layout');
-    await drawTouchRoute(page,context,[12,13,9,5,1,2,3]);
+    await drawTouchRoute(page,await context.newCDPSession(page),[12,13,9,5,1,2,3]);
     await page.locator('#panel[open] .trade b').waitFor({timeout:6000});
     const result=await page.evaluate(()=>window.swimTest);
     assert(result.resized);
@@ -1000,17 +1008,23 @@ test('Pathle 2.7.1 resumes only pending moves after a pause or reload and respec
   try{
     await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
     const waitForMoves=n=>page.waitForFunction(n=>Number(document.querySelector('#moves').textContent)===n,n,{timeout:4500});
+    const input=await context.newCDPSession(page);
+    await page.evaluate(()=>{
+      window.testTouch=[];
+      for(const type of ['pointerdown','pointerup','pointercancel','click'])
+        document.addEventListener(type,e=>window.testTouch.push([type,e.target.closest('button')?.dataset.go??e.target.id,e.isTrusted]),true);
+    });
     for(mode of ['menu','reload','undo','restart']){
       await page.locator('#board .cell.tip').waitFor();
       await watchSwim(page,mode==='reload'?'menu':mode);
-      await drawTouchRoute(page,context,[12,13,9,5,1,2]);
+      await drawTouchRoute(page,input,[12,13,9,5,1,2]);
       if(mode==='menu'||mode==='reload'){
         await page.getByRole('button',{name:'Continue · First pearl',exact:true}).waitFor({timeout:3500});
         assert.equal(await page.locator('#moves').textContent(),'2');
         const paused=await page.evaluate(()=>JSON.parse(localStorage.getItem('pathle2.run')));
         assert.deepEqual(paused.steps,[13,9],mode+' completed prefix');
         assert.deepEqual(paused.pending,[5,1,2],mode+' saved tail');
-        if(mode==='menu')await page.getByRole('button',{name:'Continue · First pearl',exact:true}).tap();
+        if(mode==='menu')await tapTouchButton(page.getByRole('button',{name:'Continue · First pearl',exact:true}),input);
         else await page.reload({waitUntil:'load'});
         await page.locator('#panel').waitFor({state:'hidden',timeout:2500});
         await waitForMoves(5);
@@ -1026,10 +1040,9 @@ test('Pathle 2.7.1 resumes only pending moves after a pause or reload and respec
       await page.keyboard.press('r');await waitForMoves(0);
     }
     assert.deepEqual(exceptions,[]);
-
   }catch(error){
     const state=await page.evaluate(()=>({
-      trace:window.swimTest,dialog:document.querySelector('#panel')?.open,
+      trace:window.swimTest,touches:window.testTouch,dialog:document.querySelector('#panel')?.open,
       visibility:document.visibilityState,focus:document.activeElement?.id,
       moves:document.querySelector('#moves')?.textContent,
       fin:[...document.querySelectorAll('#board .cell')].findIndex(x=>x.classList.contains('activeFin')),
