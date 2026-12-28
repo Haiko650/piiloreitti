@@ -1004,9 +1004,9 @@ test('Pathle 2.7.1 resumes only pending moves after a pause or reload and respec
       await watchSwim(page,mode==='reload'?'menu':mode);
       await drawTouchRoute(page,context,[12,13,9,5,1,2]);
       if(mode==='menu'||mode==='reload'){
-        await page.locator('#panel[open] [data-go="resume"]').waitFor({timeout:3500});
+        await page.getByRole('button',{name:'Continue · First pearl',exact:true}).waitFor({timeout:3500});
         assert.equal(await page.locator('#moves').textContent(),'2');
-        if(mode==='menu')await page.locator('#panel[open] [data-go="resume"]').tap();
+        if(mode==='menu')await page.getByRole('button',{name:'Continue · First pearl',exact:true}).tap();
         else await page.reload({waitUntil:'load'});
         await waitForMoves(5);
         assert.equal(await page.locator('#pearls').textContent(),'1/1');
