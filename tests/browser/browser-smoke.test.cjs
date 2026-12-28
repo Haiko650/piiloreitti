@@ -1002,7 +1002,7 @@ test('Pathle 2.7.1 completes a drawn touch route across a board resize, pearl an
     assert.deepEqual(exceptions,[]);
   }finally{await context.close()}
 });
-test('Pathle 2.7.1 resumes only pending moves after a pause or reload and respects explicit undo and restart',{timeout:45000},async()=>{
+test('Pathle 2.7.2 resumes only pending moves after a pause or reload and respects explicit undo and restart',{timeout:45000},async()=>{
   const {page,context,exceptions}=await mobilePage(360,740);
   let mode='setup';
   try{
@@ -1083,6 +1083,40 @@ test('Pathle 2.7.1 handles a quick corner in both drag modes and keeps the previ
       assert(await page.locator('#board .cell').nth(2).evaluate(el=>el.classList.contains('activeFin')));
       assert.equal(await page.locator('#pearls').textContent(),'1/1');
     }
+    assert.deepEqual(exceptions,[]);
+  }finally{await context.close()}
+});
+test('Pathle 2.7.2 recovers an omitted click once and ignores a dragged menu touch',{timeout:25000},async()=>{
+  const {page,context,exceptions}=await mobilePage(390,844);
+  try{
+    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await page.locator('#board .cell.tip').waitFor();
+    const input=await context.newCDPSession(page);
+    await watchSwim(page,'menu');
+    await drawTouchRoute(page,input,[12,13,9,5,1,2]);
+    const resume=page.locator('#panel[open] .primary[data-go="resume"]');
+    await resume.waitFor();
+    await resume.evaluate(async button=>{
+      await Promise.all(button.closest('dialog').getAnimations().map(anim=>anim.finished));
+      window.resumes=0;
+      button.addEventListener('click',()=>window.resumes++);
+      // Force a missing compatibility click even on platforms that send it.
+      button.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+    });
+    const r=await resume.boundingBox();
+    const pt={x:r.x+r.width/2,y:r.y+r.height/2,id:1};
+    const touch=(type,...touchPoints)=>input.send('Input.dispatchTouchEvent',{type,touchPoints});
+    await touch('touchStart',pt);
+    await touch('touchMove',{...pt,x:pt.x+65});
+    await touch('touchEnd');
+    // Check beyond the tap recovery interval, even when no native click fires.
+    await page.waitForTimeout(540);
+    assert.equal(await page.evaluate(()=>window.resumes),0);
+    assert.equal(await page.locator('#moves').textContent(),'2');
+    await tapTouchButton(resume,input);
+    await page.waitForFunction(()=>document.querySelector('#moves').textContent==='5',null,{timeout:3500});
+    assert.equal(await page.evaluate(()=>window.resumes),1);
+    assert.deepEqual(await page.evaluate(()=>window.swimTest.route),[[1,13],[2,9],[3,5],[4,1],[5,2]]);
     assert.deepEqual(exceptions,[]);
   }finally{await context.close()}
 });

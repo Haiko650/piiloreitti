@@ -1,4 +1,4 @@
-/* Pathle · Ocean Journey 2.7.1. No external calls, billing or ads in Basic Launch. */
+/* Pathle · Ocean Journey 2.7.2. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -94,6 +94,7 @@ function freezeRun(){
 // Input, playback and presentation have different lifetimes. A resize only
 // changes the projection. The remaining swim is always stored in board cells.
 function releaseInput(){
+ clearSwimTap();
  const hadPointer=!!pointer;pointer=null;
  clearTimeout(rewinding);clearInterval(repeat);repeat=rewinding=0;
  if(deferredLayout)renderBoard(false);
@@ -810,6 +811,42 @@ async function action(key){
  case 'land':closeFlight();break;
  }
 }
+// Chromium may send down/up but suppress the click immediately after a swipe.
+// Leave native clicks in charge. Recover only a stationary, single-finger tap
+// on the same pause/resume control, with the same view still open.
+let swimTap=null;
+function clearSwimTap(){
+ if(swimTap)clearTimeout(swimTap.timeout);
+ swimTap=null;
+}
+document.addEventListener('pointerdown',e=>{
+ clearSwimTap();
+ if(e.pointerType!=='touch'||!e.isPrimary||e.button!==0||busy)return;
+ const button=e.target.closest('button');
+ if(!button||button.disabled)return;
+ if(button.id!=='pause'&&!(panel.open&&button.dataset.go==='resume'&&remaining.length))return;
+ swimTap={id:e.pointerId,x:e.clientX,y:e.clientY,button,open:panel.open};
+},true);
+function checkSwimTap(e){
+ const tap=swimTap;
+ if(!tap||tap.id!==e.pointerId)return;
+ if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)clearSwimTap();
+}
+document.addEventListener('pointermove',checkSwimTap,true);
+document.addEventListener('pointercancel',clearSwimTap,true);
+document.addEventListener('click',clearSwimTap,true);
+document.addEventListener('pointerup',e=>{
+ checkSwimTap(e);
+ const tap=swimTap;
+ if(!tap||tap.id!==e.pointerId)return;
+ const {button,open}=tap;
+ if(!button.contains(document.elementFromPoint(e.clientX,e.clientY)))return clearSwimTap();
+ tap.timeout=setTimeout(()=>{
+  if(swimTap!==tap)return;
+  clearSwimTap();
+  if(!document.hidden&&!busy&&panel.open===open&&button.isConnected&&!button.disabled)button.click();
+ },380);
+},true);
 document.addEventListener('click',e=>{
  const item=e.target.closest('button[data-go]');
  if(item&&!item.disabled)action(item.dataset.go);else if(panel.classList.contains('selling'))skipSale();

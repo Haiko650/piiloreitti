@@ -1,4 +1,4 @@
-# Pathle 2.7.1 · Ocean Journey
+# Pathle 2.7.2 · Ocean Journey
 
 ## Play and package
 
@@ -18,7 +18,7 @@ The Hideout features six display slots. Select an earned collectible, then tap a
 
 ### Following a drawn route
 
-The dashed line shows the remaining swim. If you pause or leave the tab, the route continues from the last completed move when you return. Rotation or a change to the size of the game keeps the same sequence of tiles. Undo stops the swim and reverses the most recent step. Restart clears both the route and the current attempt.
+The dashed line shows the remaining swim. If you pause or leave the tab, the route continues from the last completed move when you return. Rotation or a change to the size of the game keeps the same sequence of tiles. Undo stops the swim and reverses the most recent step. Restart clears both the route and the current attempt. After a swipe, a stationary touch on Pause or a pending swim’s Continue button also works if the browser omits the click. Scrolling or cancelling the touch discards it.
 
 ## Progress
 
