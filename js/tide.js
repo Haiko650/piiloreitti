@@ -1,7 +1,8 @@
-/* Pathle 2.0. Shared rules for the board, hints, medals and offline verification. */
+/* Pathle 2.7. Shared rules for the board, hints, medals and offline verification. */
 (function(root){
 'use strict';
 const mod=(k,src)=>root?root[k]:require('./'+src+'.js');
+const straits=mod('Straits','straits');
 const series=mod('PathleTreasureReleaseV2','treasure-release-v2');
 const generator=mod('PathleTreasureGenerator','treasure-generator');
 const grades=mod('PathleTreasureGrading','treasure-grading');
@@ -21,6 +22,7 @@ function geometry(b,wide){
  return {cols,rows,xy,index,turn};
 }
 function game(board){
+ if(board.type!=null&&board.id?.startsWith("strait-"))return straits.engine(board);
  const b=board,w=b.width,h=b.height,n=w*h,blocked=new Set(b.blocked);
  const bits=new Uint8Array(n);
  b.treasures.forEach((v,i)=>{bits[v]=1<<i});
@@ -53,7 +55,7 @@ function game(board){
   }
   return null;
  }
- return {initial,won,advance,route,bits,all,key,adj};
+ return {initial,won,advance,route,bits,all,key,adj,win};
 }
 function thresholds(opt,flow=false){
  const t=grades.getThresholds(opt);
@@ -61,6 +63,7 @@ function thresholds(opt,flow=false){
  return flow?t:{goldMaxMoves:t.goldMaxMoves-(t.goldMaxMoves-opt)%2,silverMaxMoves:t.silverMaxMoves-(t.silverMaxMoves-opt)%2};
 }
 function stage(mode,index,date=dayKey()){
+ if(mode==='strait')return straits.stage(index);
  if(mode==='journey'){
   if(!Number.isInteger(index)||index<0||index>=levels.length)throw Error('Unknown dive');
   const b=levels[index],n=index-2;
@@ -121,12 +124,15 @@ function profile(data){
  const dailyCount=(data.progress.chapters['ocean-01']?.completedDays||0)+(ext.days||0);
  const items=account.items.map((g,i)=>i===15?{...g,earned:ticket}:g);
  items.push({title:'Luminous Pearl',goal:7,earned:dailyCount>=7||!!data.collection.items.luminous_pearl});
+ straits.addItems(items,account,ext);
  return {p,ext,coins,ticket,completed,dailyCount,items,cleared:account.cleared,
   stars:Object.keys(ext.reefs||{}).length,upgrade:account.upgrade,gold:account.gold};
 }
 function unlocked(save,mode,index,date=dayKey()){
  const a=profile(save);
  if(mode==='journey')return index>=0&&index<=Math.min(a.completed,1002);
+ if(!Number.isInteger(index))return false;
+ if(mode==='strait')return index>0&&index<=40&&(index<=8||!!a.ext.straits?.[index-8]);
  if(mode==='bonus')return index>=1&&index*5<=a.cleared;
  if(mode==='daily')return index>=0&&index<3&&index<=(a.ext.daily?.date===date?a.ext.daily.scores.length:0);
  return false;
@@ -148,6 +154,9 @@ function finish(data,dive,steps){
    return grades.rateMoves(m,j<3?[6,8,10][j]:bank.values[j-3][1]).fins;
   });
   data.extensions[progress.KEY]=r.progress;previous=r.previousBest;first=r.firstClear;
+ }else if(mode==='strait'){
+  ext.straits??={};previous=ext.straits[index];first=!previous;
+  ext.straits[index]=Math.min(previous||Infinity,steps);
  }else if(mode==='bonus'){
   previous=ext.reefs[index];first=!previous;
   ext.reefs[index]=Math.min(previous||Infinity,steps);

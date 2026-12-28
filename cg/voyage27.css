@@ -1,0 +1,211 @@
+/* Pathle 2.7 • environmental layers and play surface */
+:root{--coast27:url(../images/skins/coast27.webp);--islands27:url(../images/skins/mangrove27.webp);--deep27:url(../images/skins/abyss27.webp)}
+body{--horizon:var(--coast27)}
+body[data-sea="1"]{--horizon:var(--islands27)}
+body[data-sea="2"]{--horizon:var(--deep27)}
+body[data-sea] #water{background:#005798 var(--horizon) center/100% 100% no-repeat}
+#water::before{background:linear-gradient(180deg,#008eac08,#001b4728 82%,#0011335e)}
+#ocean{position:relative}
+#dock{gap:clamp(10px,2.4dvh,26px)}
+#dock button{border:2px solid #b1f8ff;border-radius:26%;font-weight:850;font-size:clamp(12px,1.9dvh,18px);box-shadow:inset 0 3px 1px #fff6,inset 0 -3px 1px #00326b66,0 4px #012766,0 9px 14px #00245766}
+#dock #pause{order:-1;margin-top:0;margin-bottom:3.2dvh;background:linear-gradient(#2c8ccc,#125da4 52%,#124f9a 53%,#122e6e)}
+#dock button:disabled{opacity:.79}
+#heads #mission,#heads #meters{background:linear-gradient(165deg,#00648cfa,#043269f7 55%,#032051fa);border:2px solid #a9fbffdd;box-shadow:inset 0 2px #ffffff45,0 5px 0 #09214b99,0 10px 24px #02204249}
+#heads #meters{background:linear-gradient(#094b7af7,#042553f7)}
+#goal{padding:0 2px}
+#suit{width:100%;height:100%;position:relative;display:grid;place-items:center;animation:swim 4.2s ease-in-out infinite}
+#haiko{display:block;position:absolute;inset:0;width:100%;height:100%;animation:none}
+#hat{position:absolute;width:100%;aspect-ratio:840/430;max-height:100%;container-type:size}
+.costume{position:absolute;z-index:3;top:3%;left:56%;width:26%;transform:rotate(8deg);filter:drop-shadow(0 2px 2px #002452aa)}
+.c42,.c43{left:49%;width:44%;top:6%;transform:rotate(8deg) scaleY(.83)}
+.c44,.c45,.c46,.c47{top:-13%;left:48%;width:27%}
+.c48{left:41%;width:33%;top:51%;transform:rotate(31deg)}
+.c49{left:42%;width:60%;top:-9%}
+.shoal{position:absolute;inset:0;pointer-events:none}
+.shoal::after,.shoal::before{content:"";position:absolute;top:19%;height:13px;width:33px;background:#023e636e;clip-path:polygon(0 5%,27% 38%,53% 0,85% 22%,100% 56%,76% 88%,48% 100%,25% 63%,0 93%,6% 52%);animation:shoal 28s linear -14s infinite}
+.shoal::after{top:22%;animation-delay:-13.2s;scale:.7}
+@keyframes shoal{0%{transform:translate(-7vw,0)}50%{transform:translate(50vw,-8vh)}100%{transform:translate(108vw,0)}}
+#board::before{background-size:100% 100%,132% 132%}
+#board::after{background:radial-gradient(ellipse at 30% 5%,#91ffff33,transparent 58%);animation:caustic 8s ease-in-out infinite alternate}
+@keyframes caustic{from{opacity:.2}to{opacity:.98}}
+#board .cell{border-radius:14%;box-shadow:inset 0 calc(-.06*var(--s)) 2px #01487d66,inset 0 2px 2px #b1fffe57,inset 0 0 6px #00558c40}
+#board .rock{box-shadow:inset 0 0 8px #01254aaa}
+#board .rock.east{border-right-color:transparent;border-top-right-radius:0;border-bottom-right-radius:0}
+#board .rock.west{border-left-color:transparent;border-top-left-radius:0;border-bottom-left-radius:0}
+#board .rock.north{border-top-color:transparent;border-top-left-radius:0;border-top-right-radius:0}
+#board .rock.south{border-bottom-color:transparent;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.rock:is(.east,.west,.south,.north) .piece{width:109%;height:108%}
+.gem .piece::after{content:"";position:absolute;top:20%;left:26%;width:25%;aspect-ratio:1;background:#fffbd5;clip-path:polygon(50% 0,60% 41%,100% 50%,60% 59%,50% 100%,40% 59%,0 50%,40% 41%);animation:shine 1.8s ease-in-out alternate infinite}
+@keyframes shine{0%,55%{transform:scale(.4)}95%,100%{transform:scale(1.13) rotate(90deg)}}
+#board .exit.ready{border:2px solid #fffa96;box-shadow:inset 0 0 10px gold,0 0 18px #ffbd52}
+#board .exit.ready .piece{filter:drop-shadow(0 0 4px #ffd500)}
+#board .piece[hidden]{display:none}
+#board .cell.gem .piece{z-index:3}
+#board #trail{overflow:visible}
+#board #plan{filter:drop-shadow(0 1px 2px #023c79)}
+#board.planning{cursor:crosshair}
+#board #fin{transition:left .085s ease-out,top .085s ease-out,rotate .12s,filter .15s}
+#fin[data-dir=left]{scale:-1 1;rotate:4deg}
+#fin[data-dir=right]{rotate:-4deg}
+#board #fin:is([data-dir=up],[data-dir=down]){background-image:url(../images/skins/haiko-fin-rear.webp);background-size:auto 90%}
+#board #fin[data-dir=down]{transform:perspective(200px) rotateX(17deg);background-size:98% 90%}
+#fin[data-dir=down]::after{content:"";position:absolute;left:10%;bottom:6%;width:80%;height:12%;background:radial-gradient(ellipse at 50% 100%,#1bd6ff 20%,#ddffff 46%,#18b7e7 56%,transparent 65%)}
+.splash{position:absolute;width:var(--s);height:var(--s);border:2px solid #daffffd9;pointer-events:none;border-radius:50%;animation:ripple .45s ease-out both;z-index:3}
+.splash::before{content:"";position:absolute;top:4%;left:26%;background:white;width:9%;height:9%;border-radius:50%;box-shadow:calc(.35*var(--s)) 0 2px #d5faff,calc(-.3*var(--s)) calc(.24*var(--s)) 1px #9af9ff}
+@keyframes ripple{from{scale:.35 .23}to{scale:1.04 .74;opacity:0}}
+svg.token,.cell svg.token{width:100%;height:100%;color:inherit;stroke:none;filter:drop-shadow(0 2px 2px #001c5ba6);pointer-events:none;overflow:visible}
+.cell svg.token{width:83%;height:83%}
+.cell.special{background-color:#001e5614}
+.cell.special.spent,.cell.special.closed{background:#123d66;box-shadow:inset 0 0 14px #052043}
+.cell.closed .token,.cell.spent .token{opacity:.35}
+.tidal::after,.avoid::after,.spent::after{content:"✓";display:grid;place-items:center;position:absolute;right:2%;bottom:2%;width:43%;height:43%;font-size:calc(.32*var(--s));color:#fff;background:#056539;border-radius:50%;z-index:2}
+.tidal.closed::after,.avoid::after,.spent::after{content:"×";background:#b71943}
+.avoid::after,.spent::after{inset:26%;color:#ffe2c8}
+#board .braked{opacity:.23;background:#004476}
+#board .twin.gem{border:2px solid #ff99f4;background:#cc51a886}
+.twin .piece{filter:hue-rotate(295deg) saturate(2)}
+.shell.gem::after{content:"";position:absolute;inset:5%;z-index:3;transform:rotate(var(--direction)) translateX(-58%);clip-path:polygon(16% 40%,53% 40%,53% 22%,88% 50%,53% 78%,53% 60%,16% 60%);background:#fff035}
+.activeFin svg.token{opacity:.28}
+body.contrast .cell{border:2px solid #b3e8fa}
+body.contrast .cell.legal{border:2px solid white}
+body.contrast #board .gem{background:#ffa11d99}
+body.contrast #board::before{opacity:.48}
+body.contrast #trail{stroke:#fffab0}
+body.lite *:not(.flight *),body.lite *::before,body.lite *::after{animation:none!important;filter:none!important;backdrop-filter:none!important}
+body.lite :is(.rays,.bubbles,.shoal,.splash){display:none}
+@media(max-aspect-ratio:11/10){
+ body[data-sea] #water{background-size:auto 100%;background-position:22% center}
+ #dock{grid-template-columns:repeat(4,1fr);gap:clamp(6px,1.8vw,15px);max-width:570px;width:100%;margin:auto}
+ #dock button,#dock button:nth-child(4){font-size:clamp(12px,3.8vw,18px);height:clamp(52px,8.4dvh,84px);border-radius:20px}
+ #dock #pause{order:1;margin:0}
+ #suit{width:110%}
+ #brand .logo{width:92%}
+ #goal{min-height:2.4em}
+}
+@media(max-height:425px) and (orientation:landscape){
+ #heads{gap:6px}#dock button{min-height:44px}#dock #pause{margin-bottom:3px}
+ #mission{padding:6px}#brand{max-height:16dvh}#suit{max-height:18dvh}#heads h1{font-size:18px}
+}
+@media(max-height:355px) and (orientation:landscape){#heads .mascot{max-height:17dvh}#heads #goal{font-size:12px}#heads #meters{padding-block:3px}}
+
+/* Shell menus, map and showcases */
+dialog{overscroll-behavior:contain}
+#inside button.close{font-size:29px;min-height:40px;height:40px;width:40px;line-height:1;padding:0}
+#inside button.close svg{height:20px;width:20px}
+.hub .row button{min-height:60px;display:flex;align-items:center;justify-content:center;gap:7px}
+.hub .row svg,.reefDot svg{color:#ffdc65;flex:none}
+.hub .row button{background:linear-gradient(180deg,#137eba,#095892 52%,#03437c 53%,#03356a)}
+.options b{color:#ffe174}
+.options .dailyRow[aria-pressed=true]{border-color:#64ffd4}
+.reefList,.missions{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.reefList button{padding:5px 1px}
+.missions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mission{display:grid;grid-template-columns:clamp(28px,6vmin,49px) auto;text-align:left;gap:2px 7px;align-items:center;padding:11px 8px;line-height:1.13}
+.mission .token{grid-row:span 2;aspect-ratio:1}
+.mission small{color:#a7ffff}.mission b{font-size:clamp(13px,3vw,16px)}
+.lessonIcon{width:min(28vw,117px);aspect-ratio:1;margin:auto;display:grid;place-items:center}
+.lessonIcon .pearl,.trade .token{width:53px;height:53px}
+#inside button.saved{color:#fff3b0}
+dialog.atlas{overflow:hidden;width:min(560px,97vw);height:min(95dvh,950px)}
+.atlas #inside{height:100%;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;padding:14px}
+.atlas #inside #jump{min-width:0;font-size:clamp(13px,3vw,16px)}
+.atlas .jumper button{flex-basis:90px}
+#atlas{overflow-y:auto;overflow-x:hidden;position:relative;overscroll-behavior:contain;touch-action:pan-y;border-radius:20px;box-shadow:0 0 0 2px #ffeda3;scrollbar-width:thin;scrollbar-color:#62ded9 #03234e;min-height:0;overflow-anchor:none}
+#routeStrip{width:100%;position:relative}
+.strip{position:absolute;height:680px;left:0;right:0;isolation:isolate;background:linear-gradient(#032c618c,transparent 23%,#021e4033 87%,#032c619c),var(--mapPic) 40% center/cover}
+.strip.sea0{--mapPic:var(--coast27);background-position:22% center}
+.strip.sea1{--mapPic:var(--islands27);background-position:76% center}
+.strip.sea2{--mapPic:var(--deep27);background-position:19% center}
+.strip.fog::before{content:"";position:absolute;inset:0;background:linear-gradient(#7cc9d7bb,#d4e5e980 43%,#225a75a6)}
+.markerName{position:absolute;top:10px;display:flex;align-items:center;gap:9px;left:50%;translate:-50% 0;background:#022859ec;border:1px solid #fff9bb;border-radius:25px;padding:5px 18px;font-size:12px;color:#a6faff;white-space:nowrap;z-index:1}
+.markerName b{display:block;color:#ffdd73;font-size:16px}
+.markerName .token{height:38px;width:38px}
+.strip .pathline{position:absolute;width:100%;height:100%;inset:0;stroke:#fffab7;stroke-width:6;filter:drop-shadow(0 3px 1px #073054)}
+.strip .node{height:48px;width:48px;min-height:0;line-height:1;font-size:16px;box-shadow:inset 0 3px 1px #ffffff42,0 4px #062656,0 6px 9px #000f3e77}
+.strip .node:disabled{background:#18315be8;opacity:.97;color:#edfaff}
+.node img{position:absolute;right:96%;height:71px;top:-20px;filter:drop-shadow(0 3px 3px #001c5a77)}
+.node i{position:absolute;width:24px;height:18px;left:67%;bottom:-1px;background:url(../images/skins/haiko-fin.webp) center/contain no-repeat;filter:drop-shadow(0 1px 1px #fff)}
+#inside .reefDot{position:absolute;translate:0 -50%;right:3%;font-size:14px;min-height:44px;min-width:57px;display:flex;align-items:center;justify-content:center;padding:7px;gap:3px}
+#inside .reefDot:disabled{opacity:.95;background:#103454}
+.strip .part{position:absolute;left:4%;translate:0 -50%;filter:drop-shadow(0 2px 2px #002)}
+.strip .part .gift{border-radius:50%;background-color:#032b53;border:2px solid #ffdc72}
+.transitionSea{animation:landscape .65s ease-out}
+@keyframes landscape{from{filter:brightness(1.7)}to{filter:none}}
+#inside .pagers{align-items:center;justify-content:center;gap:14px}
+.pagers button{max-width:65px;font-size:25px;line-height:1;padding:0}
+.pagers span{flex:none}
+#homeCove{position:relative;aspect-ratio:16/9;background:#02487c url(../images/skins/cove27.webp) center/cover;border-radius:18px;border:1px solid #ffce75;overflow:hidden}
+.resident{position:absolute;left:26%;width:48%;top:23%;animation:swim 4.5s ease-in-out infinite}
+.resident img{display:block;width:100%}
+#homeCove .slot{position:absolute;display:grid;place-items:center;translate:-50% -50%;padding:0;aspect-ratio:1;width:max(14%,40px);min-height:0;border:1px dashed #ffe7998f;background:#00295c59;box-shadow:none;border-radius:40%;color:#fff6a2}
+.slot .gift,.slot .pearl{width:100%;height:100%}
+#homeCove .slot:has(i){border-color:transparent;background:none;filter:drop-shadow(0 2px 5px #002854)}
+.slot .gift:not(.sigil),.featured .gift:not(.sigil){border-radius:50%}
+.s0,.s2{left:10%}.s1,.s3{left:90%}.s0,.s1{top:29%}.s2,.s3{top:56%}
+.s4{left:33%;top:83%}.s5{left:67%;top:83%}
+#inside .sigil{background:none;display:inline-grid;place-items:center}
+.room .shelf{grid-template-columns:repeat(6,1fr)}
+#inside .room .shelf .relic,.room .shelf .relic{min-height:0}
+.relic[aria-pressed=true]{outline:3px solid #ffd55c;outline-offset:1px}
+.relic .sigil svg{height:84%;width:84%}
+.room .featured button{flex:none;padding:7px;font-size:14px}
+.room .featured span{line-height:1.15;display:block;margin-top:3px}
+.room .featured .gift{width:50px;height:50px;flex-shrink:0}
+.room #inside{gap:10px}
+.room .fund .rocket{height:58px;width:58px}
+.room .fund .rocket .gift{height:100%;width:100%}
+.sale{position:relative;height:45px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:linear-gradient(90deg,transparent,#076890,transparent)}
+.sale .pearl,.sale .goldCoin{position:absolute;visibility:hidden}
+.sale .buyer{height:100%;width:auto;stroke:none;filter:drop-shadow(0 2px 3px #012342)}
+.selling .buyer{animation:hop .32s .39s ease-in-out}
+.sale .goldCoin{border-radius:50%;background:radial-gradient(circle at 30% 23%,#fffcb5,#ffdb2e 28%,#ff9918 70%);width:32px;height:32px;border:3px solid #fffaba;box-shadow:0 3px #b85709,inset 0 0 0 2px #df7411}
+.sale .goldCoin::before{content:"";position:absolute;inset:18%;background:#fff69d;clip-path:polygon(50% 0,68% 32%,100% 37%,74% 60%,81% 99%,50% 78%,19% 99%,26% 60%,0 37%,32% 32%)}
+.selling .sale .pearl{animation:cash .45s ease both}
+.selling .sale .goldCoin{animation:coinToss .67s .42s ease both}
+@keyframes coinToss{0%{visibility:visible;transform:translate(15px,0) scale(.3)}55%{transform:translate(62px,-11px) rotateY(360deg)}85%{opacity:1}100%{visibility:visible;transform:translate(104px,12px) scale(.72);opacity:0}}
+@keyframes cash{0%{visibility:visible;transform:translateX(-104px)}100%{visibility:visible;transform:translateX(0) scale(.3);opacity:0}}
+.selling .fins i{animation-delay:.63s}.selling .fins i+i{animation-delay:.75s}.selling .fins i:last-child{animation-delay:.86s}
+.selling .trade,.selling .balance,.selling .found{animation:arrive .3s .8s backwards}
+.skipSale{position:absolute;top:8px;right:8px;font-size:13px;padding:6px;min-height:34px}
+.balance{display:flex;gap:9px;align-items:center;font-size:13px;color:#d4ffff;white-space:nowrap}
+.balance progress{min-width:0;flex:1;accent-color:#ffc432;height:12px}
+.results .trade .pearl{animation:none}
+.results #inside{gap:10px}
+.results .fins{height:60px}
+body:has(#panel[open]) :is(#water,#ocean) *,body:has(#panel[open]) :is(#water,#ocean) *::before,body:has(#panel[open]) :is(#water,#ocean) *::after{animation-play-state:paused!important}
+body.lite dialog::backdrop{backdrop-filter:none}
+body.lite .relic.sealed{opacity:.46}
+#inside .strip .node{padding:0}
+.selling #inside header{padding-right:33px;padding-left:33px}
+#toast:not(:empty){bottom:auto;top:8px;z-index:12}
+@media(min-aspect-ratio:11/10) and (max-height:675px){
+ .results #inside{display:grid;grid-template-columns:42% 1fr;align-items:center;gap:6px 14px;padding:13px 20px}
+ dialog.results{width:min(94vw,730px)}
+ .results #inside>header,.results #inside .sale,.results #inside>.fins,.results #inside>.resultScore{grid-column:1}
+ .results #inside>.stack{grid-column:2;grid-row:1/span 5;align-self:center}
+ .results #inside .trade,.results #inside .found,.results #inside>.minor,.results #inside>.balance,.results #inside>p,.results #inside>.dream{grid-column:1}
+ .results #inside .fins{height:40px}
+ #panel.results #inside .sale{height:32px}
+ .results #inside .sale i{width:33px;height:33px}
+ .results #inside .dream img{display:none}
+ .results #inside p,.results #inside .balance{font-size:12px}
+ .results #inside .trade{flex-wrap:wrap}
+ .results #inside .balance{white-space:normal}
+ .atlas #inside{padding:8px 14px 12px;gap:6px}
+ .atlas #inside .kicker{display:none}
+ .atlas #inside header h2{font-size:19px}
+ .atlas #inside .jumper button{min-height:32px;padding:3px}
+ .room #inside{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .room #inside header,.room #inside>#homeCove,.room #inside>.fund,.room #inside>.featured{grid-column:1}
+ .room #inside .pagers{grid-column:2;grid-row:2}
+ .room #inside .shelf{grid-column:2;grid-row:3;align-self:center}
+ .room #inside>.row:last-child{grid-column:2;grid-row:4}
+ .room #inside .featured .gift{width:32px;height:32px}
+ .room #inside .featured button{max-width:60px}
+}
+@media(max-width:370px){
+ .mission b{font-size:12px}.hub .row svg{display:none}
+ .room .shelf{gap:5px}.balance{font-size:12px}
+ .jumper button{font-size:13px}
+}
+

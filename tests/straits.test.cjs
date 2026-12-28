@@ -1,0 +1,98 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const base=require('node:fs').existsSync(__dirname+'/../dist/js/straits.js')?'../dist/js/':'../js/';
+const T=require(base+'tide.js'),S=require(base+'straits.js');
+const fresh=()=>({extensions:{},collection:{items:{}},progress:{chapters:{}}});
+function prove(d){
+ const b=d.b,g=T.game(b),route=g.route();
+ assert.equal(route.length,d.opt);
+ assert.equal(g.advance(g.initial,g.initial.at),null);
+ for(const wide of [false,true]){
+  const geo=T.geometry(b,wide);
+  let live=g.initial;
+  assert.deepEqual(S.line(g,b,live,-1),[]);
+  for(let i=0;i<route.length;i++){
+   const j=route[i],[x,y]=geo.xy(live.at),[u,v]=geo.xy(j);
+   assert.equal(Math.abs(x-u)+Math.abs(y-v),1);
+   assert.equal(geo.index(u,v),j);
+   const from=JSON.stringify(live);
+   const to=g.advance(live,j);
+   assert.equal(from,JSON.stringify(live),'immutable undo state');
+   assert(to&&!b.blocked.includes(to.at));assert.deepEqual(S.line(g,b,live,j),[j]);
+   if(d.mode==='strait'){
+    assert.equal(g.route(live).length,d.opt-i);
+    if(b.jelly)assert(![g.jelly(live),g.jelly(live,1)].includes(j));
+    if(j===b.tide)assert(g.tideOpen(live));
+    if(j===b.dive){assert(!live.spent);assert(to.spent);assert.equal(to.at,j+j-live.at)}
+    if(j===b.flow)assert(live.mask&g.key);
+    if(b.portals?.includes(j))assert(b.portals.includes(to.at)&&to.at!==j);
+   }
+   const dx=Math.sign(j-live.at),h=b.width;
+   const dest=Math.abs(j-live.at)===1?Math.floor(j/h)*h+(dx<0?0:h-1):j%h+(dx<0?0:b.height-1)*h;
+   const run=S.line(g,b,live,dest);assert.equal(run[0],j);
+   let a=live;
+   for(const [k,v] of run.entries()){
+    const n=g.advance(a,v);
+    assert(n);
+    if(n.mask!==a.mask||n.via!==n.at||n.at===b.goal||n.at===b.fragile)assert.equal(k,run.length-1,'Stop on events');
+    a=n;
+   }
+   live=to;
+  }
+  assert(g.won(live));assert.deepEqual(g.route(live),[]);
+ }
+}
+test('straight paths respect all 1000 dives, training and the 200 bonus reefs in both orientations',()=>{
+ for(let i=0;i<1003;i++)prove(T.stage('journey',i));
+ for(let i=1;i<=200;i++)prove(T.stage('bonus',i));
+ assert.deepEqual([1,60,61,360,361,720,721,1000].map(T.atSea),[0,0,0,0,1,1,2,2]);
+ assert.equal(T.series.chapters.length,17);
+});
+test('40 distinct, solvable expeditions and eight independent unlock chains',()=>{
+ const data=fresh(),seen=new Set();
+ assert.throws(()=>S.stage(0));assert.throws(()=>S.stage(41));
+ for(let i=1;i<=40;i++){
+  const d=T.stage('strait',i),{id,round,...layout}=d.b;
+  assert.equal(d.b.type,(i-1)%8);
+  assert.deepEqual(S.stage(i),d);
+  seen.add(JSON.stringify(layout));prove(d);
+  assert(T.unlocked(data,'strait',i));
+  assert(!T.unlocked(data,'strait',i+8));
+  const result=T.finish(data,d,d.opt);
+  assert(result.first);assert.equal(result.gain,0);
+  assert.equal(T.finish(data,d,d.opt+2).first,false);
+  assert.equal(T.profile(data).ext.straits[i],d.opt);
+ }
+ assert.equal(seen.size,40);assert.equal(T.profile(data).completed,0);
+ assert.equal(T.profile(data).items.filter(g=>g.earned).length,15);
+});
+test('special rules fail safely, including incomplete twins and one-way crossings',()=>{
+ const pick=n=>{const b=S.stage(n).b;return [b,S.engine(b)]};
+ const [clam,c]=pick(3);assert.equal(c.advance({...c.initial,at:13},clam.clam).mask,0);
+ assert(c.advance({...c.initial,at:clam.mouth},clam.clam).mask);
+ const [twin,t]=pick(4),a=t.advance({...t.initial,at:10},11);
+ assert(a.mask);assert.equal(t.advance(a,10).mask,0);
+ assert.equal(t.advance(a,12).mask,t.twins);
+ const [reef,r]=pick(5);assert(!r.advance({...r.initial,at:7,spent:true},reef.fragile));
+ const [tide,g]=pick(6);assert(!g.advance({...g.initial,at:7,tick:1},tide.tide));
+ const [jelly,k]=pick(7);assert(!k.advance({...k.initial,at:1},jelly.jelly[0]));
+ assert(!k.advance({...k.initial,at:10},jelly.jelly[1]));
+ const [flow,f]=pick(8);assert(!f.advance({...f.initial,at:7},flow.flow));
+ const [arch,u]=pick(2);assert(!u.advance({...u.initial,at:7,spent:true},arch.dive));
+});
+test('60 attainable rewards, no duplicate sale and optional challenges never gate launch',()=>{
+ const data=fresh();assert.equal(T.profile(data).items.length,60);
+ assert(!T.profile(data).items.some(g=>g.earned));
+ for(let i=0;i<1003;i++){const d=T.stage('journey',i);T.finish(data,d,d.opt)}
+ const record=T.profile(data);assert(record.ticket);
+ for(let i=1;i<=40;i++){const d=T.stage('strait',i);T.finish(data,d,d.opt)}
+ for(let j=1;j<=7;j++)for(let i=0;i<3;i++){
+  const d=T.stage('daily',i,T.dayKey(new Date(2027,0,j,12)));T.finish(data,d,d.opt)
+ }
+ const e=T.change(data);e.pairs6=8;e.pairs8=12;
+ const a=T.profile(JSON.parse(JSON.stringify(data)));
+ assert.equal(a.coins,record.coins);assert.equal(a.coins,12345);
+ assert.equal(a.items.filter(g=>g.earned).length,60);
+ assert.equal(new Set(a.items.map(g=>g.title)).size,60);
+});

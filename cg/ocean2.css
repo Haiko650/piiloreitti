@@ -1,5 +1,5 @@
 /* Ocean Journey · one responsive play surface */
-:root{color-scheme:dark;--sun:#ffdf68;--sky:#a5faff;--ink:#00254f;--foam:#f6fdff;--frame:#04386d;--reef:url(../images/skins/vault.webp);--sheet:url(../images/skins/lagoon.webp);--glass:linear-gradient(165deg,#126398f7,#023870f7 57%,#032557f7);--shadow:0 6px 0 #00184b88,0 13px 22px #00133d66;--gloss:inset 0 2px 0 #ffffff66,inset 0 -3px 1px #00356360;--rim:1px solid #8ceaf6b0;font-family:"Trebuchet MS",ui-rounded,"Nunito",system-ui,sans-serif;font-weight:700;color:var(--foam)}
+:root{color-scheme:dark;--sun:#ffdf68;--sky:#a5faff;--ink:#00254f;--foam:#f6fdff;--frame:#04386d;--reef:url(../images/skins/coast27.webp);--sheet:url(../images/skins/lagoon.webp);--glass:linear-gradient(165deg,#126398f7,#023870f7 57%,#032557f7);--shadow:0 6px 0 #00184b88,0 13px 22px #00133d66;--gloss:inset 0 2px 0 #ffffff66,inset 0 -3px 1px #00356360;--rim:1px solid #8ceaf6b0;font-family:"Trebuchet MS",ui-rounded,"Nunito",system-ui,sans-serif;font-weight:700;color:var(--foam)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;background:#035790}
 [hidden]{display:none!important}
@@ -16,8 +16,6 @@ body{isolation:isolate}
 #water,#water::after,#water::before,.bubbles,.rays{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #water{background:#005fb0 var(--reef) 50% 40%/cover;z-index:-1}
 #water::before{content:"";background:radial-gradient(ellipse at 42% -20%,#2bfff89c,transparent 58%),linear-gradient(0deg,#00144366,transparent 36%)}
-body[data-sea="1"] #water{background-image:linear-gradient(115deg,#003c5c6e,#00486628),url(../images/home-reef-background.webp)}
-body[data-sea="2"] #water{background-image:linear-gradient(150deg,#0715456b,#260345ba),url(../images/maps/water-world/coral-coast/coral-coast-section-04-shipwreck.webp)}
 body[data-sea="2"] .rays{opacity:.13}
 .rays{background:repeating-conic-gradient(from 147deg at 40% -50%,#b5fff713 1deg,transparent 4deg,transparent 9deg,#b3fffa14 12deg,transparent 15deg);mask-image:linear-gradient(black,transparent 80%);animation:sway 19s ease-in-out infinite alternate}
 .bubbles i{position:absolute;bottom:-6%;width:var(--d);aspect-ratio:1;border:1px solid #a6f7ff77;border-radius:100%;box-shadow:inset 1px 2px 1px #fff9,inset -2px -2px 2px #57ddff7a;background:radial-gradient(circle at 30% 20%,#ffffffbf,transparent 25%);animation:rise var(--time) linear infinite;opacity:.65}
@@ -247,15 +245,6 @@ dialog.flight{margin:0;inset:0;width:100%;height:100%;max-width:none;max-height:
 body.low *,body.low *::before,body.low *::after{animation:none!important;transition:none!important}
 body.low .pick{display:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.pick{display:none}}
-.chart[data-art=lagoon]{--map:url(../images/maps/water-world/coral-coast/coral-coast-section-01-lagoon.webp)}
-.chart[data-art=gardens]{--map:url(../images/maps/water-world/coral-coast/coral-coast-section-02-gardens.webp)}
-.chart[data-art=seagrass]{--map:url(../images/maps/water-world/coral-coast/coral-coast-section-03-seagrass.webp)}
-.chart[data-art=shipwreck]{--map:url(../images/maps/water-world/coral-coast/coral-coast-section-04-shipwreck.webp)}
-.chart[data-art=rocky]{--map:url(../images/maps/water-world/coral-coast/coral-coast-section-05-rocky.webp)}
-.chart[data-art=gate]{--map:url(../images/maps/water-world/coral-coast/coral-coast-section-06-gate.webp)}
-.chart.sea1{--map:url(../images/skins/passage.webp)}
-.chart.sea2{--map:url(../images/maps/water-world/coral-coast/coral-coast-section-06-gate.webp);background-image:linear-gradient(125deg,#2c1f815c,#15244a7a),var(--map)}
-.chart{background-position:50% 42%}
 
 .cell.activeFin{background:radial-gradient(#69fcff30 24%,#00f5ff33 60%,#a6ffff80 100%);box-shadow:inset 0 0 0 2px #cfffffd6,0 0 7px #94fffeb0}
 #fin{filter:hue-rotate(var(--tint,0deg)) drop-shadow(0 0 2px #e1ffff) drop-shadow(0 3px 2px #00294f)}

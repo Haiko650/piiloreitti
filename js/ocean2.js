@@ -1,4 +1,4 @@
-/* Pathle · Ocean Journey 2.0. No external calls, billing or ads in Basic Launch. */
+/* Pathle · Ocean Journey 2.7. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -8,8 +8,8 @@ const undoBtn=document.querySelector('[data-go="undo"]');
 const number=n=>n.toLocaleString('en-US');
 const icon=(name,kind='')=>`<svg class="${kind}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const btn=(a,t,cls='',attrs='')=>`<button data-go="${a}" class="${cls}" ${attrs}>${t}</button>`;
-const gift=i=>i===16?'<i class="pearl"></i>':`<i class="gift" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
-const react=()=>{const m=$('haiko').parentElement;m.classList.remove('yes');void m.offsetWidth;m.classList.add('yes')};
+const gift=i=>i>=17?'<i class="gift sigil">'+art.badge(i-17)+'</i>':i===16?'<i class="pearl"></i>':`<i class="gift" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
+const react=()=>{const m=$('suit').parentElement;m.classList.remove('yes');void m.offsetWidth;m.classList.add('yes')};
 const tips=['Drag the fin to the pearl.','Collect both pearls, then reach X.','Swim around the coral.'];
 const looks=[['Ocean','#c7fffa','0deg',0],['Mango','#ffd65d','185deg',1],['Jade','#74ffbf','-48deg',3],['Orchid','#ffafff','77deg',6],['Aurora','#c0f397','-90deg',15]];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,19 +17,33 @@ let save,account,dive,b,engine,geo,trail,fin,cells,path=[],side,tip=null,pointer
 let memoryOnly=false,busy=false,view='',lastResult,toastTimer,screenTimers=[],attemptTimer;
 let sfx,muted=false,saveError='',mapStart=1,match;
 const later=(fn,ms)=>screenTimers.push(setTimeout(fn,ms));
-function clearView(){screenTimers.forEach(clearTimeout);screenTimers=[];pointer=null}
+function clearView(){if(mapCleanup){mapCleanup();mapCleanup=null}stopSwim();screenTimers.forEach(clearTimeout);screenTimers=[];pointer=null}
 function say(t){clearTimeout(toastTimer);$('toast').textContent=t;toastTimer=setTimeout(()=>$('toast').textContent='',1700)}
-function note(hz,len=.19,delay=0,volume=.05){
+function note(hz,len=.19,delay=0,volume=.05,bend=1.03){
  if(muted||document.hidden||!window.AudioContext)return;
  try{
   sfx??=new AudioContext();if(sfx.state!=='running')sfx.resume().catch(()=>{});
   const t=sfx.currentTime+delay,amp=sfx.createGain(),osc=sfx.createOscillator();
-  osc.type='sine';osc.frequency.setValueAtTime(hz,t);osc.frequency.exponentialRampToValueAtTime(hz*1.03,t+len);
+  osc.type='sine';osc.frequency.setValueAtTime(hz,t);osc.frequency.exponentialRampToValueAtTime(hz*bend,t+len);
   amp.gain.setValueAtTime(.0001,t);amp.gain.exponentialRampToValueAtTime(volume,t+.013);
   amp.gain.exponentialRampToValueAtTime(.0001,t+len);osc.connect(amp);amp.connect(sfx.destination);osc.start(t);osc.stop(t+len+.01);
  }catch{}
 }
 function chord(first=620){[1,1.25,1.5,2].forEach((a,i)=>note(first*a,.33,i*.069))}
+function waterSound(from,to){
+ const key=to.via;
+ if(key===b.dive||b.portals?.includes(key)){
+  note(330,.22,0,.048,.42);note(210,.24,.1,.047,3.8);
+ }else if(key===b.flow&&key!==to.at){
+  note(350,.17,0,.043,2.1);note(540,.23,.09,.04,1.8);
+ }else if(b.fragile!=null&&!from.spent&&to.spent){
+  note(255,.09,0,.045,.32);note(162,.14,.074,.05,.4);
+ }else if(to.mask===from.mask){
+  const pitch=[228,187,154][dive.region]||190;
+  note(pitch+(path.length%4)*19,.105,0,.024,1.85);
+  if(path.length%3===0)note(pitch*1.7,.07,.058,.013,1.4);
+ }
+}
 function temporary(reason=''){
  memoryOnly=true;saveError=reason;
  $('soundless').hidden=false;
@@ -47,21 +61,81 @@ async function persist(fn){
  const local=JSON.parse(JSON.stringify(save));
  const r=fn(local);save=local;account=T.profile(local);return r;
 }
+const S=window.Straits, art=window.ReefArt;
+let timer=0,steps=[],rewinding=0,repeat=0,suppressClick=false,menuBack='resume',mapCleanup=null;
+const memory=new Map();
+const boardKey=(mode,index,day)=>'route.'+mode+'.'+(mode==='daily'?day+'.':'')+index;
+function recall(k){
+ try{return JSON.parse(memory.get(k)??readLocal(k))}catch{return null}
+}
+function record(k,v){
+ const str=v?JSON.stringify(v):null;
+ if(str)memory.set(k,str);else memory.delete(k);
+ if(!memoryOnly)writeLocal(k,str)
+}
+function currentRun(mode){
+ const r=recall('last.'+mode);
+ if(!r||r.mode!==mode||!Number.isInteger(r.index)||!Array.isArray(r.steps)||mode==='daily'&&r.date!==T.dayKey()||!T.unlocked(save,r.mode,r.index,r.date))return null;
+ return r;
+}
 function freezeRun(){
  clearTimeout(attemptTimer);
- if(!dive||!engine||memoryOnly)return;
- if(engine.won(path.at(-1))){writeLocal('run',null);return}
- const {mode,index,date}=dive;
- writeLocal('run',JSON.stringify({mode,index,date,steps:path.slice(1).map(s=>s.via)}));
+ if(!dive||!engine)return;
+ const {mode,index,date}=dive,key=boardKey(mode,index,date);
+ if(engine.won(path.at(-1))){
+  record(key,null);
+  if(recall('last.'+mode)?.index===index)record('last.'+mode,null);
+  record('run',null);return
+ }
+ const value={mode,index,date,steps:path.slice(1).map(s=>s.via)};
+ record(key,value);record('last.'+mode,value);record('run',value);
 }
+function stopSwim(){
+ clearTimeout(timer);timer=0;steps=[];pointer=null;
+ $('plan')?.setAttribute('points','');board.classList.remove('planning');
+ clearTimeout(rewinding);clearInterval(repeat);repeat=rewinding=0;
+}
+function queued(list){
+ if(!list.length||busy||panel.open)return;
+ steps.push(...list);
+ if(timer)return;
+ function next(){
+  timer=0;
+  if(panel.open||busy||!steps.length){steps=[];return}
+  const j=steps.shift();
+  if(!move(j)){steps=[];return}
+  if(steps.length)timer=setTimeout(next,reduced()?8:steps.length>=4?62:106)
+ }
+ next()
+}
+function runFrom(mode,index,day=T.dayKey()){
+ const a=recall(boardKey(mode,index,day));
+ begin(mode,index,a?.mode===mode&&a.index===index&&Array.isArray(a.steps)?a.steps:[],day)
+}
+function resumeMode(mode){
+ const a=currentRun(mode);
+ if(a)return begin(mode,a.index,a.steps,a.date);
+ if(mode==='journey')return onward()
+}
+function preview(){
+ const p=pointer;if(!p)return;
+ const pts=[path[p.base],...p.sketched].map(s=>geo.xy(s.at).map(v=>(v+.5)*side).join(','));
+ $('plan').setAttribute('points',pts.join(' '));
+ board.classList.toggle('planning',pts.length>1);
+}
+
 function autosave(){clearTimeout(attemptTimer);attemptTimer=setTimeout(freezeRun,160)}
 window.addEventListener('pagehide',freezeRun);
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){freezeRun();if(sfx)sfx.suspend().catch(()=>{})}
+ if(document.hidden){stopSwim();freezeRun();if(sfx)sfx.suspend().catch(()=>{})}
 });
 function theme(){
  const option=looks[account.ext.look]||looks[0];
- board.style.setProperty('--wake',option[1]);board.style.setProperty('--tint',option[2]);
+ const ext=account.ext;
+ document.body.classList.toggle('lite',!!ext.lite);
+ document.body.classList.toggle('contrast',!!ext.contrast);
+ $('hat').innerHTML=art.goggles(ext.wear);
+ board.style.setProperty('--wake',art.wake[ext.trail-50]||option[1]);board.style.setProperty('--tint',option[2]);
 }
 function position(el,i){
  const [x,y]=geo.xy(i);
@@ -70,16 +144,18 @@ function position(el,i){
 function renderBoard(){
  if(!b)return;
  const w=Math.max(1,stage.clientWidth-28),h=Math.max(1,stage.clientHeight-39);
- geo=T.geometry(b,w>h);pointer=null;
+ geo=T.geometry(b,w>h);stopSwim();
  side=Math.max(1,Math.floor(Math.min(w/geo.cols,h/geo.rows)));
  board.style.width=(side*geo.cols)+'px';board.style.height=(side*geo.rows)+'px';
  board.style.setProperty('--s',side+'px');board.style.setProperty('--corner',side*.12+'px');
- board.innerHTML=`<svg id="trail" aria-hidden="true"><polyline fill="none" stroke-width="${Math.max(3,side*.12)}" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/></svg>`;
+ board.innerHTML=`<svg id="trail" aria-hidden="true"><polyline fill="none" stroke-width="${Math.max(3,side*.12)}" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/><polyline id="plan" fill="none" stroke="#fff478" stroke-width="${Math.max(3,side*.12)}" stroke-dasharray="${side*.2} ${side*.12}" stroke-linecap="round"/></svg>`;
  trail=board.querySelector('polyline');
- const rocks=new Set(b.blocked);
+ const rocks=new Set(b.blocked),dirs=[[1,0,'east'],[-1,0,'west'],[0,1,'south'],[0,-1,'north']];
  cells=Array.from({length:b.width*b.height},(_,j)=>{
   const c=document.createElement('div');c.className='cell';position(c,j);
-  if(rocks.has(j)){c.classList.add('rock',['coral','alt','fan'][(j+dive.region)%3]);c.innerHTML='<i class="piece"></i>'}
+  if(rocks.has(j)){c.classList.add('rock',['coral','alt','fan'][(j+dive.region)%3]);c.innerHTML='<i class="piece"></i>';
+   const [x,y]=geo.xy(j);for(const [dx,dy,dir] of dirs)if(rocks.has(geo.index(x+dx,y+dy)))c.classList.add(dir)
+  }
   if(j===b.goal||b.treasures.includes(j)){c.innerHTML='<i class="piece"></i>';if(j===b.goal)c.classList.add('exit')}
   if(j===b.flow){
    c.classList.add('flow');c.innerHTML=icon('flow');const [x,y]=geo.xy(j),[a,v]=geo.xy(b.to);
@@ -95,6 +171,18 @@ function instruction(current,pending){
  if(engine.won(current))return 'All aboard!';
  if(tip!==null)return 'Try the shining tile.';
  if(current.at===b.goal&&(pending||engine.key&&!(current.mask&engine.key)))return 'Come back with everything!';
+ if(dive.mode==='strait'){
+  if(b.anchor!=null&&!(current.mask&engine.key))return 'Take the anchor to stop the flow.';
+  if(b.tide!=null&&pending)return engine.tideOpen(current)?'Tide open · Cross now':'Tide blocked · Move to change it';
+  if(b.jelly&&pending)return 'Avoid the jellyfish and its marked path.';
+  if(b.fragile!=null&&current.spent&&pending&&!engine.route(current))return 'Undo to return across the reef.';
+  if(b.dive!=null&&current.spent&&pending&&!engine.route(current))return 'Undo to dive again.';
+  if(b.clam!=null&&!(current.mask&engine.bits[b.clam]))return 'Enter the shell along the arrow.';
+  if(b.twins&&(current.mask&engine.twins)!==engine.twins)return 'Take both pink pearls in a row.';
+  if(b.portals&&pending)return 'Spirals are linked. Swim into one.';
+  if(b.dive!=null&&!current.spent)return 'Dive under the blue arch once.';
+  if(b.fragile!=null&&!current.spent)return 'Cracked reef breaks behind you.';
+ }
  if(engine.key&&!(current.mask&engine.key))return 'Get the key to open the gate.';
  if(!pending)return 'Now reach the red X!';
  if(b.flow!=null&&path.length<=2)return 'Ride the current for a free step.';
@@ -115,23 +203,32 @@ function paint(){
   c.classList.toggle('legal',legal.includes(j));
   c.classList.toggle('tip',tip===j||(tip===null&&dive.mode==='journey'&&dive.index===0&&path.length===1&&j===13));
  });
- if(engine.key){
+ if(b.key!=null){
   const open=!!(cur.mask&engine.key);
   cells[b.key].firstChild.style.display=open?'none':'block';
   cells[b.gate].classList.toggle('open',open);cells[b.gate].innerHTML=icon(open?'check':'lock');
  }
+ art.specials(b,cells,engine,cur,geo);
  cells[b.goal].classList.toggle('ready',cur.mask===engine.win);
  position(fin,cur.at);
  const prev=path.at(-2);
  if(prev){
-  const dx=geo.xy(cur.at)[0]-geo.xy(prev.at)[0];if(dx)fin.style.transform='scaleX('+Math.sign(dx)+')';
- }
- const points=[];
- for(const p of path){if(p.via!==p.at)points.push(p.via);points.push(p.at)}
- trail.setAttribute('points',points.map(i=>geo.xy(i).map(z=>(z+.5)*side).join(',')).join(' '));
+  const [x,y]=geo.xy(cur.via),[xx,yy]=geo.xy(prev.at);
+  fin.dataset.dir=x===xx?(y<yy?'up':'down'):x<xx?'left':'right';
+ }else fin.dataset.dir='right';
+ const pts=[];
+ for(const p of path){if(p.via!==p.at)pts.push(p.via);pts.push(p.at)}
+ const point=i=>geo.xy(i).map(z=>(z+.5)*side).join(',');
+ // Split the wake at teleporters instead of drawing across impassable terrain.
+ if(b.portals){
+  const lines=[[]];for(const p of path){if(p.via!==p.at){lines.at(-1).push(p.via);lines.push([])}lines.at(-1).push(p.at)}
+  trail.parentElement.querySelectorAll('.hopLine').forEach(l=>l.remove());
+  trail.setAttribute('points',lines.shift().map(point).join(' '));
+  for(const a of lines){const v=trail.cloneNode();v.classList.add('hopLine');v.setAttribute('points',a.map(point).join(' '));trail.parentElement.append(v)}
+ }else trail.setAttribute('points',pts.map(point).join(' '));
  $('moves').textContent=path.length-1;
  $('pearls').textContent=(b.treasures.length-left)+'/'+b.treasures.length;
- const limit=T.thresholds(dive.opt,b.flow!=null).goldMaxMoves;
+ const limit=T.thresholds(dive.opt,b.flow!=null||dive.mode==="strait").goldMaxMoves;
  $('target').textContent=limit;$('target').style.color=path.length-1>limit?'#ffc9ac':'';
  $('goal').textContent=instruction(cur,waiting);
  undoBtn.disabled=path.length===1;
@@ -139,7 +236,8 @@ function paint(){
 function restoreFocus(){if(!panel.open)board.focus({preventScroll:true})}
 function begin(mode,index,steps=[],day=T.dayKey()){
  if(!T.unlocked(save,mode,index,day))return;
- clearView();view='';panel.close();busy=false;
+ if(dive&&(dive.mode!==mode||dive.index!==index))freezeRun();
+ clearView();view='';panel.close();busy=false;lastResult=null;
  dive=T.stage(mode,index,day);b=dive.b;engine=T.game(b);path=[engine.initial];tip=null;
  for(const j of steps.slice(0,10000)){
   const s=engine.advance(path.at(-1),j);if(!s||engine.won(s)){path=[engine.initial];break}
@@ -152,7 +250,7 @@ function begin(mode,index,steps=[],day=T.dayKey()){
 }
 function onward(){
  if(account.ticket)return showLaunch();
- begin('journey',account.completed>=1003?account.upgrade?.index??1002:account.completed);
+ runFrom('journey',account.completed>=1003?account.upgrade?.index??1002:account.completed);
 }
 function resume(){
  if(engine.won(path.at(-1)))return onward();
@@ -172,44 +270,89 @@ function move(j){
  const from=path.at(-1),to=engine.advance(from,j);
  if(!to)return false;
  tip=null;path.push(to);paint();autosave();
- if(to.mask!==from.mask){
+ if(!reduced()&&!account.ext.lite){
+  const warp=to.at!==to.via;
+  if(warp)fin.animate([{opacity:1,scale:'1'},{opacity:0,scale:'.25',offset:.44},{opacity:1,scale:'1'}],{duration:315});
+  const wake=document.createElement('i');wake.className='splash';position(wake,warp?to.via:from.at);board.append(wake);
+  setTimeout(()=>wake.remove(),500)
+ }
+ waterSound(from,to);
+ if(to.mask&~from.mask){
   react();chord();
-  const pop=document.createElement('span');pop.className='pick';pop.textContent=j===b.key?'Key':'+1';
-  position(pop,to.at);board.append(pop);setTimeout(()=>pop.remove(),780);
- }else if(j===b.flow){note(550);note(800,.24,.085)}
- else note(190+(path.length%4)*23,.093,0,.024);
+  const el=$('pearls');if(!reduced())el.animate([{color:'#fff389',scale:'1.24'},{color:'white',scale:'1'}],{duration:340});
+ }
  if(engine.won(to)){
   pointer=null;busy=true;const moves=path.length-1;freezeRun();chord(472);
   const started=performance.now();
   persist(d=>T.finish(d,dive,moves)).then(result=>{
    lastResult=result;
-   setTimeout(()=>{busy=false;victory(result)},Math.max(0,(reduce.matches?0:345)-(performance.now()-started)));
+   setTimeout(()=>{busy=false;victory(result)},Math.max(0,(reduced()?0:345)-(performance.now()-started)));
   }).catch(()=>{busy=false;message('Dive complete','The result could not be recorded. Your previous best is safe.',btn('continue','Continue','primary'))});
  }
  return true;
 }
 function locate(e){const r=board.getBoundingClientRect();return [(e.clientX-r.left)/side,(e.clientY-r.top)/side]}
+const square=(x,y)=>geo.index(Math.floor(x),Math.floor(y));
+function sketch(p,j){
+ if(j===-1||j===p.last)return;
+ p.last=j;
+ if(p.live){move(j);return}
+ const a=p.sketched,now=a.at(-1)||path[p.base],prev=a.length>1?a.at(-2):path[p.base];
+ if(j===now.at)return;
+ if(a.length&&prev.at===j){a.pop();return}
+ if(!a.length&&p.retrace&&p.base>0&&path[p.base-1].at===j){
+   p.base--;p.rewound=true;path.pop();tip=null;paint();autosave();return
+ }
+ const t=engine.advance(now,j);
+ if(t){a.push(t);p.retrace=false}
+}
 board.onpointerdown=e=>{
- if(!b||busy||pointer||e.isPrimary===false||e.button!==0||panel.open)return;
+ if(!b||busy||pointer||timer||e.isPrimary===false||e.button!==0||panel.open)return;
  e.preventDefault();restoreFocus();board.setPointerCapture(e.pointerId);
- const [x,y]=locate(e);pointer={x,y,p:e.pointerId};
- move(geo.index(Math.floor(x),Math.floor(y)));
+ const [x,y]=locate(e),j=square(x,y);
+ pointer={x,y,p:e.pointerId,start:j,last:j,sketched:[],base:path.length-1,live:!!account.ext.liveDrag,retrace:j===path.at(-1).at,moved:false};
+ if(pointer.live){pointer.acted=move(j)}
+ else if(j!==path.at(-1).at){
+  const t=engine.advance(path.at(-1),j);if(t){pointer.sketched.push(t);preview()}
+ }
 };
 function drag(e){
  if(!pointer||e.pointerId!==pointer.p)return;
- const [x,y]=locate(e),a=pointer.x,c=pointer.y;
- const n=Math.min(300,Math.ceil(5*Math.hypot(x-a,y-c)));
- pointer.x=x;pointer.y=y;
- for(let k=1;k<=n&&pointer;k++)move(geo.index(Math.floor(a+(x-a)*k/n),Math.floor(c+(y-c)*k/n)));
+ const p=pointer,[x,y]=locate(e),a=p.x,z=p.y,n=Math.min(300,Math.ceil(6*Math.hypot(x-a,y-z)));
+ p.x=x;p.y=y;
+ for(let k=1;k<=n&&pointer;k++){
+  const j=square(a+(x-a)*k/n,z+(y-z)*k/n);
+  if(j!==p.start)p.moved=true;
+  sketch(p,j);
+ }
+ if(pointer&&!p.live)preview()
 }
 board.onpointermove=drag;
-board.onpointerup=e=>{if(pointer?.p===e.pointerId){drag(e);pointer=null}};
-board.onpointercancel=board.onlostpointercapture=e=>{if(pointer?.p===e.pointerId)pointer=null};
+board.onpointerup=e=>{
+ if(pointer?.p!==e.pointerId)return;
+ drag(e);if(!pointer)return;
+ const p=pointer;pointer=null;board.classList.remove('planning');$('plan').setAttribute('points','');
+ if(!p.moved&&!p.acted&&!p.rewound)queued(S.line(engine,b,path.at(-1),p.start));
+ else if(!p.live&&p.sketched.length)queued(p.sketched.map(s=>s.via))
+};
+board.onpointercancel=board.onlostpointercapture=e=>{if(pointer?.p===e.pointerId)stopSwim()};
+undoBtn.addEventListener('pointerdown',e=>{
+ if(e.button!==0||busy||panel.open)return;
+ suppressClick=false;
+ undoBtn.setPointerCapture(e.pointerId);
+ rewinding=setTimeout(()=>{
+  suppressClick=true;doUndo();repeat=setInterval(()=>{if(path.length<=1)clearInterval(repeat);else doUndo()},110);
+ },345)
+});
+for(const evt of ['pointerup','pointercancel','lostpointercapture'])undoBtn.addEventListener(evt,()=>{clearTimeout(rewinding);clearInterval(repeat);repeat=rewinding=0});
+undoBtn.addEventListener('click',e=>{if(suppressClick&&e.detail){suppressClick=false;e.stopPropagation()}});
+window.addEventListener('blur',stopSwim);
 document.addEventListener('keydown',e=>{
  if(panel.open||!b||busy||e.ctrlKey||e.altKey||e.metaKey||pointer)return;
  const dir={ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0]}[e.key];
  if(dir){
-  e.preventDefault();const [x,y]=geo.xy(path.at(-1).at);move(geo.index(x+dir[0],y+dir[1]));return;
+  e.preventDefault();if(timer)return;
+  const [x,y]=geo.xy(path.at(-1).at);move(geo.index(x+dir[0],y+dir[1]));return;
  }
  if(e.repeat)return;
  const a={z:'undo',r:'retry',h:'hint',m:'map',escape:'menu'}[e.key.toLowerCase()];
@@ -217,9 +360,11 @@ document.addEventListener('keydown',e=>{
 });
 new ResizeObserver(renderBoard).observe(stage);
 
+
 function show(where,title,content,{kicker='',back='resume',cls='',close=true}={}){
- clearView();view=where;panel.className=cls;
- box.innerHTML=(close?btn(back,icon('close'),'close','aria-label="Close"'):'')+
+ clearView();view=where;menuBack=back;panel.className=cls;
+ if(!panel.open){freezeRun();guardBack()}
+ box.innerHTML=(close?btn(back,back==='resume'?icon('close'):'‹','close',back==='resume'?'aria-label="Close"':'aria-label="Back"'):'')+
   `<header>${kicker?'<div class="kicker">'+kicker+'</div>':''}<h2 id="heading">${title}</h2></header>${content}`;
  if(!panel.open)panel.showModal();
  panel.scrollTop=0;
@@ -228,13 +373,14 @@ function show(where,title,content,{kicker='',back='resume',cls='',close=true}={}
 function message(title,text,buttons){show('message',title,'<p>'+text+'</p><div class="stack">'+buttons+'</div>',{close:false})}
 function bestFor(d){
  if(d.mode==='journey')return account.p.records[d.b.id]?.bestMoves;
+ if(d.mode==='strait')return account.ext.straits?.[d.index];
  if(d.mode==='bonus')return account.ext.reefs?.[d.index];
  return account.ext.daily?.date===d.date?account.ext.daily.scores[d.index]:undefined;
 }
 function fins(n){
  return `<div class="fins tier${n}" aria-label="${n} fins">${[1,2,3].map(i=>`<i class="${i>n?'dim':''}"></i>`).join('')}</div>`;
 }
-function victory(result){
+function victory(result,returning=false){
  const {first,previous,rating,improved,gain,finds,newTicket}=result;
  const {mode,index,opt}=dive,n=index-2;
  const done=account.cleared===1000;
@@ -271,6 +417,10 @@ function victory(result){
    actions+=btn(next,index===2?'Dive into Coral Coast':first?'Next dive':'Continue journey','primary');
   }
   if(n>0&&n%5===0&&!newTicket)actions+=btn('bonus:'+n/5,icon('star')+'Bonus reef '+n/5,'bonusLink');
+ }else if(mode==='strait'){
+  lines='<div class="trade">'+art.badge(b.type)+'<b>'+dive.title+' · '+(b.round+1)+' / 5</b></div>';
+  actions+=index<=32?btn('lesson:'+(index+8),'Next crossing','primary'):btn('expeditions','More expeditions','primary');
+  actions+=btn('journey','Continue adventure');
  }else if(mode==='bonus'){
   lines=`<div class="trade">${icon('star')}<b>${first?'Reef star earned!':'Reef star banked'}</b></div><p>${account.stars} / 200 stars · Colours unlock in the Hideout.</p>`;
   actions+=btn('continue','Continue journey','primary')+btn('hut','See colours');
@@ -279,48 +429,104 @@ function victory(result){
   lines=`<p>${index===2?'Daily complete · '+sum+' moves. Come back tomorrow!':'Today’s total · '+sum+' moves'}</p>`;
   actions+=index<2&&dive.date===T.dayKey()?btn('daily:'+(index+1),'Next daily dive','primary'):btn('continue','Continue journey','primary');
  }
- if(finds.length&&!newTicket)lines+=btn('hut',gift(finds[0])+'Found · '+account.items[finds[0]].title,'found');
+ if(finds.length&&!newTicket)lines+=btn('found:'+finds[0],gift(finds[0])+'Found · '+account.items[finds[0]].title,'found');
  if(improved)lines+=`<p class="minor">New record · ${previous-rating.score} fewer moves</p>`;
- show('result',label,`${fins(rating.fins)}
+ if(mode==='journey'&&n>0&&!done&&n%5!==0&&!lines.includes('Next bonus')&&!lines.includes(' dives</p>'))lines+='<p class="minor">Bonus reef in '+(5-n%5)+' dives</p>';
+ const banked=mode==='journey'&&gain>0;
+ const scene=banked&&!returning&&!reduced()&&!account.ext.lite;
+ const exchange=banked?`<div class="sale" aria-hidden="true"><i class="pearl"></i>${art.merchant}<i class="goldCoin"></i></div>`:'';
+ const fund=banked?'<div class="balance"><span>'+number(account.coins)+' / 7,000</span><progress aria-label="Ticket fund" max="7000" value="'+Math.min(account.coins,7000)+'"></progress><span>'+Math.floor(account.cleared/10)+' / 100 parts</span></div>':'';
+ show('result',label,`${exchange}${fins(rating.fins)}
   <div class="resultScore">${rating.score} moves <em>·</em> ${rating.score===opt?'Perfect route':'Shortest '+opt}</div>
-  ${lines}<div class="stack">${actions}<div class="row">${btn('retry','Try again')}${btn('map','Map')}</div></div>`,
+  ${lines}${fund}<div class="stack">${actions}<div class="row">${btn('retry','Try again')}${btn('map','Map')}</div></div>`,
   {kicker:dive.label,close:false,cls:'results'});
+ if(scene){
+  panel.classList.add('selling');
+  later(()=>{note(850,.15,0,.036);note(1275,.26,.085,.033)},480);
+  box.insertAdjacentHTML('beforeend',btn('skipSale','Skip','skipSale'));
+  later(skipSale,1420)
+ }
  if(newTicket)later(showLaunch,reduced()?500:2450);
 }
+function skipSale(){panel.classList.remove('selling');box.querySelector('.skipSale')?.remove()}
 function closePage(){
  if(view==='flight')return closeFlight();
- if(view==='result')return onward();
- if(engine.won(path.at(-1))&&lastResult)return victory({...lastResult,newTicket:false});
- resume();
+ if(view==='result'){
+  if(dive.mode==='strait')return expeditions();
+  if(dive.mode==='daily')return daily();
+  return onward()
+ }
+ if(engine.won(path.at(-1))&&lastResult)return victory({...lastResult,newTicket:false},true);
+ resume()
 }
 function menu(){
  const n=account.cleared;
  show('menu','Ocean Journey',`<div class="row ledger"><span>${n} / 1,000 dives</span><span>${number(account.coins)} coins</span></div>
-  <div class="stack">${btn('resume','Back to dive','primary')}
-  ${dive.mode!=='journey'?btn('continue','Continue journey'):''}
-  <div class="row">${btn('daily','Daily dives')}${btn('pairs','Pearl Pairs')}</div>
-  <div class="row">${btn('map','Water World')}${btn('hut','Hideout')}</div>
-  <div class="row">${btn('guide','How to play')}${btn('story','Haiko’s story')}</div>
-  <div class="row">${btn('sound','Sound '+(muted?'off':'on'),'','aria-pressed="'+(!muted)+'"')}${btn('motion','Motion '+(reduced()?'low':'full'),'','aria-pressed="'+!reduced()+'"')}</div>
-  </div><p class="minor">${memoryOnly?(saveError||'Session only. Progress cannot be saved here.'):'Progress saves automatically on this device.'}</p>`,
-  {kicker:'Pathle'});
+ <div class="stack"><div class="stack">${btn('resume','Continue · '+dive.title,'primary')}</div>
+ ${dive.mode!=='journey'?btn('journey','Return to adventure'):''}
+ <div class="row">${btn('map',icon('map')+'Adventure')}${btn('challenges',icon('star')+'Challenges')}</div>
+ <div class="row">${btn('hut',icon('hut')+'Hideout')}${btn('mini',icon('games')+'Mini games')}</div>
+ <div class="row">${btn('settings',icon('options')+'Settings')}${btn('guide',icon('guide')+'How to play')}</div></div>
+ <p class="minor">${memoryOnly?(saveError||'Session only. Progress cannot be saved here.'):'Progress saves on this device.'}</p>`,{kicker:'Pathle',cls:'hub'});
 }
+function settings(){
+ const e=account.ext;
+ show('settings','Settings',`<div class="stack options">
+ ${[['sound','Sound',!muted],['motion','Reduce motion',reduced()],['lite','Low graphics',e.lite],['liveDrag','Swim while dragging',e.liveDrag],['contrast','High contrast',e.contrast]].map(([k,label,value])=>btn(k,label+'<b>'+(value?'On':'Off')+'</b>','dailyRow','aria-pressed="'+!!value+'" '+(k==='motion'&&reduce.matches?'disabled':''))).join('')}
+ <p>${e.liveDrag?'Swim as you drag. Use Undo to rewind.':'Draw from the fin, drag back to edit, then release to swim.'}</p>
+ ${reduce.matches?'<p class="minor">Reduced motion follows your device.</p>':''}</div>
+ ${btn('resume','Back to dive','primary')}`,{back:'menu'})
+}
+function challenges(){
+ const saved=['daily','bonus','strait'].map(m=>currentRun(m)).filter(r=>r?.steps.length).map(r=>btn('slot:'+r.mode,'Resume · '+T.stage(r.mode,r.index,r.date).title+' · '+r.steps.length+(r.steps.length===1?' move':' moves'),'saved')).join('');
+ show('challenges','Challenges',`<div class="stack">${saved}
+ ${btn('daily','Daily dives','primary')}
+ ${btn('expeditions','Expeditions · '+Object.keys(account.ext.straits||{}).length+' / 40')}
+ ${btn('reefs','Bonus reefs · '+account.stars+' / 200')}</div>
+ <p class="minor">Experiment with new moves in Expeditions. A new bonus reef opens every five adventure dives.</p>`,{back:'menu'})
+}
+function reefList(pg){
+ const count=Math.floor(account.cleared/5),p=Math.max(0,Math.min(9,pg||0));
+ show('reefs','Bonus reefs',`<div class="row">${btn('reefs:'+(p-1),'Previous','',p?'':'disabled')}${btn('reefs:'+(p+1),'Next','',p===9?'disabled':'')}</div>
+ <div class="reefList">${Array.from({length:20},(_,i)=>{const j=p*20+i+1;return btn('bonus:'+j,(account.ext.reefs?.[j]?'★ ':'')+j,'',j>count?'disabled':'')}).join('')}</div>
+ <p>${count===200?'All reefs unlocked!':'Next reef at adventure dive '+(count+1)*5+'.'}</p>
+ ${btn('journey','Continue adventure','primary')}`,{back:'challenges',kicker:count+' / 200 open'})
+}
+function expeditions(){
+ show('expeditions','Expeditions',`<div class="missions">${S.names.map((name,i)=>{
+ const n=Array.from({length:5},(_,k)=>account.ext.straits?.[i+1+8*k]).filter(Boolean).length;
+ return btn('course:'+i,art.badge(i)+'<b>'+name+'</b><small>'+n+' / 5</small>','mission')
+ }).join('')}</div><p class="minor">One new rule at a time. Win a medal for each first crossing.</p>`,{back:'challenges',cls:'wide'})
+}
+function course(i){
+ const g=account.ext.straits||{};
+ show('course',S.names[i],`<div class="lessonIcon">${art.badge(i)}</div><p>${S.guide[i]}</p>
+ <div class="row">${Array.from({length:5},(_,j)=>{
+  const k=i+1+j*8,ok=j===0||g[k-8];
+  return btn('strait:'+k,(g[k]?'✓ ':'')+(j+1),ok&&!g[k]?'primary':'',ok?'':'disabled')
+ }).join('')}</div>
+ <p class="minor">Gather every pearl and finish on the red X.</p>`,{back:'expeditions',kicker:'Expeditions'})
+}
+function mini(){
+ show('mini','Mini games',`<div class="lessonIcon">${gift(16)}</div><p>Match the treasures hidden in the shells.</p>${btn('pairs:6','Pearl Pairs · 6 pairs','primary')}${btn('pairs:8','Pearl Pairs · 8 pairs')}`,{back:'menu'})
+}
+
 function guide(){
  show('guide','How to play',`<div class="guide">
- <p><img src="images/skins/haiko-fin.webp" alt="">Drag the fin, tap a neighbouring tile or use the arrow keys. You can cross your own wake.</p>
+ <p><img src="images/skins/haiko-fin.webp" alt="">Tap along a row or column, draw a route from the fin, or use the arrows. Drag back to erase steps.</p>
  <p><i class="pearl"></i>Collect every pearl. Avoid coral. Each step costs one move.</p>
- <p><i class="flag"></i>Reach the red X to finish. Match the gold target to get the best price.</p>
+ <p><i class="flag"></i>Reach the red X to finish. Finish in the target number of moves or fewer to earn gold.</p>
  <p>${icon('flow')}A current carries you one more tile for free. Find the key to open a gate.</p>
- <p>${icon('hint')}Hint shows the next step. Undo also returns any pearl you picked up.</p>
+ <p>${icon('hint')}Hint shows the next step. Hold Undo to rewind. Switch to live dragging in Settings.</p>
  </div><p class="minor">Z · Undo &nbsp; H · Hint &nbsp; R · Restart &nbsp; M · Map</p>
- ${btn('resume','Ready to dive','primary')}`,{back:'menu'});
+ ${btn('story','Haiko’s story')}${btn('resume','Ready to dive','primary')}`,{back:'menu'});
 }
 function story(){
  show('story','One small fin…',`<div class="storyart"><img src="images/haiko-swimming-menu.webp" alt="Haiko"></div>
  <p>Every night at Coral Coast, Haiko wonders what it would be like to swim on the Moon.</p>
  <p>The dock merchant buys pearls. Blue earns one coin per pearl, silver two and gold three. A faster route pays the difference.</p>
  <p>The last ferry leaves after 1,000 dives. A ticket costs 7,000 coins. Haiko has already packed his sunglasses.</p>
- ${btn('resume','Let’s dive','primary')}`,{back:'menu',kicker:'Haiko’s dream'});
+ ${btn('resume','Let’s dive','primary')}`,{back:'guide',kicker:'Haiko’s dream'});
 }
 function daily(){
  const today=T.dayKey(),scores=account.ext.daily?.date===today?account.ext.daily.scores:[];
@@ -328,52 +534,88 @@ function daily(){
   `<b>${k}</b> <span>${scores[i]?scores[i]+' moves':i===scores.length?'Dive in':'Locked'}</span>`,'dailyRow '+(i===scores.length?'primary':''),i>scores.length?'disabled':'')).join('');
  show('daily','Daily dives',`<p>Three new routes every day. Finish all three to add a day to your collection.</p>
  <div class="stack">${items}</div><div class="trade">${gift(16)}<b>${account.items[16].earned?'Luminous Pearl earned':account.dailyCount+' / 7 days'}</b></div>
- <p class="minor">${scores.length===3?'Best total · '+scores.reduce((a,b)=>a+b,0)+' moves. ':''}New dives at local midnight.</p>`,{kicker:today,back:'menu'});
+ <p class="minor">${scores.length===3?'Best total · '+scores.reduce((a,b)=>a+b,0)+' moves. ':''}New dives at local midnight.</p>`,{kicker:today,back:'challenges'});
 }
 
 function map(start){
- const focus=Math.min(account.cleared+1,1000);
- mapStart=Math.min(991,Math.max(1,1+Math.floor(((start??(dive.mode==='journey'&&dive.index>=3?dive.index-2:focus))-1)/10)*10));
- let section=Math.floor((mapStart-1)/60),sea=T.atSea(mapStart);
- const jump=T.series.chapters.map((name,i)=>`<option value="${1+i*60}" ${i===section?'selected':''}>${i*60+1}–${Math.min(1000,(i+1)*60)} · ${name}</option>`).join('');
- const backdrop=['lagoon','gardens','seagrass','shipwreck','rocky','gate'][(mapStart-1)%60/10];
- let nodes='',line='';
- for(let i=0;i<10;i++){
-  const n=mapStart+i,x=[10,28,47,66,86,90,71,52,32,12][i],y=[37,20,34,21,30,70,80,65,81,69][i];
-  const d=T.stage('journey',n+2),best=bestFor(d),lock=n>account.cleared+1||account.completed<3;
-  const tier=best?T.grades.rateMoves(best,d.opt).tier:'';
-  line+=(i?' L':'M')+x+' '+y;
-  const info=lock?'locked':best?best+' moves · '+tier:'next dive';
-  nodes+=btn('play:'+(n+2),String(n),'node '+tier+(n===focus&&!lock?' current':''),
-    `style="left:${x}%;top:${y}%" title="Dive ${n} · ${info}" aria-label="Dive ${n} · ${info}" ${lock?'disabled':''}`);
+ const focus=Math.min(account.cleared+1,1000),at=Math.max(1,Math.min(start??focus,1000));
+ const jump=T.series.chapters.map((name,i)=>`<option value="${1+i*60}">${i*60+1}–${Math.min(1000,(i+1)*60)} · ${name}</option>`).join('');
+ const next=account.completed<3?'Finish training':account.ticket?'Replay flight':account.cleared===1000?'Improve dive '+(account.upgrade.index-2):'Dive '+focus;
+ show('map','Water World',`<div class="row jumper"><select id="jump" aria-label="Jump to chapter">${jump}</select>${btn('lessons','Training')}</div>
+ <div id="atlas" tabindex="0" aria-label="Adventure chart"><div id="routeStrip"></div></div>
+ <div class="row compass">${btn('here','Find Haiko')}${btn('continue',next,'primary')}</div>`,{kicker:account.cleared+' / 1,000 dives',cls:'wide atlas',back:mapBack});
+ const sc=$('atlas'),strip=$('routeStrip'),select=$('jump'),H=680,slot=56,cache=new Map();
+ strip.style.height=H*100+'px';
+ const offset=n=>(100-Math.ceil(n/10))*H+H-43-((n-1)%10)*slot;
+ const x=n=>50+20*Math.sin(n*Math.PI/2.5);
+
+ function segment(i){
+  const first=i*10+1,sea=T.atSea(first),chapter=Math.floor(i/6),el=document.createElement('section');
+  el.className='strip sea'+sea+(first>focus?' fog':'');el.style.top=(99-i)*H+'px';
+  const base=(99-i)*H,pts=[];
+  if(i)pts.push('50,'+H);
+  let html='<div class="markerName">'+art.badge(8+chapter)+'<div>'+T.worlds[sea]+' · '+(chapter+1)+' / 17<b>'+S.landmarks[chapter]+'</b></div></div>';
+  for(let n=first;n<first+10;n++){
+   const y=offset(n)-base,locked=n>focus||account.completed<3,d=T.stage('journey',n+2),score=bestFor(d),tier=score?T.grades.rateMoves(score,d.opt).tier:'';
+   const label='Dive '+n+(locked?', locked':score?', '+score+' moves, '+tier:', next dive');
+   pts.push(x(n)+','+y);
+   html+=btn('play:'+(n+2),n+(n===focus?'<img src="images/haiko-map-upright.webp" alt="">':score?'<i></i>':''),
+     'node '+tier+(n===focus?' current':''),'aria-label="'+label+'" style="left:'+x(n)+'%;top:'+y+'px" '+(locked?'disabled':''));
+   if(n%5===0)html+=btn('bonus:'+n/5,icon('star')+(account.ext.reefs?.[n/5]?'✓':n/5),'reefDot '+mark(n),'aria-label="Bonus reef '+n/5+'" style="top:'+y+'px" '+(n>account.cleared?'disabled':''));
+   if(n%10===0)html+='<span class="part" style="top:'+y+'px" aria-label="Rocket part '+n/10+'">'+gift(14)+'</span>';
+  }
+  if(i<99)pts.push('50,0');
+  el.innerHTML='<svg class="pathline" viewBox="0 0 100 '+H+'" preserveAspectRatio="none"><polyline points="'+pts.join(' ')+'" vector-effect="non-scaling-stroke" /></svg>'+html;
+  strip.append(el);cache.set(i,el);
  }
- const extras=[mapStart+4,mapStart+9].map(n=>btn('bonus:'+(n/5),icon('star')+(account.ext.reefs?.[n/5]?'Earned':'Bonus')+' · '+n,'bonusLink',n>account.cleared?'disabled':'')).join('');
- const next=account.completed<3?'Finish training':account.ticket?'Launch again':account.cleared===1000?'Improve dive '+(account.upgrade.index-2):'Continue dive '+focus;
- show('map',T.worlds[sea],`<div class="row jumper">${btn('prev','−10','','aria-label="Previous ten" '+(mapStart===1?'disabled':''))}<select id="jump" aria-label="Jump to chapter">${jump}</select>${btn('nextmap','+10','','aria-label="Next ten" '+(mapStart===991?'disabled':''))}</div>
- <div class="chart sea${sea}" data-art="${backdrop}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}" fill="none" stroke="#fff4bc" vector-effect="non-scaling-stroke" stroke-dasharray="3 9" stroke-width="4"/></svg>${nodes}</div>
- <div class="row extras">${extras}</div>
- <div class="row">${btn('continue',next,'primary')}${btn('lessons','Training')}</div>
- <p class="minor">${account.cleared} / 1,000 dives · Bonus reefs open every five dives.</p>`,{kicker:'Water World · Sea '+(sea+1)+' / 3',cls:'wide'});
- $('jump').onchange=e=>map(Number(e.target.value));
+ function refresh(){
+  const center=99-Math.floor((sc.scrollTop+sc.clientHeight/2)/H);
+  for(const [i,el] of cache)if(Math.abs(center-i)>1){cache.delete(i);el.remove()}
+  for(let i=Math.max(0,center-1);i<=Math.min(99,center+1);i++)if(!cache.has(i))segment(i);
+  const c=Math.max(0,Math.min(16,Math.floor(center/6)));select.selectedIndex=c;
+  const sea=T.atSea(center*10+1);
+  if(sc.dataset.sea!==String(sea)){sc.dataset.sea=String(sea);sc.classList.remove('transitionSea');void sc.offsetWidth;sc.classList.add('transitionSea')}
+  mapStart=center*10+1;
+ }
+ const go=(n)=>{sc.scrollTop=offset(n)-sc.clientHeight*.55;refresh()};
+ sc.onscroll=refresh;select.onchange=()=>go(+select.value);
+ sc.parentElement.querySelector('[data-go="here"]').onclick=()=>go(focus);
+ go(at);let r=new ResizeObserver(()=>refresh());r.observe(sc);
+ mapCleanup=()=>{r.disconnect();sc.onscroll=null};
 }
+
 function lessons(){
  show('lessons','Training',`<div class="stack">${['First pearl','Pearl trail','Coral lesson'].map((name,i)=>btn('play:'+i,name,'',i>account.completed?'disabled':'')).join('')}</div>`,{back:'map'});
 }
 function hut(i=account.ext.show??0){
-
+ i=Number.isInteger(i)&&account.items[i]?i:0;
+ selected=i;
  const g=account.items[i],parts=Math.floor(account.cleared/10);
- const name=g.earned?'On display':i===16?'Complete daily dives on 7 days':i===15?'Finish 1,000 dives and save 7,000 coins':'Complete dive '+g.goal;
- const items=account.items.map((o,k)=>btn('item:'+k,gift(k),'relic '+(!o.earned?'sealed':''),`aria-label="${o.title}" aria-pressed="${i===k}"`)).join('');
+ const name=g.earned?'Pick a spot in the room. Tap again to remove.':g.how||(i===16?'Complete daily dives on 7 days':i===15?'Finish 1,000 dives and save 7,000 coins':'Complete dive '+g.goal);
+ const page=Math.floor(i/12),ext=account.ext;
+ const items=account.items.slice(page*12,page*12+12).map((o,j)=>{
+  const k=j+page*12;return btn('item:'+k,gift(k),'relic '+(!o.earned?'sealed':''),'aria-label="'+o.title+'" aria-pressed="'+(i===k)+'"')
+ }).join('');
+ const room=Array.from({length:6},(_,k)=>{
+  const t=ext.room?.[k],v=account.items[t];
+  return btn('place:'+k,v?.earned?gift(t):'+','slot s'+k,'aria-label="Shelf '+(k+1)+(v?.earned?', '+v.title:'')+'"');
+ }).join('');
+ const dress=i>=42&&i<50,trailItem=i>=50&&i<56,prop=dress?'wear':'trail';
+ const equip=(dress||trailItem)&&g.earned?btn('equip:'+i,ext[prop]===i?'Remove':'Wear','primary'):'';
  show('hut','Haiko’s Hideout',`<div class="fund">
  <div class="rocket" style="--built:${parts}%">${gift(14)}${gift(14)}</div>
  <div><h3>${account.ticket?'Ticket purchased!':number(account.coins)+' / 7,000 coins'}</h3>
  <progress value="${Math.min(account.coins,7000)}" max="7000" aria-label="Ticket fund"></progress>
  <p class="minor">${parts} / 100 rocket parts · ${parts===100?'Ready for flight':'Next at dive '+(parts+1)*10}</p></div></div>
- <div class="featured">${gift(i)}<div><h3>${g.title}</h3><span>${name}</span></div></div>
- <div class="shelf">${items}</div>
- <div class="row">${btn('colours','Fin colours · '+account.stars,'primary')}${btn(account.ticket?'launch':'daily',account.ticket?'Replay flight':'Daily dives')}</div>`,
- {kicker:account.items.filter(o=>o.earned).length+' / 17 treasures',cls:'wide'});
+ <div id="homeCove"><div class="resident"><img src="images/haiko-swimming-menu.webp" alt="Haiko">${art.goggles(ext.wear)}</div>${room}</div>
+ <div class="featured">${gift(i)}<div><h3>${g.title}</h3><span>${name}</span></div>${equip}</div>
+ <div class="row pagers">${btn('item:'+((page+4)%5*12),'‹','', 'aria-label="Previous treasures"')}<span>${page+1} / 5</span>${btn('item:'+((page+1)%5*12),'›','','aria-label="More treasures"')}</div>
+ <div class="shelf">${items}</div><div class="row">${btn('colours','Fin colours · '+account.stars,'primary')}${btn(account.ticket?'launch':'daily',account.ticket?'Replay flight':'Daily dives')}</div>`,
+ {kicker:account.items.filter(o=>o.earned).length+' / 60 treasures',cls:'wide room',back:hutBack});
 }
+let selected=0,mapBack='resume',hutBack='resume';
+
+
 function colours(){
  show('colours','Fin colours',`<p>Win a star in each new bonus reef. Choose your fin and wake.</p>
  <div class="stack">${looks.map(([name,color,angle,stars],i)=>btn('look:'+i,`<img src="images/skins/haiko-fin.webp" alt="" style="filter:hue-rotate(${angle})"><b>${name}</b><span>${account.stars<stars?stars+' stars':(account.ext.look||0)===i?'Wearing':'Wear'}</span>`,'dailyRow',(account.stars<stars?'disabled':'')+' aria-pressed="'+((account.ext.look||0)===i)+'"')).join('')}</div>
@@ -384,7 +626,7 @@ function pairs(k=6){
  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
  match={deck,k,picked:null,turns:0,found:0,wait:false};
  const cards=deck.map((v,i)=>btn('turn:'+i,'?','card','aria-label="Face-down shell '+(i+1)+'"')).join('');
- show('pairs','Pearl Pairs',`<div class="cards">${cards}</div><p id="pairInfo">Find ${k} pairs · Best ${account.ext['pairs'+k]||'–'}</p><div class="row">${btn('pairs:6','6 pairs')}${btn('pairs:8','8 pairs')}</div>`,{back:'menu',kicker:'The shell game'});
+ show('pairs','Pearl Pairs',`<div class="cards">${cards}</div><p id="pairInfo">Find ${k} pairs · Best ${account.ext['pairs'+k]||'–'}</p><div class="row">${btn('pairs:6','6 pairs')}${btn('pairs:8','8 pairs')}</div>`,{back:'mini',kicker:'The shell game'});
 }
 function turn(i){
  const m=match,el=box.querySelectorAll('.card')[i];
@@ -403,7 +645,7 @@ function turn(i){
  if(m.found===m.k){
   const key='pairs'+m.k;
   $('pairInfo').textContent='All found! '+m.turns+' turns · Best '+Math.min(account.ext[key]||Infinity,m.turns);
-  persist(data=>{const ext=T.change(data);ext[key]=Math.min(ext[key]||Infinity,m.turns)});
+  persist(data=>{const ext=T.change(data);ext[key]=Math.min(ext[key]||Infinity,m.turns)}).then(()=>{if(view==='pairs'&&match===m&&account.items[m.k===6?56:57].earned)$('pairInfo').textContent+=' · '+account.items[m.k===6?56:57].title})
  }
 }
 function reduced(){return reduce.matches||!!account?.ext.lowMotion}
@@ -424,52 +666,111 @@ function closeFlight(){
 
 async function action(key){
  if(busy||!dive)return;
+ if(key!=='here')stopSwim();
  const [cmd,arg]=key.split(':'),k=Number(arg);
  switch(cmd){
  case 'undo':doUndo();break;
  case 'hint':doHint();break;
  case 'retry':begin(dive.mode,dive.index,[],dive.date);break;
- case 'play':begin('journey',k);break;
- case 'bonus':begin('bonus',k);break;
+ case 'play':runFrom('journey',k);break;
+ case 'bonus':runFrom('bonus',k);break;
+ case 'slot':resumeMode(arg);break;
+ case 'journey':resumeMode('journey');break;
+ case 'skipSale':skipSale();break;
  case 'resume':closePage();break;
  case 'continue':onward();break;
  case 'menu':menu();break;
  case 'guide':guide();break;
  case 'story':story();break;
- case 'map':map();break;
- case 'prev':map(mapStart-10);break;
- case 'nextmap':map(mapStart+10);break;
+ case 'mini':mini();break;
+ case 'settings':settings();break;
+ case 'lite':case 'contrast':case 'liveDrag':await toggleOption(cmd);break;
+ case 'challenges':challenges();break;
+ case 'reefs':reefList(k);break;
+ case 'expeditions':expeditions();break;
+ case 'course':course(k);break;
+ case 'strait':runFrom('strait',k);break;
+ case 'lesson':firstExpedition(k);break;
+ case 'map':
+  if(view!=='lessons')mapBack=view==='menu'?'menu':'resume';
+  map(view==='lessons'?mapStart:undefined);break;
  case 'lessons':lessons();break;
  case 'daily':
   if(arg===undefined||!T.unlocked(save,'daily',k))daily();
-  else begin('daily',k);
+  else runFrom('daily',k);
   break;
- case 'hut':hut();break;
- case 'item':
-  hut(k);if(account.items[k].earned)await persist(data=>{T.change(data).show=k});break;
+ case 'hut':
+  if(view!=='colours')hutBack=view==='menu'?'menu':'resume';
+  hut();break;
+ case 'found':hutBack='resume';hut(k);break;
+ case 'item':{
+  const sy=panel.scrollTop;hut(k);panel.scrollTop=sy;
+  if(account.items[k].earned)await persist(data=>{T.change(data).show=k});break;
+ }
+ case 'place':await decorate(selected,k);break;
+ case 'equip':
+  if(account.items[k]?.earned&&k>=42&&k<56){
+   const p=k<50?'wear':'trail';
+   await persist(data=>{const e=T.change(data);e[p]=e[p]===k?null:k;e.show=k});
+   theme();if(view==='hut')hut(k);
+  }break;
  case 'colours':colours();break;
  case 'look':
   if(account.stars>=looks[k][3]){
-   await persist(data=>{T.change(data).look=k});theme();if(view==='colours')colours();
+   await persist(data=>{T.change(data).look=k;T.change(data).trail=null});theme();if(view==='colours')colours();
   }break;
+
  case 'pairs':pairs(k||6);break;
  case 'turn':turn(k);break;
  case 'sound':
   muted=!muted;if(!muted)chord(465);else if(sfx)sfx.suspend().catch(()=>{});
   {const sound=!muted;await persist(data=>{data.settings.sound=sound})}
-  if(view==='menu')menu();break;
+  if(view==='settings')settings();break;
  case 'motion':
   await persist(data=>{const e=T.change(data);e.lowMotion=!e.lowMotion});
-  document.body.classList.toggle('low',reduced());if(view==='menu')menu();break;
+  document.body.classList.toggle('low',reduced());if(view==='settings')settings();break;
  case 'launch':showLaunch();break;
  case 'land':closeFlight();break;
  }
 }
 document.addEventListener('click',e=>{
  const item=e.target.closest('button[data-go]');
- if(item&&!item.disabled)action(item.dataset.go);
+ if(item&&!item.disabled)action(item.dataset.go);else if(panel.classList.contains('selling'))skipSale();
 });
-panel.oncancel=e=>{e.preventDefault();closePage()};
+panel.oncancel=e=>{e.preventDefault();backOne()};
+function guardBack(){
+ try{if(!history.state?.pathlePanel)history.pushState({pathlePanel:1},'')}catch{}
+}
+function backOne(){
+ if(busy||!panel.open)return;
+ if(view==='flight'||view==='result'||view==='ending')closePage();
+ else if(menuBack==='resume')closePage();
+ else action(menuBack)
+}
+window.addEventListener('popstate',()=>{
+ if(panel.open){backOne();if(panel.open)guardBack()}
+ else if(!busy&&b)menu()
+});
+function firstExpedition(k){
+ const d=T.stage('strait',k),i=d.b.type;
+ show('intro',d.title,`<div class="lessonIcon">${art.badge(i)}</div><p>${S.guide[i]}</p>${btn('strait:'+k,'Dive in','primary')}`,{back:'course:'+i,kicker:d.label})
+}
+async function decorate(i,slot){
+ if(!account.items[i]?.earned)return say('Earn this treasure before placing it.');
+ await persist(data=>{
+  const e=T.change(data);
+  const a=Array.from({length:6},(_,j)=>e.room?.[j]??null);
+  const prev=a.indexOf(i);if(prev>=0)a[prev]=null;
+  if(prev!==slot)a[slot]=i;e.room=a;e.show=i;
+ });
+ if(view==='hut')hut(i)
+}
+async function toggleOption(k){
+ await persist(data=>{const e=T.change(data);e[k]=!e[k]});
+ theme();if(view==='settings')settings()
+}
+
+
 function ready(){
  for(let n=0;n<18;n++){
   const bubble=document.createElement('i');

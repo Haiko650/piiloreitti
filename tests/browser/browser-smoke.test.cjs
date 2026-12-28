@@ -834,3 +834,72 @@ test('adjacent terrain joins without changing touch geometry in Daily and Treasu
     }finally{await context.close();}
   }
 });
+
+test('Pathle 2.7 keeps adventure and expedition routes independent and supports long taps, undo and the chart',{timeout:45000},async()=>{
+  const {page,context,exceptions}=await mobilePage(390,844);
+  const tap=key=>page.locator('button[data-go="'+key+'"]').tap();
+  const moves=n=>page.waitForFunction(count=>document.querySelector('#moves').textContent===String(count),n,{timeout:3500});
+  try{
+    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await page.locator('#board .cell.tip').waitFor();
+    await page.keyboard.press('ArrowRight');
+    await page.locator('#board .cell').nth(1).tap();
+    await moves(4);
+    assert.equal(await page.locator('#pearls').textContent(),'1/1');
+    await tap('undo');await moves(3);
+    await tap('menu');await tap('challenges');await tap('expeditions');
+    await screenshot(page,'pathle27-expeditions');
+    await tap('course:1');await tap('strait:2');
+    await page.locator('#board .cell.legal').first().tap();await moves(1);
+    await tap('menu');await tap('journey');await moves(3);
+    await page.reload({waitUntil:'load'});await moves(3);
+    assert.equal(await page.locator('#pearls').textContent(),'1/1');
+    await tap('menu');await tap('challenges');await tap('slot:strait');await moves(1);
+    assert.equal(await page.locator('#where').textContent(),'Deep dive');
+    await page.keyboard.press('m');
+    await page.locator('#jump').selectOption('961');
+    await page.locator('#atlas').evaluate(el=>{el.scrollTop=0});
+    await page.locator('#routeStrip [aria-label="Dive 1000, locked"]').waitFor({state:'attached'});
+    assert(await page.locator('#routeStrip .node').count()<=30);
+    await tap('here');
+    await page.locator('#routeStrip [aria-label="Dive 1, locked"]').waitFor({state:'attached'});
+    await screenshot(page,'pathle27-map');
+    await page.keyboard.press('Escape');
+    await page.locator('#panel').waitFor({state:'hidden'});
+    await moves(1);assert.deepEqual(exceptions,[]);
+  }finally{await context.close()}
+});
+
+test('Pathle 2.7 draws and edits a route before moving, including small screens and landscape',{timeout:45000},async()=>{
+  const {page,context,exceptions}=await mobilePage(320,600);
+  try{
+    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await page.locator('#board .cell.tip').waitFor();
+    const point=async n=>{
+      const r=await page.locator('#board .cell').nth(n).boundingBox();
+      return [r.x+r.width/2,r.y+r.height/2];
+    };
+    await page.mouse.move(...await point(12));await page.mouse.down();
+    for(const n of [13,9,5,9])await page.mouse.move(...await point(n),{steps:4});
+    assert.equal(await page.locator('#moves').textContent(),'0');
+    await page.mouse.up();
+    await page.waitForFunction(()=>document.querySelector('#moves').textContent==='2',null,{timeout:3500});
+    for(const [width,height] of [[320,600],[800,450],[1024,768],[390,844]]){
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(()=>['#board','#mission','#meters','#dock'].every(s=>{
+        const r=document.querySelector(s).getBoundingClientRect();
+        return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.height>0;
+      }),null,{timeout:4000});
+      await screenshot(page,'pathle27-board-'+width);
+      await page.locator('#pause').tap();
+      for(const key of ['hut','menu','challenges','expeditions','challenges','menu','settings']){
+        await page.locator('#panel button[data-go="'+key+'"]').tap();
+        const over=await page.locator('#panel').evaluate(el=>el.scrollWidth-el.clientWidth);
+        assert(over<3,key+' horizontal overflow '+over+' at '+width);
+      }
+      await page.locator('#panel [data-go="resume"]').tap();
+      assert.equal(await page.locator('#moves').textContent(),'2');
+    }
+    assert.deepEqual(exceptions,[]);
+  }finally{await context.close()}
+});
