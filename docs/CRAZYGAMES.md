@@ -1,4 +1,4 @@
-# Pathle 2.8.0 · Ocean Journey
+# Pathle 2.9.0 · Ocean Journey
 
 ## Play and package
 
@@ -12,9 +12,13 @@ For Basic Launch, use the contents of the resulting ZIP with `index.html` at the
 
 Draw from the fin and release to swim. A tap on any tile along the same row or column travels through pearls, keys and an unfinished exit. Walls, locked passages, jumps, a fragile crossing and the actual finish stop a straight tap. Reverse a stroke to correct ordinary steps. Once the route reaches a new pearl, doubling back keeps it. Use Undo to undo a pickup. Hold Undo to rewind several steps. Live mode swims as you drag.
 
-Tap Haiko or press C to pick a fin colour or an outfit. Three colours are available at the start. Bonus reef stars unlock the other four. By level borrows a costume for the current area. Classic shows the original character. Wearing an earned costume pins it across levels. Map, Hideout and Challenges open from the board. The question mark shows the controls and a visual guide to the eight expedition rules. Z undoes, H shows a hint, R restarts and M opens the adventure map. The map follows 17 chapters through Coral Coast, Tropical Islands and Open Ocean.
+Tap Haiko or press C to open the wardrobe. Switch between Fin colours and Outfits with the tabs or the left and right arrow keys. Three fin colours are available at the start. Bonus reef stars unlock the other four. Outfits unlock at adventure dives 2, 6, 12, 25, 50, 100, 200 and 500. A badge on Haiko opens the Outfits tab after an unlock. Only viewing that tab marks owned outfits as seen. Each card shows Haiko wearing the item. By level borrows a costume for the current area. Classic shows the original character. Choosing a collected outfit pins it across dives.
 
-The Challenges menu includes Daily dives, Bonus reefs and Expeditions. Each of the eight expedition types has five levels. Its first lesson is always open. Each win in a type unlocks its next crossing. Tides and jellyfish advance on player moves. To let the tide change without cancelling the step, tap out and back. A hint is computed from the current state. Undo can reverse a spent crossing and restore both paired pearls.
+The rocket in Haiko’s thought bubble points to his dream. Select the bubble or the Pathle logo at any time for the story and ticket balance. Map, Hideout and Challenges open from the board. The question mark shows the controls and a visual guide to the eight expedition rules. Z undoes, H shows a hint, R restarts and M opens the adventure map. The map follows 17 chapters through Coral Coast, Tropical Islands and Open Ocean.
+
+Select the gold Daily button or press D to start or resume today’s challenge. Each of the three beads lights up for a completed dive. Back or D returns to the previous puzzle. Completed daily challenges can be replayed for a better score. The pause menu keeps adventure, challenges, settings and instructions.
+
+The Challenges menu includes Bonus reefs and Expeditions. Each of the eight expedition types has five levels. Its first lesson is always open. Each win in a type unlocks its next crossing. Tides and jellyfish advance on player moves. To let the tide change without cancelling the step, tap out and back. A hint is computed from the current state. Undo can reverse a spent crossing and restore both paired pearls.
 
 The Hideout features six display slots. Select an earned collectible, then tap a spot to place it or tap the same spot again to clear it. Use Wear on accessories or wake colours. Locked rewards list the conditions for earning them. The story is available from How to play.
 
@@ -24,7 +28,7 @@ The dashed line shows the remaining swim. If you pause or leave the tab, the rou
 
 ## Progress
 
-Existing campaign IDs, board layouts and score thresholds are unchanged. Pathle 2 reads the same IndexedDB schema on the same origin. It uses atomic updates and keeps the existing backup slots. Unfinished routes are stored by mode and board in local storage. Daily runs expire at local midnight. Use Challenges to resume individual side activities. Changing browser, site origin, profile or embedded storage partition can start a separate game. If persistent storage fails a visible message indicates that progress is session-only.
+Existing campaign IDs, board layouts and score thresholds are unchanged. Pathle 2 reads the same IndexedDB schema on the same origin. It uses atomic updates and keeps the existing backup slots. Unfinished routes are stored by mode and board in local storage. Daily runs expire at local midnight. Use Challenges to resume an expedition or bonus reef. Daily has a separate shortcut. Changing browser, site origin, profile or embedded storage partition can start a separate game. If persistent storage fails a visible message indicates that progress is session-only.
 
 Ink trades training and adventure pearls for coins. Blue pays one per pearl, silver two and gold three. Improving the best price pays the difference. Existing saves include any unpaid training sales from recorded best scores. After 1,000 dives Haiko reaches Launch Lagoon and spends 7,000 coins on the Moon ticket. The rocket is waiting there. Rocket No. 7 is a souvenir. There is no separate building requirement.
 

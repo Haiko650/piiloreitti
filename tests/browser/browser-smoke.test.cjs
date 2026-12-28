@@ -891,8 +891,12 @@ test('Pathle 2.7 draws and edits a route before moving, including small screens 
         return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.height>0;
       }),null,{timeout:4000});
       await screenshot(page,'pathle27-board-'+width);
+      await page.locator('#quick [data-go="home"]').tap();
+      assert(await page.locator('#panel.room').evaluate(el=>el.scrollWidth-el.clientWidth<3),'Hideout fits at '+width);
+      await page.locator('#panel .close').tap();
       await page.locator('#pause').tap();
-      for(const key of ['hut','menu','challenges','expeditions','challenges','menu','settings']){
+      assert.equal(await page.locator('#panel [data-go="hut"],#panel [data-go="daily"]').count(),0);
+      for(const key of ['challenges','expeditions','challenges','menu','settings']){
         await page.locator('#panel button[data-go="'+key+'"]').tap();
         const over=await page.locator('#panel').evaluate(el=>el.scrollWidth-el.clientWidth);
         assert(over<3,key+' horizontal overflow '+over+' at '+width);
@@ -925,12 +929,12 @@ test('Pathle 2.7 rewinds the whirlpool, grants its medal once and remembers a fu
     await screenshot(page,'pathle27-furnished');
     await page.reload({waitUntil:'load'});
     await page.locator('#board .cell.tip').waitFor();
-    await page.locator('#pause').tap();
-    await button('hut').tap();
+    await page.locator('#quick [data-go="home"]').tap();
     await page.locator('button[aria-label="Shelf 5, Whirlpool medal"]').waitFor();
     assert.match(await page.locator('#panel .kicker').textContent(),/1 \/ 60/);
-    await button('menu').tap();
-    await button('challenges').tap();await button('expeditions').tap();await button('course:0').tap();
+    await page.locator('#panel .close').tap();
+    await page.locator('#quick [data-go="extras"]').tap();
+    await button('expeditions').tap();await button('course:0').tap();
     assert(await button('strait:9').isEnabled());
     await button('strait:1').tap();
     for(const key of ['ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowDown'])await page.keyboard.press(key);
@@ -1230,3 +1234,121 @@ test('Pathle 2.8 shows Ink, credits all training sales once and explains the tri
   assert.deepEqual(exceptions,[]);
  }finally{await context.close()}
 });
+
+test('Pathle 2.9 opens earned outfits from Haiko, clears the badge on viewing and remembers the selection',{timeout:44000},async()=>{
+ const {page,context,exceptions}=await mobilePage(390,844);
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  const board=page.locator('#board .cell.tip'),badge=page.locator('#wardrobeBadge');
+  await board.waitFor();
+  assert.equal(await badge.isVisible(),false);
+  await page.locator('#dressHaiko').tap();
+  await page.locator('#tab-outfits').tap();
+  assert.equal(await page.locator('.fitCard:disabled').count(),8);
+  await page.locator('#inside .close').tap();
+  await page.evaluate(async()=>{
+   await window.PathleStorage.update(data=>{
+    const T=window.Tide;
+    for(let i=0;i<5;i++){
+     const stage=T.stage('journey',i);
+     T.finish(data,stage,stage.opt);
+    }
+   });
+  });
+  await page.reload({waitUntil:'load'});
+  await badge.waitFor();
+  await page.locator('#dressHaiko').tap();
+  await page.locator('#tab-outfits[aria-selected="true"]').waitFor();
+  assert.equal(await badge.isVisible(),false);
+  assert.equal(await page.locator('.fitCard.fresh:enabled').count(),1);
+  assert.equal(await page.locator('.fitCard:disabled').count(),7);
+  const gold=page.locator('.fitCard[data-go="outfit:42"]');
+  assert.match(await gold.innerText(),/Gold shades/i);
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('#tab-colours[aria-selected="true"]').waitFor();
+  await page.locator('#tab-outfits').tap();
+  for(const [width,height] of [[320,600],[568,320],[390,844],[1366,768]]){
+   await page.setViewportSize({width,height});
+   await page.waitForFunction(()=>{
+    const dialog=document.querySelector('#panel');
+    const cards=[...dialog.querySelectorAll('.fitCard,.styleTab,.fitMode')];
+    return dialog.scrollWidth<=dialog.clientWidth+1&&cards.length===12&&cards.every(e=>{
+     const r=e.getBoundingClientRect();
+     return r.width>=40&&r.height>=35&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1;
+    });
+   },null,{timeout:3900});
+   if(width===390||width===568)await screenshot(page,'pathle29-outfits-'+width);
+  }
+  await gold.click();
+  await page.locator('#hat[data-style="42"] .costume').waitFor();
+  await page.reload({waitUntil:'load'});
+  await page.locator('#hat[data-style="42"]').waitFor();
+  assert.equal(await badge.isVisible(),false);
+  await page.locator('#brand').click();
+  await page.locator('.wishScene .costume').waitFor();
+  assert.match(await page.locator('#inside').textContent(),/sells pearls to Ink to buy a Moon ticket/);
+  await page.locator('#inside .close').click();
+  await page.keyboard.press('c');
+  await page.locator('#tab-outfits').click();
+  await page.locator('[data-go="outfit:plain"]').click();
+  await page.locator('#hat[data-style="plain"]').waitFor();
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+
+test('Pathle 2.9 Daily switches both ways from the board and restores the daily and adventure routes',{timeout:36000},async()=>{
+ const {page,context,exceptions}=await mobilePage(360,740);
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await page.locator('#board .cell.tip').waitFor();
+  await page.locator('#brand.dreaming .thought img').evaluate(i=>i.decode());
+  assert.match(await page.locator('#wish').textContent(),/sell pearls.*Moon/);
+  const today=page.locator('#today');
+  for(const [width,height] of [[360,740],[320,600],[568,320],[800,450],[1366,768]]){
+   await page.setViewportSize({width,height});
+   await page.waitForFunction(()=>{
+    const buttons=[...document.querySelectorAll('#brand,#dressHaiko,#quick button,#dock button')];
+    return buttons.length===10&&buttons.every(button=>{
+     const r=button.getBoundingClientRect();
+     return r.width>=40&&r.height>=40&&r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1&&
+      button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    });
+   },null,{timeout:4000});
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.keyboard.press('ArrowRight');
+  const moves=page.locator('#moves');
+  assert.equal(await moves.textContent(),'1');
+  assert.equal(await page.locator('#pearls').textContent(),'1/1');
+  await today.tap();
+  await page.locator('#today.returning').waitFor();
+  assert.match(await page.locator('#chapter').textContent(),/Daily dive 1/);
+  assert.equal(await moves.textContent(),'0');
+  await page.locator('#board .cell.legal').first().tap();
+  await page.waitForFunction(()=>document.querySelector('#moves').textContent==='1');
+  const at=()=>page.locator('#board .cell').evaluateAll(c=>c.findIndex(e=>e.classList.contains('activeFin')));
+  const dailyPos=await at();
+  await today.tap();
+  await page.locator('#today:not(.returning)').waitFor();
+  assert.equal(await at(),13);
+  assert.equal(await moves.textContent(),'1');
+  assert.equal(await page.locator('#pearls').textContent(),'1/1');
+  await page.keyboard.press('d');
+  await page.locator('#today.returning').waitFor();
+  assert.equal(await moves.textContent(),'1');
+  assert.equal(await at(),dailyPos);
+  await page.reload({waitUntil:'load'});
+  await page.locator('#today.returning').waitFor();
+  assert.equal(await at(),dailyPos);
+  await page.keyboard.press('d');
+  await page.locator('#today:not(.returning)').waitFor();
+  assert.equal(await at(),13);
+  await page.locator('#pause').tap();
+  await page.locator('#panel[open]').waitFor();
+  assert.doesNotMatch(await page.locator('#inside').textContent(),/Hideout|Daily/i);
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+

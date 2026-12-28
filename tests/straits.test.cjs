@@ -167,3 +167,50 @@ test('retired pair prizes carry over and can now be earned through adventure alo
  }
  assert(T.profile(data).items[57].earned);
 });
+
+test('wardrobe only pins earned items, recognises new unlocks and keeps classic and automatic distinct',()=>{
+ const data=fresh(),ext=T.change(data);
+ let a=T.profile(data);
+ assert.equal(T.wardrobe(a).selected,'auto');
+ assert.equal(T.wardrobe(a).unseen,0);
+ assert.equal(T.wearOutfit(data,'42'),false);
+ ext.wear=49;
+ assert.equal(T.wardrobe(T.profile(data)).selected,'auto');
+ assert(T.wearOutfit(data,'plain'));
+ assert.equal(T.wardrobe(T.profile(data)).selected,'plain');
+ for(let i=0;i<9;i++){
+  const d=T.stage('journey',i);
+  a=T.finish(data,d,d.opt).after;
+  const shelf=T.wardrobe(a);
+  assert.equal(shelf.items.length,8);
+  assert.equal(shelf.owned,i<4?0:i<8?1:3);
+  assert.equal(shelf.unseen,i===4?1:i===8?2:0);
+  if(i===4){
+   ext.seenOutfits=shelf.owned;
+   assert(T.wearOutfit(data,'42'));
+   assert(!T.wearOutfit(data,'43'));
+   assert(!T.wearOutfit(data,'50'));
+  }
+ }
+ const reloaded=JSON.parse(JSON.stringify(data));
+ let w=T.wardrobe(T.profile(reloaded));
+ assert.equal(w.selected,'42');assert.equal(w.unseen,2);
+ assert(T.wearOutfit(reloaded,'auto'));assert.equal(T.wardrobe(T.profile(reloaded)).selected,'auto');
+ assert.equal(T.wardrobe(T.profile(data)).selected,'42');
+});
+test('daily shortcut counts progress for the local day only, with one reward for the third dive',()=>{
+ const data=fresh(),day='2026-12-28',next='2026-12-29';
+ const status=(d=day)=>T.dailyStatus(T.profile(data),d);
+ for(let i=0;i<3;i++){
+  assert.equal(status().completed,i);
+  assert(!status().done);
+  const dive=T.stage('daily',i,day);
+  T.finish(data,dive,dive.opt);
+  T.finish(data,dive,dive.opt);
+ }
+ assert(status().done);assert.equal(T.profile(data).dailyCount,1);
+ assert(!status(next).done);assert.equal(status(next).completed,0);
+ assert(!T.unlocked(data,'daily',1,next));
+ assert(T.unlocked(data,'daily',0,next));
+ assert.equal(T.profile(data).completed,0);
+});

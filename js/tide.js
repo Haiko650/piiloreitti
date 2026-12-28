@@ -147,6 +147,30 @@ function change(data){
  if(e.v!==1)throw Error('Unknown ocean save');
  return e;
 }
+// A temporary chapter outfit is never evidence that an accessory was earned.
+function wardrobe(account){
+ const items=account.items.slice(42,50);
+ let owned=0;
+ items.forEach((g,i)=>{if(g.earned)owned|=1<<i});
+ const seen=Number.isInteger(account.ext.seenOutfits)?account.ext.seenOutfits:0;
+ const wear=account.ext.wear;
+ const selected=Number.isInteger(wear)&&items[wear-42]?.earned?String(wear):account.ext.plain?'plain':'auto';
+ return {items,owned,unseen:owned&~seen,selected};
+}
+function wearOutfit(data,choice){
+ const k=Number(choice);
+ if(choice!=='auto'&&choice!=='plain'&&
+  (!Number.isInteger(k)||k<42||k>49||!profile(data).items[k].earned))return false;
+ const e=change(data);
+ e.wear=Number.isInteger(k)?k:null;
+ e.plain=choice==='plain';
+ return true;
+}
+function dailyStatus(account,date=dayKey()){
+ const run=account.ext.daily;
+ const scores=run?.date===date?run.scores:[];
+ return {date,scores,completed:scores.length,done:scores.length===3};
+}
 function finish(data,dive,steps){
  const {mode,index,date,opt,b}=dive;
  if(!unlocked(data,mode,index,date))throw Error('Dive locked');
@@ -178,6 +202,6 @@ function finish(data,dive,steps){
   gain:after.coins-before.coins,newTicket:after.ticket&&!before.ticket,
   finds:after.items.map((g,i)=>g.earned&&!before.items[i].earned?i:-1).filter(i=>i>=0)};
 }
-const api={series,stage,profile,change,finish,dayKey,game,geometry,thresholds,worlds,atSea,unlocked,grades,bank};
+const api={series,stage,profile,change,finish,dayKey,dailyStatus,wardrobe,wearOutfit,game,geometry,thresholds,worlds,atSea,unlocked,grades,bank};
 if(root)root.Tide=api;else module.exports=api;
 })(typeof window!=='undefined'?window:null);

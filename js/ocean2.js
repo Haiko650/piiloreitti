@@ -1,4 +1,4 @@
-/* Pathle · Ocean Journey 2.8.0. No external calls, billing or ads in Basic Launch. */
+/* Pathle · Ocean Journey 2.9.0. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -17,7 +17,7 @@ let save,account,dive,b,engine,geo,trail,fin,cells,path=[],side,tip=null,pointer
 let memoryOnly=false,busy=false,view='',lastResult,toastTimer,screenTimers=[],attemptTimer;
 let sfx,muted=false,saveError='',mapStart=1;
 const later=(fn,ms)=>screenTimers.push(setTimeout(fn,ms));
-function clearView(){if(mapCleanup){mapCleanup();mapCleanup=null}pauseSwim();screenTimers.forEach(clearTimeout);screenTimers=[]}
+function clearView(){$('brand').classList.remove('dreaming');if(mapCleanup){mapCleanup();mapCleanup=null}pauseSwim();screenTimers.forEach(clearTimeout);screenTimers=[]}
 function say(t){clearTimeout(toastTimer);$('toast').textContent=t;toastTimer=setTimeout(()=>$('toast').textContent='',1700)}
 function note(hz,len=.19,delay=0,volume=.05,bend=1.03){
  if(muted||document.hidden||!window.AudioContext)return;
@@ -167,9 +167,9 @@ function suspendDive(){
  if(sfx)sfx.suspend().catch(()=>{})
 }
 window.addEventListener('pagehide',suspendDive);
-window.addEventListener('pageshow',runStep);
+window.addEventListener('pageshow',()=>{refreshToday();runStep()});
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden)suspendDive();else runStep()
+ if(document.hidden)suspendDive();else{refreshToday();runStep()}
 });
 // These are temporary region outfits. An earned and pinned item always wins.
 const chapterLooks=[45,44,42,44,43,47,44,45,46,45,43,44,48,42,48,47,49];
@@ -186,17 +186,64 @@ function localLook(){
  return chapterLooks[Math.floor((n-1)/60)];
 }
 function clothes(){
- const {wear,plain}=account.ext;
- if(Number.isInteger(wear)&&wear>=42&&wear<50&&account.items[wear]?.earned)return wear;
- return plain?null:localLook();
+ const {selected}=T.wardrobe(account);
+ return selected==='auto'?localLook():selected==='plain'?null:Number(selected);
+}
+let seenInSession=0,wardrobePage='colours',freshCards=0;
+function refreshBadge(){
+ const unread=T.wardrobe(account).unseen&~seenInSession;
+ $('wardrobeBadge').hidden=!unread;
+ $('fitNotice').textContent=unread?'New outfits in Haiko’s wardrobe':'';
+ $('dressHaiko').title=unread?'New outfits! (C)':'Haiko’s wardrobe (C)';
+}
+let firstWish=true,lastWish='';
+function dream(){
+ const id=dive.mode+'.'+dive.index;
+ const n=dive.index-2;
+ const milestone=dive.mode==='journey'&&(n===1||n>0&&(n%60===1||n===1000));
+ const show=firstWish||milestone&&lastWish!==id;
+ firstWish=false;
+ const brand=$('brand');
+ brand.classList.remove('dreaming');
+ if(show){
+  lastWish=id;
+  const left=account.fare-account.coins;
+  $('wish').textContent=account.ticket?'I’ve got my Moon ticket!':left<=0?'My fare is saved! Next stop, Launch Lagoon.':
+   account.cleared>0?number(left)+' more coins for my Moon ticket!':'I’ll sell pearls for a ticket to the Moon!';
+  brand.classList.add('dreaming');
+  later(()=>brand.classList.remove('dreaming'),10000);
+ }
+}
+function refreshToday(){
+ if(!dive)return;
+ const {completed,done}=T.dailyStatus(account);
+ const daily=dive.mode==='daily';
+ const label=daily?'Back to previous dive':'Daily Challenge · '+completed+' of 3 complete';
+ const button=$('today');
+ button.title=label+' (D)';
+ button.setAttribute('aria-label',label);
+ button.dataset.progress=completed;
+ button.classList.toggle('returning',daily);
+ $('dailySymbol').setAttribute('href',daily?'#i-back':done?'#i-check':'#i-today');
+ $('todayLabel').textContent=daily?'Back':'Daily';
+}
+let midnightTimer;
+function updateDay(){
+ clearTimeout(midnightTimer);
+ refreshToday();
+ if(view==='daily'&&dailyDate!==T.dayKey())daily();
+ const now=new Date();
+ midnightTimer=setTimeout(updateDay,new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now+250);
 }
 function theme(){
+ refreshBadge();refreshToday();
  const option=looks[account.ext.look]||looks[0];
  const ext=account.ext;
  document.body.classList.toggle('lite',!!ext.lite);
  document.body.classList.toggle('contrast',!!ext.contrast);
- $('hat').innerHTML=art.goggles(clothes());
- $('hat').dataset.style=clothes()??'plain';
+ const gear=clothes();
+ $('hat').innerHTML=art.goggles(gear);
+ $('hat').dataset.style=gear??'plain';
  $('suit').style.setProperty('--swatch',option[1]);
  board.style.setProperty('--wake',art.wake[ext.trail-50]||option[1]);board.style.setProperty('--tint',option[2]);
 }
@@ -310,7 +357,10 @@ function paint(){
 function restoreFocus(){if(!panel.open)board.focus({preventScroll:true})}
 function begin(mode,index,steps=[],day=T.dayKey(),pending=[]){
  if(!T.unlocked(save,mode,index,day))return;
- if(dive&&(dive.mode!==mode||dive.index!==index))freezeRun();
+ if(dive&&mode==='daily'&&dive.mode!=='daily'&&!engine.won(path.at(-1))){
+  record('beforeDaily',{mode:dive.mode,index:dive.index});
+ }
+ if(dive&&(dive.mode!==mode||dive.index!==index||mode==='daily'&&day!==dive.date))freezeRun();
  clearView();remaining=[];view='';panel.close();busy=false;lastResult=null;
  dive=T.stage(mode,index,day);b=dive.b;engine=T.game(b);path=[engine.initial];tip=null;
  for(const j of steps.slice(0,10000)){
@@ -320,7 +370,7 @@ function begin(mode,index,steps=[],day=T.dayKey(),pending=[]){
  document.body.dataset.sea=String(dive.region);
  document.body.classList.toggle('large',b.width!==b.height);
  $('chapter').textContent=dive.label;$('where').textContent=dive.title;
- $('toast').textContent='';renderBoard();restoreFocus();
+ $('toast').textContent='';renderBoard();dream();restoreFocus();
  if(path.length===steps.length+1&&Array.isArray(pending)&&pending.length<=10000)queued(pending);
  freezeRun();
 }
@@ -463,7 +513,7 @@ document.addEventListener('keydown',e=>{
   const [x,y]=geo.xy(path.at(-1).at);move(geo.index(x+dir[0],y+dir[1]));return;
  }
  if(e.repeat)return;
- const a={z:'undo',r:'retry',h:'hint',m:'map',c:'style',escape:'menu'}[e.key.toLowerCase()];
+ const a={z:'undo',r:'retry',h:'hint',m:'map',c:'style',d:'today',escape:'menu'}[e.key.toLowerCase()];
  if(a){e.preventDefault();action(a)}
 });
 new ResizeObserver(()=>renderBoard(false)).observe(stage);
@@ -509,6 +559,7 @@ function inkTrade(first,gain,rate){
  <div class="trade"><span>${receipt}</span><b>${gain?'+'+gain+(gain===1?' coin':' coins'):'No extra coins'}</b></div></div></section>`
 }
 function victory(result,returning=false){
+ refreshToday();refreshBadge();
  const {first,previous,rating,improved,gain,finds,newTicket}=result;
  const {mode,index,opt}=dive,n=index-2;
  const done=account.cleared===1000;
@@ -537,14 +588,19 @@ function victory(result,returning=false){
   actions+=index<=32?btn('lesson:'+(index+8),'Next crossing','primary'):btn('expeditions','More expeditions','primary');
   actions+=btn('journey','Continue adventure');
  }else if(mode==='bonus'){
-  lines=`<div class="trade">${icon('star')}<b>${first?'Reef star earned!':'Reef star banked'}</b></div><p>${account.stars} / 200 stars · Colours unlock in the Hideout.</p>`;
-  actions+=btn('continue','Continue journey','primary')+btn('hut','See colours');
+  lines=`<div class="trade">${icon('star')}<b>${first?'Reef star earned!':'Reef star banked'}</b></div><p>${account.stars} / 200 stars · Tap Haiko for fin colours.</p>`;
+  actions+=btn('continue','Continue journey','primary')+btn('finShop','See colours');
  }else{
   const sum=account.ext.daily.scores.reduce((a,b)=>a+b,0);
   lines=`<p>${index===2?'Daily complete · '+sum+' moves. Come back tomorrow!':'Today’s total · '+sum+' moves'}</p>`;
-  actions+=index<2&&dive.date===T.dayKey()?btn('daily:'+(index+1),'Next daily dive','primary'):btn('continue','Continue journey','primary');
+  const next=index<2&&dive.date===T.dayKey();
+  if(next)actions+=btn('daily:'+(index+1),'Next daily dive','primary');
+  actions+=btn('dailyBack','Back to previous dive',next?'':'primary');
+  if(!next)actions+=btn('daily','Today’s results');
  }
- if(finds.length&&!newTicket)lines+=btn('found:'+finds[0],gift(finds[0])+'Found · '+account.items[finds[0]].title,'found');
+ const newFit=finds.find(i=>i>=42&&i<50);
+ if(newFit&&!newTicket)lines+=btn('newFit',gift(newFit)+'New outfit · '+account.items[newFit].title,'found newFit');
+ else if(finds.length&&!newTicket)lines+=btn('found:'+finds[0],gift(finds[0])+'Found · '+account.items[finds[0]].title,'found');
  if(improved)lines+=`<p class="minor">New record · ${previous-rating.score} fewer moves</p>`;
  const scene=mode==='journey'&&gain>0&&!returning&&!reduced()&&!account.ext.lite;
  const buttons=`<div class="stack resultActions">${actions}<div class="row">${btn('retry','Try again')}${btn('map','Map')}</div></div>`;
@@ -579,7 +635,6 @@ function menu(){
  <div class="stack"><div class="stack">${btn('resume','Continue · '+dive.title,'primary')}</div>
  ${dive.mode!=='journey'?btn('journey','Return to adventure'):''}
  <div class="row">${btn('map',icon('map')+'Adventure')}${btn('challenges',icon('star')+'Challenges')}</div>
- <div class="row">${btn('hut',icon('hut')+'Hideout')}${btn('daily',icon('star')+'Daily dives')}</div>
  <div class="row">${btn('settings',icon('options')+'Settings')}${btn('guide',icon('guide')+'How to play')}</div></div>
  <p class="minor">${memoryOnly?(saveError||'Session only. Progress cannot be saved here.'):'Progress saves on this device.'}</p>`,{kicker:'Pathle',cls:'hub'});
 }
@@ -593,10 +648,9 @@ function settings(){
 }
 let challengeBack='menu',guideBack='menu';
 function challenges(){
- const saved=['daily','bonus','strait'].map(m=>currentRun(m)).filter(r=>r?.steps.length).map(r=>btn('slot:'+r.mode,'Resume · '+T.stage(r.mode,r.index,r.date).title+' · '+r.steps.length+(r.steps.length===1?' move':' moves'),'saved')).join('');
+ const saved=['bonus','strait'].map(m=>currentRun(m)).filter(r=>r?.steps.length).map(r=>btn('slot:'+r.mode,'Resume · '+T.stage(r.mode,r.index,r.date).title+' · '+r.steps.length+(r.steps.length===1?' move':' moves'),'saved')).join('');
  show('challenges','Challenges',`<div class="stack">${saved}
- ${btn('daily','Daily dives','primary')}
- ${btn('expeditions','Expeditions · '+Object.keys(account.ext.straits||{}).length+' / 40')}
+ ${btn('expeditions','Expeditions · '+Object.keys(account.ext.straits||{}).length+' / 40','primary')}
  ${btn('reefs','Bonus reefs · '+account.stars+' / 200')}</div>
  <p class="minor">Learn new moves in Expeditions. Each five adventure dives open a bonus reef.</p>`,{back:challengeBack})
 }
@@ -633,25 +687,44 @@ function guide(){
  </div>
  ${btn('resume','Back to dive','primary')}
  <details class="rules" ${dive.mode==='strait'?'open':''}><summary>Expedition tiles</summary><ul>${rules.join('')}</ul></details>
- <p class="minor">Arrows to swim · Z Undo · H Hint · R Restart · M Map · C Colours</p>
+ <p class="minor">Arrows to swim · Z Undo · H Hint · R Restart · M Map · C Wardrobe · D Daily</p>
  ${btn('story','Haiko’s story')}`,{back:guideBack});
 }
+let storyBack='guide';
 function story(){
- show('story','A ticket to the Moon',`<div class="storyart"><img src="images/haiko-swimming-menu.webp" alt="Haiko"></div>
- <p>Every night Haiko watches the Moon ripple on the water. “What would it be like to swim up there?”</p>
+ show('story','A ticket to the Moon',`<div class="wishScene"><span class="wishHaiko"><img src="images/haiko-swimming-menu.webp" alt="Haiko">${art.goggles(clothes())}</span><img src="images/moon-dream.webp" alt="A rocket flying to the Moon"></div>
+ <p>“Every night I see the Moon in the water. I want to swim up there!”</p>
  <div class="storyInk"><img src="images/ink.webp" alt="Ink the pearl dealer"><p>“Psst! Bring me pearls, kid. One coin each for blue, two for silver, three for gold.”</p></div>
- <p>Ink pays the difference on a better sale. Haiko needs 7,000 coins for a ticket. The rocket waits at Launch Lagoon, dive 1,000.</p>
- ${btn('resume','Let’s dive','primary')}`,{back:'guide',kicker:'Haiko’s dream'});
+ <p>Haiko sells pearls to Ink to buy a Moon ticket. The rocket leaves from Launch Lagoon at dive 1,000.</p>
+ ${ticketCard()}
+ ${btn('resume','Let’s dive','primary')}`,{back:storyBack,kicker:'Haiko’s dream',cls:'moonStory'});
+}
+let dailyDate='';
+function startDaily(){
+ if(dive.mode==='daily')return leaveDaily();
+ const {done,completed,date}=T.dailyStatus(account);
+ const existing=currentRun('daily');
+ if(existing?.steps.length||existing?.pending?.length)return resumeMode('daily');
+ if(done)return daily();
+ runFrom('daily',completed,date);
+}
+function leaveDaily(){
+ const prior=recall('beforeDaily');
+ if(prior&&['journey','strait','bonus'].includes(prior.mode)&&Number.isInteger(prior.index)&&T.unlocked(save,prior.mode,prior.index)){
+  return runFrom(prior.mode,prior.index);
+ }
+ resumeMode('journey');
 }
 function daily(){
- const today=T.dayKey(),scores=account.ext.daily?.date===today?account.ext.daily.scores:[];
+ const {date,scores,completed,done}=T.dailyStatus(account);
+ dailyDate=date;
  const items=['Easy','Medium','Hard'].map((k,i)=>btn('daily:'+i,
-  `<b>${k}</b> <span>${scores[i]?scores[i]+' moves':i===scores.length?'Dive in':'Locked'}</span>`,'dailyRow '+(i===scores.length?'primary':''),i>scores.length?'disabled':'')).join('');
- show('daily','Daily dives',`<p>Three new routes every day. Finish all three to add a day to your collection.</p>
+  `<b>${k}</b> <span>${scores[i]?scores[i]+' moves':i===completed?'Dive in':'Locked'}</span>`,'dailyRow '+(i===completed?'primary':''),i>completed?'disabled':'')).join('');
+ show('daily','Daily Challenge',`<p>Finish all three dives to earn a day towards the Luminous Pearl.</p>
  <div class="stack">${items}</div><div class="trade">${gift(16)}<b>${account.items[16].earned?'Luminous Pearl earned':account.dailyCount+' / 7 days'}</b></div>
- <p class="minor">${scores.length===3?'Best total · '+scores.reduce((a,b)=>a+b,0)+' moves. ':''}New dives at local midnight.</p>`,{kicker:today,back:'challenges'});
+ <p class="minor">${done?'Best total · '+scores.reduce((a,b)=>a+b,0)+' moves. ':''}New dives at local midnight.</p>
+ ${btn(dive.mode==='daily'?'dailyBack':'resume','Back to dive',done?'primary':'')}`,{kicker:date,back:dive.mode==='daily'?'dailyBack':'resume'});
 }
-
 function map(start){
  const focus=Math.min(account.cleared+1,1000),at=Math.max(1,Math.min(start??focus,1000));
  const jump=T.worlds.map((world,w)=>{
@@ -725,32 +798,74 @@ function hut(i=account.ext.show??0){
  const dress=i>=42&&i<50,trailItem=i>=50&&i<56,prop=dress?'wear':'trail';
  const equip=(dress||trailItem)&&g.earned?btn('equip:'+i,ext[prop]===i?(dress?'Auto':'Remove'):'Wear','primary'):'';
  show('hut','Haiko’s Hideout',`${ticketCard()}
- <div id="homeCove"><button class="resident" data-go="colours" aria-label="Change fin colour"><img src="images/haiko-swimming-menu.webp" alt="">${art.goggles(clothes())}</button>${room}</div>
+ <div id="homeCove"><button class="resident" data-go="colours" aria-label="Open Haiko’s wardrobe"><img src="images/haiko-swimming-menu.webp" alt="">${art.goggles(clothes())}</button>${room}</div>
  <div class="featured">${gift(i)}<div><h3>${g.title}</h3><span>${name}</span></div>${equip}</div>
  <div class="row pagers">${btn('item:'+((page+4)%5*12),'‹','', 'aria-label="Previous treasures"')}<span>${page+1} / 5</span>${btn('item:'+((page+1)%5*12),'›','','aria-label="More treasures"')}</div>
- <div class="shelf">${items}</div><div class="row">${btn('colours','Fin colours · '+account.stars,'primary')}${btn(account.ticket?'launch':'daily',account.ticket?'Replay flight':'Daily dives')}</div>`,
+ <div class="shelf">${items}</div><div class="row">${btn('colours',icon('tee')+'Wardrobe','primary')}${account.ticket?btn('launch','Replay flight'):''}</div>`,
  {kicker:account.items.filter(o=>o.earned).length+' / 60 treasures',cls:'wide room',back:hutBack});
 }
 let selected=0,mapBack='resume',hutBack='resume';
 
 
 let styleBack='resume';
-function colours(){
+function openWardrobe(back,tab){
+ styleBack=back;
+ freshCards=T.wardrobe(account).unseen&~seenInSession;
+ wardrobe(tab||(freshCards?'outfits':wardrobePage));
+}
+function wardrobe(tab){
+ const isGear=tab==='outfits',switching=view==='colours';
+ wardrobePage=isGear?'outfits':'colours';
+ const {items,owned,selected}=T.wardrobe(account);
+ const count=items.filter(o=>o.earned).length;
  const chosen=account.ext.look||0;
  const options=[0,5,6,1,2,3,4].map(i=>{
   const [name,,angle,stars]=looks[i],locked=account.stars<stars;
   return btn('look:'+i,`<img src="images/skins/haiko-fin.webp" alt="" style="filter:hue-rotate(${angle})"><b>${name}</b>${locked?'<small>'+stars+' ★</small>':''}`,'finOpt',(locked?'disabled ':'')+'aria-pressed="'+(chosen===i)+'"');
  }).join('');
- const worn=account.ext.wear,plain=account.ext.plain;
- const items=[['auto','By level'],['plain','Classic'],...account.items.slice(42,50).map((item,i)=>[String(42+i),item.title,item.earned]).filter(it=>it[2])];
- const dress=items.map(([id,name])=>{
-  const active=String(worn)===id||(!Number.isInteger(worn)&&id===(plain?'plain':'auto'));
-  return btn('outfit:'+id,name,'wardrobeOpt','aria-pressed="'+active+'"');
- }).join('');
- show('colours','Fin colours',`<div class="finPicker">${options}</div>
- <p class="minor">Earn more colours on bonus reefs · ${account.stars} ★</p>
- <h3>Haiko’s outfit</h3><div class="wardrobe">${dress}</div>
- ${btn('resume','Back to dive','primary')}`,{back:styleBack,cls:'closet'});
+ const tabBtn=(key,title)=>{
+  const active=key===wardrobePage;
+  return btn('styleTab:'+key,title,'styleTab',`id="tab-${key}" role="tab" aria-selected="${active}" tabindex="${active?0:-1}" aria-controls="pane-${key}"`);
+ };
+ const tabs=`<div role="tablist" aria-label="Haiko’s wardrobe" class="styleTabs">
+ ${tabBtn('colours','Fin colours')}
+ ${tabBtn('outfits','Outfits <small>'+count+'/8</small>'+(!isGear&&(freshCards&~seenInSession)?'<i class="tabSpark">!</i>':''))}
+ </div>`;
+ const fitOption=(id,title)=>btn('outfit:'+id,title,'fitMode','aria-pressed="'+(selected===id)+'"');
+ const gear=isGear?items.map((item,i)=>{
+  const id=42+i,newItem=!!(freshCards&(1<<i));
+  const subtitle=newItem?'New':!item.earned?item.how.replace('Finish dive ','Dive '):selected===String(id)?'Wearing':'';
+  return btn('outfit:'+id,`<span class="fitSprite"><img src="images/haiko-swimming-menu.webp" alt="">${art.goggles(id)}</span>
+   <b>${item.title}</b><small>${!item.earned?icon('lock'):''}${subtitle}</small>`,
+   'fitCard'+(newItem?' fresh':''),(item.earned?'':'disabled ')+'aria-pressed="'+(selected===String(id))+'"');
+ }).join(''):'';
+ const panelContent=isGear?`<div class="fitModes">${fitOption('auto','By level')}${fitOption('plain','Classic')}</div>
+  <div class="fitGrid">${gear}</div>
+  <p class="minor">${count?'Choose an outfit to keep wearing it across dives.':'Finish adventure dive 2 to earn your first outfit.'}</p>`:
+  `<div class="finPicker">${options}</div>
+  <p class="minor">Earn more colours on bonus reefs · ${account.stars} ★</p>`;
+ show('colours','Haiko’s wardrobe',`${tabs}<div id="pane-${wardrobePage}" role="tabpanel" aria-labelledby="tab-${wardrobePage}">${panelContent}</div>
+  <div id="pane-${isGear?'colours':'outfits'}" role="tabpanel" hidden></div>`,{back:styleBack,cls:'closet '+(isGear?'fitting':'palette')});
+ const current=$('tab-'+wardrobePage);
+ current.focus({preventScroll:true});
+ if(switching)panel.scrollTop=0;
+ if(isGear&&(freshCards&~seenInSession)){
+  seenInSession|=owned;
+  refreshBadge();
+  persist(data=>{const e=T.change(data);e.seenOutfits=(e.seenOutfits|0)|owned});
+ }
+}
+box.addEventListener('keydown',e=>{
+ if(view!=='colours'||e.target.getAttribute('role')!=='tab')return;
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ e.preventDefault();e.stopPropagation();
+ wardrobe(e.key==='Home'?'colours':e.key==='End'?'outfits':wardrobePage==='colours'?'outfits':'colours');
+});
+function finishStyle(){
+ theme();
+ if(view!=='colours')return;
+ if(styleBack==='hut')hut(selected);
+ else closePage();
 }
 function reduced(){return reduce.matches||!!account?.ext.lowMotion}
 function showLaunch(){
@@ -783,12 +898,18 @@ async function action(key){
  case 'continue':onward();break;
  case 'menu':menu();break;
  case 'guide':if(view!=='story')guideBack='menu';guide();break;
- case 'story':story();break;
+ case 'story':storyBack='guide';story();break;
+ case 'dream':storyBack='resume';story();break;
+ case 'today':startDaily();break;
+ case 'dailyBack':leaveDaily();break;
  case 'chart':mapBack='resume';map();break;
  case 'home':hutBack='resume';hut();break;
  case 'extras':challengeBack='resume';challenges();break;
  case 'rules':guideBack='resume';guide();break;
- case 'style':styleBack='resume';colours();break;
+ case 'style':openWardrobe('resume');break;
+ case 'styleTab':wardrobe(arg);break;
+ case 'newFit':openWardrobe('resume','outfits');break;
+ case 'finShop':openWardrobe('resume','colours');break;
  case 'settings':settings();break;
  case 'lite':case 'contrast':case 'liveDrag':await toggleOption(cmd);break;
  case 'challenges':if(view==='menu')challengeBack='menu';challenges();break;
@@ -802,7 +923,7 @@ async function action(key){
   map(view==='lessons'?mapStart:undefined);break;
  case 'lessons':lessons();break;
  case 'daily':
-  if(arg===undefined||!T.unlocked(save,'daily',k))daily();
+  if(arg===undefined||view==='daily'&&dailyDate!==T.dayKey()||!T.unlocked(save,'daily',k))daily();
   else runFrom('daily',k);
   break;
  case 'hut':
@@ -816,20 +937,24 @@ async function action(key){
  case 'place':await decorate(selected,k);break;
  case 'equip':
   if(account.items[k]?.earned&&k>=42&&k<56){
-   const p=k<50?'wear':'trail';
-   await persist(data=>{const e=T.change(data);e[p]=e[p]===k?null:k;e.show=k});
+   await persist(data=>{
+    const e=T.change(data);
+    if(k<50)T.wearOutfit(data,e.wear===k?'auto':String(k));
+    else e.trail=e.trail===k?null:k;
+    e.show=k;
+   });
    theme();if(view==='hut')hut(k);
   }break;
- case 'colours':styleBack='hut';colours();break;
+ case 'colours':openWardrobe('hut');break;
  case 'look':
   if(looks[k]&&account.stars>=looks[k][3]){
    await persist(data=>{T.change(data).look=k});
-   theme();if(view==='colours')closePage();
+   finishStyle();
   }break;
  case 'outfit':
   if(arg==='auto'||arg==='plain'||(k>=42&&k<=49&&account.items[k]?.earned)){
-   await persist(data=>{const e=T.change(data);e.wear=Number.isInteger(k)?k:null;e.plain=arg==='plain'});
-   theme();if(view==='colours')closePage();
+   await persist(data=>T.wearOutfit(data,arg));
+   finishStyle();
   }break;
  case 'sound':
   muted=!muted;if(!muted)chord(465);else if(sfx)sfx.suspend().catch(()=>{});
@@ -934,6 +1059,7 @@ async function boot(){
   temporary('Storage unavailable. Any earlier save has been left intact.');
   save=schema.createEmptySave();account=T.profile(save);
  }finally{clearTimeout(timeout)}
+ updateDay();
  muted=save.settings.sound===false;
  document.body.classList.toggle('low',reduced());
  try{
@@ -943,7 +1069,7 @@ async function boot(){
    begin(last.mode,last.index,last.steps,last.date,last.pending);return;
   }
  }catch{}
- begin('journey',Math.min(account.completed,1002));
+ runFrom('journey',Math.min(account.completed,1002));
  if(account.ticket)hut(15);
 }
 boot().catch(()=>{ $('goal').textContent='Unable to open this dive. Reload to try again.' });

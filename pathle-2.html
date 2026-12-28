@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#003968">
-<meta name="application-version" content="2.8.0">
+<meta name="application-version" content="2.9.0">
 <title>Pathle · Ocean Journey</title>
 <meta name="description" content="Plot a course through coral reefs, collect every pearl and help Haiko buy a ticket to the Moon.">
 <link rel="icon" href="images/skins/haiko-fin.webp">
@@ -19,11 +19,12 @@
 <script defer src="js/dive-values.js"></script>
 <script defer src="js/pearl-bank.js"></script>
 <script defer src="js/straits.js?v=2.8.0"></script>
-<script defer src="js/tide.js?v=2.8.0"></script>
+<script defer src="js/tide.js?v=2.9.0"></script>
 <link rel="stylesheet" href="cg/voyage27.css?v=2.8.0">
 <link rel="stylesheet" href="cg/voyage28.css?v=2.8.0">
+<link rel="stylesheet" href="cg/voyage29.css?v=2.9.0">
 <script defer src="js/reef-art.js?v=2.8.0"></script>
-<script defer src="js/ocean2.js?v=2.8.0"></script>
+<script defer src="js/ocean2.js?v=2.9.0"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -43,15 +44,23 @@
  <symbol id="i-key" viewBox="0 0 32 32"><circle cx="10" cy="10" r="7"/><path d="M15 15 28 28m-5-5 4-4m-1 7 3-3"/></symbol>
  <symbol id="i-flow" viewBox="0 0 32 32"><path d="m5 5 10 11L5 27M17 5l10 11-10 11"/></symbol>
  <symbol id="i-check" viewBox="0 0 32 32"><path d="m5 17 7 7L27 8"/></symbol>
+ <symbol id="i-today" viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="23" rx="5" fill="#ffffdf"/><path d="M3 12H29M10 3V8M22 3V8"/><path fill="#f8a51c" stroke-width="1.5" d="M16 14l2 4 5 .6-3.5 3.2.9 4.3-4.4-2.2-4.4 2.2.9-4.3L9 18.6l5-.6Z"/></symbol>
+ <symbol id="i-back" viewBox="0 0 32 32"><path d="M13 5 3 15l10 10M4 15h15q9 0 9 10"/></symbol>
+ <symbol id="i-tee" viewBox="0 0 32 32"><path fill="#eafffb" stroke="#034976" stroke-width="2" d="M10 4 2 9l4 7 4-2v14h13V14l4 2 3-7-8-5C21 10 12 10 10 4Z"/><path d="M11 23h10" stroke="#17bccf" stroke-width="2"/></symbol>
 </defs></svg>
 <div id="water" aria-hidden="true"><div class="rays"></div><div class="shoal"></div><div class="bubbles" id="bubbles"></div></div>
 <main id="ocean">
 
  <section id="heads" aria-label="Dive progress">
-  <div id="brand"><img class="logo" src="images/pathle-logo.webp" alt="Pathle"></div>
-  <button type="button" class="mascot" id="dressHaiko" data-go="style" aria-label="Change fin colour and outfit" title="Fin colour and outfit (C)">
+  <button id="brand" data-go="dream" aria-label="Haiko’s dream. Read the story" aria-describedby="wish" title="Haiko’s dream">
+   <img class="logo" src="images/pathle-logo.webp" alt="Pathle">
+   <span class="thought"><img src="images/moon-dream.webp" alt=""><span id="wish">I’ll sell pearls for a ticket to the Moon!</span></span>
+  </button>
+  <button type="button" class="mascot" id="dressHaiko" data-go="style" aria-label="Change fin colour and outfit" title="Haiko’s wardrobe (C)" aria-describedby="fitNotice">
    <span id="suit"><img id="haiko" draggable="false" src="images/haiko-swimming-menu.webp" alt=""><span id="hat"></span></span>
-   <span class="colourWheel" aria-hidden="true"></span>
+   <span class="colourWheel" aria-hidden="true"><svg><use href="#i-tee"/></svg></span>
+   <span id="wardrobeBadge" class="spark" aria-hidden="true" hidden>!</span>
+   <span id="fitNotice" class="screenReader"></span>
   </button>
   <nav id="quick" aria-label="Shortcuts">
    <button data-go="chart" title="Map (M)" aria-label="Adventure map"><svg aria-hidden="true"><use href="#i-map"/></svg><span>Map</span></button>
@@ -74,7 +83,12 @@
   <button data-go="undo" aria-label="Undo last move (Z)" title="Undo (Z)"><svg><use href="#i-undo"/></svg>Undo</button>
   <button data-go="hint" aria-label="Hint (H)" class="light" title="Hint (H)"><svg><use href="#i-hint"/></svg>Hint</button>
   <button data-go="retry" aria-label="Restart dive (R)" title="Restart (R)"><svg><use href="#i-retry"/></svg>Restart</button>
-<button id="pause" aria-label="Pause and menu" data-go="menu"><svg><use href="#i-menu"/></svg>Menu</button>
+  <button type="button" id="today" data-go="today" aria-label="Daily Challenge" title="Daily Challenge (D)">
+   <svg aria-hidden="true"><use id="dailySymbol" href="#i-today"/></svg>
+   <span id="todayLabel">Daily</span>
+   <span class="pearlsToday" aria-hidden="true"><i></i><i></i><i></i></span>
+  </button>
+  <button id="pause" aria-label="Pause and menu" data-go="menu"><svg><use href="#i-menu"/></svg>Menu</button>
  </nav>
 </main>
 <div id="soundless" role="status" hidden>Session only · progress can’t be saved here</div>

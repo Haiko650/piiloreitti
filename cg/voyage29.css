@@ -1,0 +1,178 @@
+/* Ocean Journey 2.9 · Haiko's wardrobe, Moon wish and daily dives */
+.screenReader{clip-path:inset(50%);white-space:nowrap;position:absolute;overflow:hidden;width:1px;height:1px}
+#dressHaiko .colourWheel{display:grid;place-items:center;right:4%;bottom:4%;width:clamp(34px,6dvh,54px);isolation:isolate}
+#dressHaiko .colourWheel:after{inset:10%;background:radial-gradient(circle at 50% 25%,#18afca,#055996 66%,#052554);z-index:-1}
+.colourWheel svg{width:63%;height:63%;filter:drop-shadow(0 1px 1px #02355b)}
+.spark,.tabSpark{position:absolute;display:grid;place-items:center;border:2px solid #fff9a4;border-radius:50%;color:white;
+ background:radial-gradient(circle at 40% 15%,#ffb981 0%,#ff5e3b 27%,#f1254c 58%,#af0631 91%);
+ box-shadow:0 2px 0 #8e2341,0 3px 6px #00234b99;font-weight:1000;font-style:normal;text-shadow:0 1px #9f1831;line-height:1;pointer-events:none}
+#wardrobeBadge{width:clamp(22px,3.8dvh,33px);aspect-ratio:1;right:1%;bottom:calc(4% + clamp(20px,3.7dvh,34px));font-size:clamp(16px,2.4dvh,22px);animation:newDress 1.65s ease-in-out 4}
+#dressHaiko:has(#wardrobeBadge:not([hidden])) .colourWheel{box-shadow:0 0 0 3px #ffd325,0 0 16px #fff697,0 5px #05578b}
+@keyframes newDress{0%,34%,100%{transform:translateY(0)}12%{transform:translateY(-4px) scale(1.16) rotate(7deg)}24%{transform:translateY(0) scale(.96)}}
+#brand{container-type:inline-size;border:none;background:none;box-shadow:none;padding:0;position:relative;cursor:pointer;min-height:0;max-width:415px;border-radius:24px}
+#brand .logo{transition:opacity .28s}
+#brand .thought{position:absolute;inset:3% 3% 10%;display:flex;justify-content:center;align-items:center;padding:5px 5%;gap:3%;
+ border-radius:42% 45% 45% 38% / 52% 47% 50% 48%;background:radial-gradient(ellipse at 38% -25%,#7062c1,#154591 60%,#08386e);
+ box-shadow:inset 0 3px 12px #a0edff73,0 4px #0e548cb3,0 6px 12px #00102d7a;border:3px solid #e8ffff;
+ transform-origin:75% 100%;transform:scale(.75);opacity:0;pointer-events:none;transition:opacity .21s,transform .28s}
+#brand .thought:before,#brand .thought:after{content:"";position:absolute;bottom:-10%;right:22%;height:19%;aspect-ratio:1;background:radial-gradient(circle at 35% 22%,white,#aeecff 67%,#3687cd);border-radius:50%;box-shadow:0 2px 4px #044482}
+#brand .thought:after{height:10%;bottom:-22%;right:26%}
+#brand .thought img{display:block;width:39%;max-height:96%;filter:drop-shadow(0 2px 3px #041957)}
+#brand #wish{display:block;width:58%;font-size:clamp(14px,min(2.2dvh,1.52vw),21px);line-height:1.15;letter-spacing:-.02em;text-align:left;text-wrap:balance;font-weight:850}
+#brand.dreaming .thought{transform:scale(1);opacity:1}
+#brand.dreaming .logo{opacity:0}
+#brand.dreaming .thought img{animation:driftMoon 3.5s ease-in-out 3}
+@keyframes driftMoon{50%{transform:translate(1%,-4%) rotate(-5deg)}}
+#panel.moonStory .wishScene{display:flex;align-items:center;gap:7%;padding:5px 3%;min-height:90px;background:radial-gradient(ellipse at 70% 50%,#6746b6,#102964 61%,#041f49);border-radius:20px;box-shadow:inset 0 1px #77f3ff77,inset 0 -3px #001c3d}
+.wishScene .wishHaiko,.wishScene>img{width:50%;position:relative;display:block;filter:drop-shadow(0 4px 4px #02295d)}
+.wishScene .wishHaiko img{display:block;width:100%}
+.wishScene>img{width:41%}
+.moonStory .storyInk{border-radius:17px;padding:8px;background:#08285e}
+.moonStory .storyInk img{max-width:104px}
+.moonStory .storyInk p{text-align:left;font-size:15px}
+.moonStory #inside{gap:12px}
+#homeCove~.row:last-child .primary{display:flex;align-items:center;justify-content:center;gap:9px}
+#inside .newFit{border:2px solid #ffdc65;background:linear-gradient(120deg,#5b3299,#193e81 80%);color:#fff3ce}
+/* Daily remains a large tap target on both edges of the orientation break. */
+#dock #today{padding:3px 0;gap:2px;order:0;position:relative;margin:0;
+ background:radial-gradient(ellipse at 50% -2%,#fffda5,transparent 58%),linear-gradient(#ffeb82,#ffca31 47%,#ffaf1d 53%,#fc8d1c);
+ border-color:#fff8bb;color:#593209;text-shadow:0 1px #fff8ae;
+ box-shadow:inset 0 2px 0 #ffffe3,inset 0 -3px #f07c12,0 4px #8f4211,0 6px 10px #002a5677}
+#dock #today svg{height:43%;width:54%;stroke-width:2.4;filter:drop-shadow(0 1px #c47409)}
+#todayLabel{line-height:1.05;font-weight:950}
+.pearlsToday{display:flex;justify-content:center;gap:4px;padding-top:1px}
+.pearlsToday i{width:clamp(5px,.95dvh,9px);aspect-ratio:1;display:block;border-radius:50%;background:#915113;box-shadow:inset 0 1px 2px #4e2307,0 1px #fff6a1}
+#today[data-progress="1"] i:nth-child(1),#today[data-progress="2"] i:nth-child(-n+2),#today[data-progress="3"] i{background:radial-gradient(circle at 30% 20%,white 12%,#deffff,#86ceff);box-shadow:0 0 0 1px #0a6e7c,0 1px #05456a}
+#dock #today[data-progress="3"],#dock #today.returning{background:linear-gradient(#20dcca,#0db9ad 49%,#009b9c 51%,#027883);color:white;border-color:#a6fff7;box-shadow:inset 0 2px #edfff799,0 4px #014a6d,0 6px 12px #00284f80;text-shadow:0 1px 1px #014354}
+#dock #today:is([data-progress="3"],.returning) svg{filter:none}
+#dock #today.returning .pearlsToday{display:none}
+@media(min-aspect-ratio:11/10) {
+ #dock{gap:clamp(7px,2dvh,21px)}
+ #dock #pause{margin-bottom:1.8dvh}
+}
+@media(min-aspect-ratio:11/10) and (max-height:555px){
+ #dock button,#dock #today,#dock #pause{height:clamp(46px,15dvh,72px);font-size:clamp(11px,3.4dvh,15px);border-radius:15px}
+ #dock #pause{margin-bottom:1.3dvh}
+ #dock #today svg{height:38%}
+ #dock #today{gap:1px}
+ #dressHaiko .colourWheel{width:25px;right:1.5%;bottom:0}
+ #wardrobeBadge{height:17px;width:17px;font-size:12px;bottom:21px;right:0}
+}
+@media(min-aspect-ratio:11/10) and (max-width:940px),(min-aspect-ratio:11/10) and (max-height:585px){
+ #brand #wish{display:none}
+ #brand .thought img{width:82%;height:92%}
+ #brand .thought{inset:0 9% 12%;padding:3px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:515px) {
+ #heads,body.large #heads{display:grid;grid-template-columns:37% 60%;grid-template-rows:minmax(44px,20dvh) auto auto auto;gap:clamp(5px,1.8dvh,9px) 3%;align-content:center;justify-items:center}
+ #heads #brand{display:flex;width:100%;height:100%;grid-row:1;grid-column:1}
+ #heads #brand .logo{width:100%}
+ #heads #dressHaiko{height:100%;grid-row:1;grid-column:2}
+ #heads #quick,#heads #mission,#heads #meters{grid-column:1/-1}
+ #heads #quick{grid-row:2}
+ #heads #mission{grid-row:3}
+ #heads #meters{grid-row:4}
+}
+@media(max-aspect-ratio:11/10) {
+ #dock{grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.6vw,12px);max-width:640px}
+ #dock button,#dock #today,#dock #pause{font-size:clamp(12px,3.35vw,16px);min-height:48px;line-height:1.06;border-radius:clamp(14px,4.4vw,20px)}
+ #dock #today{order:0;gap:1px}
+ #dock #today svg{height:42%}
+ #dock #today .pearlsToday{gap:3px}
+ #dressHaiko .colourWheel{width:clamp(22px,6.6vw,33px);right:1%;bottom:0}
+ #wardrobeBadge{width:clamp(17px,4.8vw,22px);right:0;bottom:auto;top:0;font-size:13px;border-width:1.5px}
+ #heads #quick{grid-column:1 / 3;justify-self:start;min-width:0;width:clamp(135px,37vw,215px)}
+ #heads #brand{grid-column:1 / 3;justify-self:end;width:calc(100% - clamp(135px,37vw,215px) - 6px)}
+ #brand .thought{inset:5% 10% 5% 0;padding:2px;border-width:2px}
+ #brand .thought img{width:97%;height:91%}
+ #brand #wish{display:none}
+}
+@media(max-aspect-ratio:11/10),(min-aspect-ratio:11/10) and (max-height:515px){
+ #brand .thought:before{bottom:18%;right:-6%;height:22%}
+ #brand .thought:after{bottom:10%;right:-15%;height:10%}
+}
+@container (max-width:245px){
+ #brand .thought #wish{display:none}
+ #brand .thought img{width:86%;height:94%;object-fit:contain}
+}
+@media(max-width:350px){#dock button,#dock #today,#dock #pause{font-size:11px}}
+
+/* Wardrobe. Every card uses the same artwork and aspect ratio as Haiko. */
+dialog.closet{width:min(95vw,590px);background:radial-gradient(ellipse at 50% 0%,#0b82a0,#063275 44%,#021744);border:2px solid #a1fdfb}
+#panel.closet #inside{padding:clamp(14px,2.7vmin,22px);gap:14px}
+#panel.closet #inside header h2{font-size:clamp(20px,4.7vmin,29px);line-height:1.18}
+#panel.closet #inside>header{min-height:33px;padding:0 28px}
+#panel.closet [role=tabpanel]:not([hidden]){display:grid;gap:12px}
+.styleTabs,.fitModes{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.styleTabs{background:#001f4b;border-radius:20px;box-shadow:inset 0 2px 6px #001233,0 1px #73f9ff88;padding:4px}
+.styleTabs button{position:relative;border-radius:16px;box-shadow:none;padding:6px 2px;font-size:clamp(14px,3.8vw,18px);
+ background:none;border:1px solid transparent;color:#beeaff}
+.styleTabs .styleTab[aria-selected=true]{font-weight:900;color:#4f2706;background:linear-gradient(#fff7a4,#ffd446 47%,#ffbc27 53%,#ffab1c);
+ border:1px solid #fff9c1;box-shadow:inset 0 -3px #ec8719,0 2px 5px #012353;text-shadow:0 1px #fff5}
+.styleTab small{display:inline-block;font-size:.81em;border-radius:12px;padding:2px 6px;color:#dcfcff;background:#023264}
+.styleTab[aria-selected=true] small{background:#773b13;color:#fff4bb}
+.tabSpark{width:21px;height:21px;font-size:15px;right:-4px;top:-7px}
+.fitModes button{font-size:15px;background:#043565;border:1px solid #51c7e8;box-shadow:0 3px #002550;padding:6px 3px;border-radius:14px;min-height:42px}
+.fitModes button[aria-pressed=true]{background:linear-gradient(#079c9e,#027883);border:2px solid #b1fff1}
+.fitModes button[aria-pressed=true]:before{content:"✓ ";color:#fcff9b}
+.fitGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.fitCard{border-radius:18px;border:2px solid #86e5f4;position:relative;display:grid;align-content:center;justify-items:center;gap:4px;
+ padding:8px 2px 5px;line-height:1.12;font-size:14px;background:radial-gradient(ellipse at 50% 40%,#31bed6,#075c96 60%,#06447c);
+ box-shadow:inset 0 2px #ffffff40,0 4px #001339;text-shadow:0 2px 2px #023260;min-width:0}
+.fitCard .fitSprite{width:100%;max-width:118px;position:relative;display:block;aspect-ratio:840/430;filter:drop-shadow(0 3px 3px #00194866)}
+.fitSprite img{display:block;width:100%;height:100%}
+.fitCard b{font-size:inherit;font-weight:800;min-height:2.22em;display:grid;align-items:center;text-wrap:balance}
+.fitCard small{display:flex;align-items:center;justify-content:center;gap:3px;min-height:1.2em;font-size:12px;color:#ffef91;letter-spacing:.01em}
+.fitCard small svg{width:13px;height:13px}
+.fitCard:disabled{opacity:1;filter:none;background:linear-gradient(#174879,#072754);border-color:#326392;color:#d9ecf6;text-shadow:none}
+.fitCard:disabled small{color:#b4d7eb}
+.fitCard:disabled .fitSprite{filter:grayscale(.66) saturate(.9);opacity:.69}
+.fitCard[aria-pressed=true],.fitCard.fresh{border:2px solid #ffed87;background:radial-gradient(ellipse at 50% 30%,#35cbdf,#075893 74%);box-shadow:inset 0 0 12px #fff28a69,0 3px #c36927}
+.fitCard.fresh{background:radial-gradient(ellipse at 50% 25%,#8c65f1,#44298c 78%)}
+.fitCard.fresh small{background:#f82c5b;border-radius:20px;text-shadow:0 1px #9d1c48;padding:1px 12px;color:white;font-weight:900}
+#panel.closet .finPicker .finOpt{font-size:clamp(13px,3vw,16px)}
+@media(max-width:440px) and (orientation:portrait){
+ #panel.closet #inside{gap:9px;padding:12px}
+ #panel.closet #inside>header{padding:0 24px}
+ #panel.closet #inside header h2{font-size:21px}
+ .fitGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .fitCard{font-size:13px;gap:2px;padding:6px 1px 4px;border-radius:15px}
+ .fitCard .fitSprite{width:90%}
+ .finPicker{gap:6px}
+ .styleTabs button{font-size:14px}
+ #panel.closet [role=tabpanel]:not([hidden]){gap:9px}
+}
+@media(min-width:480px) and (max-height:515px) {
+ #panel.closet{width:min(96vw,865px)}
+ #panel.closet #inside{display:grid;grid-template-columns:32% minmax(0,1fr);grid-template-rows:auto 1fr;gap:8px 15px;padding:12px 14px}
+ #panel.closet #inside>header{padding:0;grid-column:1;grid-row:1}
+ #panel.closet #inside header h2{font-size:19px}
+ #panel.closet .styleTabs{grid-column:1;grid-row:2;align-self:start;grid-template-columns:1fr}
+ #panel.closet .styleTabs button{font-size:15px}
+ #panel.closet [role=tabpanel]:not([hidden]){grid-column:2;grid-row:1/3;gap:7px}
+ .closet .fitModes{margin-right:46px}
+ .closet .fitMode{font-size:13px;min-height:38px}
+ .fitGrid{gap:7px}
+ .fitCard{padding:4px 1px 3px;font-size:13px;gap:2px;border-radius:13px}
+ .fitCard .fitSprite{max-width:min(23dvh,100%)}
+ .fitCard small{font-size:12px}
+ #panel.closet .minor{font-size:12px;line-height:1.2}
+ #panel.closet .finPicker{grid-template-columns:repeat(4,minmax(0,1fr));margin-right:42px}
+ #panel.closet .finOpt img{height:clamp(36px,12dvh,62px)}
+ #panel.moonStory{width:min(96vw,755px)}
+ #panel.moonStory #inside{display:grid;grid-template-columns:44% 1fr;padding:12px 17px}
+ .moonStory header,.moonStory .wishScene,.moonStory .wishScene+p{grid-column:1}
+ .moonStory .storyInk,.moonStory .storyInk+p,.moonStory .boarding,.moonStory .primary{grid-column:2}
+ .moonStory .storyInk{grid-row:1;margin-right:37px}
+ .moonStory .storyInk+p{grid-row:2}
+ .moonStory .boarding{grid-row:3}
+ #panel.moonStory p{font-size:14px}
+ .moonStory .primary{grid-row:4}
+}
+@media(max-height:360px) {
+ #panel.closet .fitCard .fitSprite{max-width:63px}
+ #panel.closet #inside{padding-block:8px}
+ #panel.closet [role=tabpanel]:not([hidden]){gap:6px}
+}
+@media(prefers-reduced-motion:reduce){#brand .thought,#brand .logo{transition:none}}
+
