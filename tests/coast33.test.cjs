@@ -110,3 +110,28 @@ test('a 3.2 save keeps old medals, funds, unlocked boards and clothes after a sh
  assert.equal(T.bank.summary(a.p.records).cleared,53);
  assert.equal(T.finish(data,dive(10),dive(10).opt).finds.length,0);
 });
+test('multiple pearl orders work in all 50 dives and route choice matters from dive one',()=>{
+ let hasLongerOrder=0;
+ for(let n=1;n<=50;n++){
+  const d=dive(n),g=T.game(d.b),b=d.b;
+  const code=s=>(s.mask*4+s.tick)*b.width*b.height+s.at;
+  // Constrain the first pearl, then find the shortest finish with that choice.
+  const costs=b.treasures.map(first=>{
+   const queue=[g.initial],depth=[0],seen=new Set([code(g.initial)]);
+   for(let p=0;p<queue.length;p++){
+    const s=queue[p];if(g.won(s))return depth[p];
+    for(const j of g.adj[s.at]){
+     if(!(s.mask&g.all)&&b.treasures.includes(j)&&j!==first)continue;
+     const v=g.advance(s,j);if(!v||seen.has(code(v)))continue;
+     seen.add(code(v));queue.push(v);depth.push(depth[p]+1);
+    }
+   }
+   return null;
+  }).filter(Number.isInteger);
+  assert(costs.length>=2,'only one possible first pearl in dive '+n);
+  assert.equal(Math.min(...costs),d.opt);
+  if(n===1)assert.deepEqual(costs.sort((a,b)=>a-b),[9,21]);
+  if(Math.max(...costs)>T.grades.getThresholds(d.opt).goldMaxMoves)hasLongerOrder++;
+ }
+ assert.equal(hasLongerOrder,49);
+});

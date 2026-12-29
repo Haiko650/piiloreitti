@@ -85,3 +85,26 @@ body:is([data-milestone="10"],[data-milestone="20"],[data-milestone="30"],[data-
 @media(prefers-reduced-motion:reduce){#panel.treasureMoment .pinCard .coastPin{animation:none}}
 
 @media(max-height:609px){#panel.pinReward .boarding{display:none}}
+/* A dive can award two extra keepsakes. Both remain accessible beside
+   each other, with the Coast pin in the first, full-width row. */
+#panel.pinReward .prizes:has(.pinCard + .reward31){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+}
+#panel.pinReward .prizes .pinCard{grid-column:1/-1}
+#panel.pinReward .prizes .reward31:only-child,#panel.pinReward .prizes .pinCard+.reward31:last-child{grid-column:1/-1}
+#panel.pinReward .prizes .reward31:not(.pinCard){
+ grid-template-columns:clamp(28px,5dvh,44px) minmax(0,1fr);gap:5px;
+ padding:3px 5px;min-height:48px;border-radius:13px;
+}
+#panel.pinReward .prizes .reward31:not(.pinCard) .gift{width:clamp(28px,5dvh,44px);height:auto;aspect-ratio:1}
+#panel.pinReward .prizes .reward31:not(.pinCard) b{font-size:clamp(13px,1.9dvh,16px);line-height:1.04;margin:0}
+#panel.pinReward .prizes .reward31:not(.pinCard) :is(small,strong){display:none}
+@media (orientation:landscape) and (max-height:360px){
+ #panel.pinReward #inside{padding:6px;gap:4px 9px}
+ #panel.pinReward .receipt .prizes{gap:5px}
+ #panel.pinReward #inside .resultActions{gap:5px}
+ #panel.pinReward #inside .resultActions .primary{min-height:42px}
+ #panel.pinReward .prizes .reward31:not(.pinCard){min-height:44px}
+ #panel.pinReward #inside .fins{height:23px}
+ #panel.pinReward #inside .pinCard{min-height:55px}
+}

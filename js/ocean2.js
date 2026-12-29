@@ -41,7 +41,7 @@ function posed(id,pose){
 }
 const portrait=(id,pose=0)=>`<span class="fitSprite" data-pose="${pose}">${pose<4?'<img src="images/haiko-swimming-menu.webp" alt="">':''}${posed(id,pose)}</span>`;
 const pinArt=p=>'<i aria-hidden="true" class="gift coastPin p'+p.slot+'"></i>';
-const gift=i=>T.coast.pin(i)?pinArt(T.coast.pin(i)):T.outfits.gear(i)?'<i class="gift wearable">'+portrait(i)+'</i>':i>=17?'<i class="gift sigil">'+art.badge(i-17)+'</i>':i===16?'<i class="pearl"></i>':`<i class="gift" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
+const gift=i=>T.coast.pin(i)?pinArt(T.coast.pin(i)):T.outfits.gear(i)?'<i class="gift wearable">'+portrait(i)+'</i>':i>=17?'<i class="gift sigil">'+art.badge(i-17)+'</i>':i===16?'<i class="pearl"></i>':`<span class="gift" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%"></span>`;
 const react=()=>{const m=$('suit').parentElement;m.classList.remove('yes');void m.offsetWidth;m.classList.add('yes')};
 const tips=['Draw through the pearl to X.','Get both pearls, then X.','Swim around the coral.'];
 const looks=[['Ocean','#c7fffa','0deg',0],['Mango','#ffd65d','185deg',1],['Jade','#74ffbf','-48deg',3],['Orchid','#ffafff','77deg',6],['Aurora','#c0f397','-90deg',15],['Rose','#ffadca','128deg',0],['Mint','#7fffe5','-66deg',0]];
@@ -1223,7 +1223,7 @@ async function action(key){
 }
 // Chromium may send down/up but suppress the click immediately after a swipe.
 // Leave native clicks in charge. Recover only a stationary, single-finger tap
-// on the same pause/resume control, with the same view still open.
+// on the same swim or result control, with the same view still open.
 let swimTap=null;
 function clearSwimTap(){
  if(swimTap)clearTimeout(swimTap.timeout);
@@ -1234,7 +1234,9 @@ document.addEventListener('pointerdown',e=>{
  if(e.pointerType!=='touch'||!e.isPrimary||e.button!==0||busy)return;
  const button=e.target.closest('button');
  if(!button||button.disabled)return;
- if(button.id!=='pause'&&!(panel.open&&button.dataset.go==='resume'&&remaining.length))return;
+ const inResult=view==='result'&&panel.open&&panel.contains(button)&&
+  (button.classList.contains('pinCard')||button.closest('.resultActions'));
+ if(!inResult&&button.id!=='pause'&&!(panel.open&&button.dataset.go==='resume'&&remaining.length))return;
  swimTap={id:e.pointerId,x:e.clientX,y:e.clientY,button,open:panel.open};
 },true);
 function checkSwimTap(e){

@@ -1611,8 +1611,18 @@ test('3.3 milestone can be finished, pinned directly, replayed and resumed on mo
   await reward.waitFor({timeout:4500});
   assert.equal(await reward.locator('b').textContent(),'Pearl Crest');
   assert.equal(await page.locator('#panel .trade b').textContent(),'+9 coins');
+  await reward.evaluate(el=>{
+   window.pinEvents=[];
+   for(const kind of ['pointerdown','pointerup','pointercancel','click'])el.addEventListener(kind,()=>window.pinEvents.push(kind));
+  });
   await reward.tap();
-  await page.locator('.pinCard[aria-pressed=true]').waitFor({timeout:3000});
+  try{
+   await page.locator('.pinCard[aria-pressed="true"]').waitFor({timeout:3000});
+  }catch(err){
+   console.log('Pin input',await page.evaluate(()=>window.pinEvents),exceptions);
+   throw err;
+  }
+  assert.equal(await page.evaluate(()=>window.pinEvents.filter(t=>t==='click').length),1);
   for(const [width,height] of [[320,600],[568,320],[800,450],[1366,768],[360,740]]){
    await page.setViewportSize({width,height});
    await page.waitForFunction(()=>{
@@ -1636,6 +1646,43 @@ test('3.3 milestone can be finished, pinned directly, replayed and resumed on mo
   await page.locator('[data-go="item:156"][aria-pressed="true"]').waitFor();
   await page.locator('[data-go="item:156"]').tap();
   await page.waitForFunction(()=>document.querySelector('#myPin').hidden);
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+test('3.3 all three rewards and controls fit on the narrow Dive 30 results page',{timeout:35000},async()=>{
+ const {page,context,exceptions}=await mobilePage(320,600);
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await openVoyage(page);
+  await page.evaluate(()=>window.PathleStorage.update(data=>{
+   for(let i=0;i<32;i++){
+    const d=window.Tide.stage('journey',i);
+    window.Tide.finish(data,d,d.opt);
+   }
+  }));
+  await page.reload({waitUntil:'load'});
+  await page.locator('#board .cell.activeFin').waitFor();
+  await page.keyboard.press('m');
+  await page.locator('#panel [data-go="continue"]').click();
+  await page.getByText('Dive 30 / 1,000',{exact:true}).waitFor();
+  for(const key of 'uuuuruuruuulrdrddddrdrdruuuu'){
+   await page.keyboard.press(({u:'ArrowUp',l:'ArrowLeft',d:'ArrowDown',r:'ArrowRight'})[key]);
+  }
+  await page.locator('#panel .pinCard').waitFor({timeout:3800});
+  assert.deepEqual(await page.locator('.prizes .reward31 b').allTextContents(),['Ember Claw','Message from Orbit','Deep memory']);
+  for(const [width,height] of [[320,600],[568,320],[390,844]]){
+   await page.setViewportSize({width,height});
+   await page.waitForFunction(()=>{
+    const d=document.querySelector('#panel'),r=d.getBoundingClientRect();
+    const images=[...d.querySelectorAll('.prizes .gift')],buttons=[...d.querySelectorAll('.resultActions button,.prizes button')];
+    return images.length===3&&images.every(el=>Number(getComputedStyle(el).opacity)>.9&&el.clientWidth>=25)
+     &&buttons.every(el=>{
+      const b=el.getBoundingClientRect();
+      return b.left>=r.left&&b.right<=r.right&&b.top>=r.top&&b.bottom<=r.bottom+1;
+     });
+   },null,{timeout:3500});
+  }
+  await screenshot(page,'coast33-triple');
   assert.deepEqual(exceptions,[]);
  }finally{await context.close()}
 });
