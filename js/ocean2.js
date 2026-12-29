@@ -1,4 +1,4 @@
-/* Pathle · Ocean Journey 3.3.0. No external calls, billing or ads in Basic Launch. */
+/* Pathle · Ocean Journey 3.3.1. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -317,6 +317,7 @@ function dream(){
  brand.classList.remove('dreaming');
  if(show){
   lastWish=id;
+  if(dive.pin)return;
   const left=account.fare-account.coins;
   $('wish').textContent=account.ticket?'I’ve got my Moon ticket!':left<=0?'My fare is saved! Next stop, Launch Lagoon.':
    account.cleared>0?number(left)+' more coins for my Moon ticket!':'I’ll sell pearls for a ticket to the Moon!';
@@ -380,6 +381,49 @@ function streamIcon(length){
  const path=Array.from({length},(_,i)=>'M'+(45-(length-1)*15+30*i)+' 15l23 25-23 25').join(' ');
  return `<svg class="jets" aria-hidden="true" viewBox="0 0 110 80"><path d="${path}" fill="none" stroke="#006a79" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="#fffbb5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
+// The same medal and box appear in the goal, the reveal and the collection.
+// The lower lip of the painted chest sits in front of the rising medal.
+function treasureChest(pin){
+ return '<span class="vaultChest" aria-hidden="true"><i class="vaultLight"></i>'+pinArt(pin)+
+  '<i class="glint g1"></i><i class="glint g2"></i><i class="glint g3"></i></span>';
+}
+function finishReveal(){
+ if(view!=='vault'||!lastResult)return;
+ victory(lastResult);
+}
+function medalMoment(result){
+ const pin=dive.pin;
+ const earned=result.finds.includes(pin.id);
+ const quiet=reduced()||account.ext.lite;
+ const origin=cells[b.goal].getBoundingClientRect();
+ const sparks=quiet?'':Array.from({length:26},(_,j)=>
+  '<i style="--angle:'+Math.round(j*360/26)+'deg;--delay:'+(j%4)*58+'ms;--reach:'+(36+(j*13%25))+'%"></i>').join('');
+ const sky='<span class="vaultStage" aria-hidden="true"><span class="vaultSun"></span>'+
+  '<span class="vaultSpray">'+sparks+'</span>'+treasureChest(pin)+'</span>';
+ show('vault',pin.title,btn('seeResults',sky+'<span class="vaultPrompt">Tap to continue</span>','vaultSkip','aria-label="Continue to results"'),
+  {kicker:earned?'Medal unlocked':'Dive complete',close:false,cls:'vaultShow'+(quiet?' quickReveal':'')});
+ // Start at the actual tile, also on a rotated board. Motion is
+ // cosmetic only. Neither saving nor the results depend on animation events.
+ const chest=box.querySelector('.vaultChest');
+ if(!quiet&&chest.animate){
+  const dest=chest.getBoundingClientRect();
+  const dx=origin.left+origin.width/2-dest.left-dest.width/2;
+  const dy=origin.top+origin.height/2-dest.top-dest.height/2;
+  const scale=origin.width/dest.width;
+  chest.animate([
+   {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},
+   {transform:'translate('+(dx*.25)+'px,'+(dy*.45-28)+'px) scale(.8)',offset:.49},
+   {transform:'translateY(4%) scale(1.05)',offset:.83},
+   {transform:'none'}],{duration:570,easing:'cubic-bezier(.15,.55,.44,1)'});
+ }
+ if(!quiet){
+  note(294,.41,0,.048,1.5);
+  later(()=>{note(440,.42);note(659,.48,.085);note(880,.56,.165)},490);
+  later(()=>{note(587,.72);note(880,.7,.045);note(1175,.85,.1,.036);note(1760,.48,.2,.018)},1080);
+ }else chord(587);
+ later(finishReveal,quiet?(earned?1450:850):(earned?3200:2400));
+}
+
 function renderBoard(force=true){
  if(!b)return;
  // Keep one coordinate system until the gesture is released. The next
@@ -391,6 +435,7 @@ function renderBoard(force=true){
  const tile=Math.max(1,Math.floor(Math.min(w/projection.cols,h/projection.rows)));
  if(!force&&side===tile&&geo?.turn===projection.turn)return;
  geo=projection;side=tile;
+ board.classList.toggle('turnVault',!!dive.pin&&geo.turn);
  board.style.width=(side*geo.cols)+'px';board.style.height=(side*geo.rows)+'px';
  board.style.setProperty('--s',side+'px');board.style.setProperty('--corner',side*.12+'px');
  board.innerHTML=`<svg id="trail" aria-hidden="true"><polyline fill="none" stroke-width="${Math.max(3,side*.12)}" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/><polyline id="plan" fill="none" stroke="#aafffa" stroke-width="${Math.max(3,side*.12)}" stroke-dasharray="${side*.2} ${side*.12}" stroke-linecap="round"/></svg>
@@ -401,6 +446,7 @@ function renderBoard(force=true){
   <g id="destination"><circle r="40"/><circle r="40"/></g>
   <g id="barrier"><rect x="-45" y="-45" width="90" height="90" rx="18"/></g></svg>`;
  trail=board.querySelector('polyline');
+ if(dive.pin)board.insertAdjacentHTML('beforeend','<div class="vaultTrim" aria-hidden="true"><i></i><i></i><i></i><i></i></div>');
  const land=b.blocked.slice().sort((i,j)=>((i*37+17)%157)-((j*37+17)%157));
  const scenery=dive.mode==='journey'&&dive.index<3?[]:land.slice(0,Math.max(2,Math.round(land.length*[.4,.75,.32][dive.region])));
  const rocks=new Set(b.blocked),dirs=[[1,0,'east'],[-1,0,'west'],[0,1,'south'],[0,-1,'north']];
@@ -408,14 +454,24 @@ function renderBoard(force=true){
   const c=document.createElement('div');c.className='cell';position(c,j);
   if(rocks.has(j)){c.classList.add('rock',['coral','alt','fan'][(j+dive.region)%3]);c.innerHTML='<i class="piece"></i>';
    const k=scenery.indexOf(j);
-   if(k!==-1){
+   if(dive.pin){
+    const choices=[[0,1,10],[3,2,11],[4,5],[6,7],[8,9]][dive.pin.slot];
+    const tile=choices[land.indexOf(j)%choices.length];
+    c.innerHTML='<i class="vaultRock" aria-hidden="true"></i>';
+    c.style.setProperty('--rockX',(tile%3*50)+'%');
+    c.style.setProperty('--rockY',(Math.floor(tile/3)*100/3)+'%');
+   }else if(k!==-1){
     const type=k%2?'boulder':'islet';
     c.classList.add(type);c.innerHTML='<i class="shore"></i>';
 
    }
    const [x,y]=geo.xy(j);for(const [dx,dy,dir] of dirs)if(rocks.has(geo.index(x+dx,y+dy)))c.classList.add(dir)
   }
-  if(j===b.goal||b.treasures.includes(j)){c.innerHTML='<i class="piece"></i>';if(j===b.goal)c.classList.add('exit')}
+  if(j===b.goal){
+   c.classList.add('exit');
+   c.innerHTML=dive.pin?treasureChest(dive.pin):'<i class="piece"></i>';
+   if(dive.pin)c.title=dive.pin.title+' · Collect the pearls and swim here';
+  }else if(b.treasures.includes(j))c.innerHTML='<i class="piece"></i>';
   if(j===b.flow){
    c.classList.add('flow');const [x,y]=geo.xy(j),[a,v]=geo.xy(b.to);
    const length=boost(),dir=['right','down','left','up'][Math.round(Math.atan2(v-y,a-x)*2/Math.PI+4)%4];
@@ -431,7 +487,12 @@ function renderBoard(force=true){
  fin=document.createElement('div');fin.id='fin';board.append(fin);theme();paint();preview();
 }
 function instruction(current,pending){
- if(engine.won(current))return 'All aboard!';
+ if(engine.won(current))return dive.pin?'Treasure found!':'All aboard!';
+ if(dive.pin){
+  if(current.at===b.goal)return pending?'Collect every pearl first.':'Find the key first.';
+  if(!pending&&current.mask===engine.win)return 'Swim to the chest!';
+  if(path.length===1&&current===engine.initial)return 'Pearls first, then the chest!';
+ }
  if(current.at===b.goal&&(pending||engine.key&&!(current.mask&engine.key)))return 'Bring all pearls to X.';
  if(dive.mode==='daily'&&path.length===1&&pending&&!T.dailyStatus(account).done&&T.nextOutfit(account))return 'Win · '+T.nextOutfit(account).title;
  if(dive.mode==='strait'){
@@ -446,7 +507,7 @@ function instruction(current,pending){
   if(b.dive!=null&&!current.spent)return 'Dive under the arch.';
   if(b.fragile!=null&&!current.spent)return 'Cracked reef breaks.';
  }
- if(dive.pin&&path.length===1&&current===engine.initial)return dive.pin.hint;
+
  if(engine.key&&!(current.mask&engine.key)&&b.patrol&&pending)return 'Find the key. Avoid the alert.';
  if(b.patrol&&pending)return b.animal==='crab'?'Avoid crab and triangle.':'Avoid jelly and triangle.';
  if(engine.key&&!(current.mask&engine.key))return 'Find the key for the gate.';
@@ -454,7 +515,7 @@ function instruction(current,pending){
  if(b.flow!=null&&b.anchor==null)return (b.turtle?'Turtle':'Current')+' carries you '+boost()+(boost()===1?' tile.':' tiles.');
  if(dive.mode==='journey'&&dive.index<3)return tips[dive.index];
  if(dive.mode==='journey'&&dive.index===3&&path.length===1)return 'Which pearl comes first?';
- return 'Collect pearls, then X.';
+ return dive.pin?'Pearls first, then the chest!':'Collect pearls, then X.';
 }
 function showObstacles(cur){
  if(b.key!=null){
@@ -529,6 +590,8 @@ function begin(mode,index,steps=[],day=T.dayKey(),pending=[],revision=1,draft=nu
  if(!pending?.length&&path.length===steps.length+1)held=P.restore(engine,b,path.at(-1),draft);
  document.body.dataset.sea=String(dive.region);
  document.body.dataset.milestone=dive.pin?String(dive.pin.goal):'';
+ document.body.classList.toggle('coastVault',!!dive.pin);
+ board.setAttribute('aria-label','Gather pearls and reach '+(dive.pin?'the '+dive.pin.title+' chest':'X')+'. Use arrows, drag a route, or tap along a row or column.');
  $('where').innerHTML=dive.pin?pinArt(dive.pin)+dive.title:'';
  if(!dive.pin)$('where').textContent=dive.title;
  $('where').title=dive.name?'Coral Coast · '+dive.name:dive.title;
@@ -574,11 +637,11 @@ function move(j,duration=108,bank=0){
   const el=$('pearls');if(!reduced())el.animate?.([{color:'#fff389',scale:'1.24'},{color:'white',scale:'1'}],{duration:340});
  }
  if(engine.won(to)){
-  ads.playing(false);pointer=null;busy=true;const moves=path.length-1;freezeRun();chord(472);
+  ads.playing(false);pointer=null;busy=true;const moves=path.length-1;freezeRun();if(!dive.pin)chord(472);
   const started=performance.now();
   persist(d=>T.finish(d,dive,moves)).then(result=>{
    lastResult=result;
-   setTimeout(()=>{busy=false;victory(result)},Math.max(0,(reduced()?0:345)-(performance.now()-started)));
+   setTimeout(()=>{busy=false;if(dive.pin)medalMoment(result);else victory(result)},Math.max(0,(reduced()?0:345)-(performance.now()-started)));
   }).catch(()=>{busy=false;message('Dive complete','The result could not be recorded. Your previous best is safe.',btn('continue','Continue','primary'))});
  }
  return true;
@@ -737,7 +800,7 @@ function victory(result,returning=false){
   // The ten-dive reward leads even when another treasure unlocks here.
   const sorted=dive.pin?[...finds].sort((a,b)=>Number(b===dive.pin.id)-Number(a===dive.pin.id)):finds;
   lines=celebrate(sorted)+lines;
-  if(!returning)later(()=>chord(769),210);
+  if(!returning&&!dive.pin)later(()=>chord(769),210);
  }
  if(improved)lines+=`<p class="minor">New record · ${previous-rating.score} fewer moves</p>`;
  const scene=mode==='journey'&&gain>0&&!returning&&!reduced()&&!account.ext.lite;
@@ -745,7 +808,7 @@ function victory(result,returning=false){
  const score=`<div class="resultScore">${rating.score} moves <em>·</em> ${rating.score===opt?'Perfect route':'Shortest '+opt}</div>`;
  if(mode==='journey'){
   const prize=dive.pin&&finds.includes(dive.pin.id);
-  if(prize)label=dive.title;
+  if(prize)label='Medal unlocked!';
   show('result',label,`${inkTrade(first,gain,rating.fins)}
    <div class="receipt">${fins(rating.fins)}${score}${prize?lines+ticketCard():ticketCard()+lines}</div>${buttons}`,
    {kicker:dive.label,close:false,cls:'results deal'+(prize?' pinReward':'')});
@@ -821,9 +884,9 @@ function guide(){
  const rules=S.names.map((name,i)=>`<li>${art.badge(i)}<div><b>${name}</b><span>${S.guide[i]}</span></div></li>`);
  if(dive.mode==='strait')rules.unshift(...rules.splice(b.type,1));
  show('guide','How to play',`<div class="guide">
- <p><img src="images/skins/haiko-fin.webp" alt="">Draw through pearls to the red X. Release to swim. Tap a distant tile in the same row or column for a straight swim.</p>
+ <p><img src="images/skins/haiko-fin.webp" alt="">Draw through pearls to the ${dive.pin?'treasure chest':'red X'}. Release to swim. Tap a distant tile in the same row or column for a straight swim.</p>
  <p><i class="pearl"></i>Drag back to edit. A red route stays put. Drag from the ring to fix it, or tap the fin to clear your plan.</p>
- <p><i class="flag"></i>Corals, islands and rocks block movement. Plan shows total moves. Finish within Target for a golden route.</p>
+ <p>${dive.pin?'<i class="guideChest"></i>Finish here for the '+dive.pin.title+' medal. '+dive.pin.hint:'<i class="flag"></i>Corals, islands and rocks block movement.'} Plan shows total moves. Finish within Target for a golden route.</p>
  <p>${icon('flow')}Each chevron carries you one tile. A ring marks your landing. Turtles give the same ride. Find the key before the gate.</p>
  <p><i class="crab"></i>Watch the crab or jelly as you draw. The triangle warns where it moves next.</p>
  </div>
@@ -996,7 +1059,7 @@ function collectTab(k){
 }
 function pinReward(i,stars){
  const badge=T.coast.pin(i),pinned=account.ext.pin===i;
- return btn('pinPrize:'+i,'<span class="reveal">'+stars+gift(i)+'</span><span><small>Coast medals · '+(badge.slot+1)+' / 5</small><b>'+badge.title+'</b><small>'+(pinned?'Pinned to Hideout':'Tap to pin to Hideout')+'</small></span>',
+ return btn('pinPrize:'+i,'<span class="reveal">'+stars+treasureChest(badge)+'</span><span><small>Coast medals · '+(badge.slot+1)+' / 5</small><b>'+badge.title+'</b><small>'+(pinned?'Pinned to Hideout':'Tap to pin to Hideout')+'</small></span>',
   'reward31 pinCard','aria-pressed="'+pinned+'"');
 }
 function celebrate(ids){
@@ -1107,6 +1170,7 @@ async function action(key){
   await ads.request('midgame');
  }
  switch(cmd){
+ case 'seeResults':finishReveal();break;
  case 'goDive':leaveOpening();break;
  case 'replayOpen':opening();break;
  case 'video':await watch(k);break;
@@ -1236,7 +1300,7 @@ document.addEventListener('pointerdown',e=>{
  if(!button||button.disabled)return;
  const inResult=view==='result'&&panel.open&&panel.contains(button)&&
   (button.classList.contains('pinCard')||button.closest('.resultActions'));
- if(!inResult&&button.id!=='pause'&&!(panel.open&&button.dataset.go==='resume'&&remaining.length))return;
+ if(!inResult&&view!=='vault'&&button.id!=='pause'&&!(panel.open&&button.dataset.go==='resume'&&remaining.length))return;
  swimTap={id:e.pointerId,x:e.clientX,y:e.clientY,button,open:panel.open};
 },true);
 function checkSwimTap(e){
@@ -1269,7 +1333,8 @@ function guardBack(){
 }
 function backOne(){
  if(busy||!panel.open)return;
- if(view==='flight'||view==='result'||view==='ending')closePage();
+ if(view==='vault')finishReveal();
+ else if(view==='flight'||view==='result'||view==='ending')closePage();
  else if(menuBack==='resume')closePage();
  else action(menuBack)
 }

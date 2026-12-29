@@ -1687,3 +1687,72 @@ test('3.3 all three rewards and controls fit on the narrow Dive 30 results page'
   assert.deepEqual(exceptions,[]);
  }finally{await context.close()}
 });
+
+test('3.3.1 all five illustrated dives lead to the matching medal, then restore the normal board',{timeout:75000},async()=>{
+ const {page,context,exceptions}=await mobilePage(390,844);
+ try{
+  await openVoyage(page);
+  const skins=new Set();
+  for(const [n,width,height] of [[10,320,600],[20,568,320],[30,390,844],[40,844,390],[50,1366,768]]){
+   await page.setViewportSize({width,height});
+   await page.emulateMedia({reducedMotion:n===40?'reduce':'no-preference'});
+   const info=await page.evaluate(async n=>{
+    const T=window.Tide;
+    await window.PathleStorage.update(data=>{
+     for(let i=T.profile(data).completed;i<n+2;i++){
+      const d=T.stage('journey',i);
+      T.finish(data,d,d.opt);
+     }
+    });
+    const d=T.stage('journey',n+2);
+    return {title:d.pin.title,slot:d.pin.slot,obstacles:d.b.blocked.length};
+   },n);
+   await page.reload({waitUntil:'load'});
+   await page.locator('#board .cell.activeFin').waitFor();
+   await page.keyboard.press('m');
+   await page.locator('#panel [data-go="continue"]').click();
+   await page.getByText('Dive '+n+' / 1,000',{exact:true}).waitFor();
+   const goal=page.locator('#board .exit');
+   await goal.locator('.vaultChest .coastPin.p'+info.slot).waitFor();
+   assert.equal(await page.locator('#board .vaultRock').count(),info.obstacles);
+   const img=await page.evaluate(()=>getComputedStyle(document.getElementById('water')).backgroundImage);
+   assert.ok(img.includes('vault'+(n/10)+'.webp'));
+   skins.add(img);
+   const board=page.locator('#board'),before=await board.boundingBox();
+   const keys=await page.evaluate(n=>{
+    const T=window.Tide,d=T.stage('journey',n+2),g=T.game(d.b);
+    const geo=T.geometry(d.b,document.querySelector('#board').classList.contains('turnVault'));
+    let state=g.initial;
+    return g.route().slice(0,-1).map(j=>{
+     const [x,y]=geo.xy(state.at),[a,b]=geo.xy(j);
+     state=g.advance(state,j);
+     return a>x?'ArrowRight':a<x?'ArrowLeft':b>y?'ArrowDown':'ArrowUp';
+    });
+   },n);
+   for(const k of keys)await page.keyboard.press(k);
+   await page.locator('#board .exit.ready').waitFor({timeout:2600});
+   assert.equal(await page.locator('#goal').textContent(),'Swim to the chest!');
+   assert.deepEqual(await board.boundingBox(),before);
+   if(n===10||n===50)await screenshot(page,'treasure-dive-'+n);
+   await goal.tap();
+   await page.locator('#panel.vaultShow .vaultChest .p'+info.slot).waitFor({timeout:5000});
+   assert.equal(await page.locator('#panel #heading').textContent(),info.title);
+   assert.equal(await page.locator('#panel.quickReveal').count(),n===40?1:0);
+   if(n===30)await screenshot(page,'treasure-reveal');
+   if(n===20)await page.keyboard.press('Escape');
+   else if(n===10||n===50)await page.locator('.vaultSkip').tap();
+   await page.locator('#panel.pinReward .pinCard').waitFor({timeout:6400});
+   assert.equal(await page.locator('#panel .pinCard b').textContent(),info.title);
+   await page.locator('#panel .resultActions .primary').click();
+   await page.getByText('Dive '+(n+1)+' / 1,000',{exact:true}).waitFor();
+   assert.equal(await page.locator('body.coastVault,#board .vaultChest,#board .vaultRock,#board .vaultTrim').count(),0);
+   assert.equal(await page.locator('#board .exit .piece').count(),1);
+   assert.equal(await page.evaluate(async n=>{
+    const a=window.Tide.profile((await window.PathleStorage.load()).data);
+    return a.items[155+n/10].earned&&a.cleared===n;
+   },n),true);
+  }
+  assert.equal(skins.size,5);
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});

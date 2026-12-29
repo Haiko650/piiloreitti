@@ -1,0 +1,272 @@
+/* Treasure dives. Each room has a distinct horizon, water and reef set.
+   The grid still owns every hit target; trim never contributes to its size. */
+body[data-milestone="10"]{
+ --realm:url(../images/vault1.webp);--jewel:#ff93c4;--deep:#4c285f;
+ --light:#eea0ce;--mid:#4876b0;--floor:#654699;--pool:#31264e;--focus:100%;
+}
+body[data-milestone="20"]{
+ --realm:url(../images/vault2.webp);--jewel:#8ef550;--deep:#044636;
+ --light:#71eaae;--mid:#048b71;--floor:#034d53;--pool:#032e36;--focus:2%;
+}
+body[data-milestone="30"]{
+ --realm:url(../images/vault3.webp);--jewel:#ff8e27;--deep:#631a29;
+ --light:#fc9061;--mid:#a03c4e;--floor:#562051;--pool:#370f29;--focus:0%;
+}
+body[data-milestone="40"]{
+ --realm:url(../images/vault4.webp);--jewel:#f78aff;--deep:#46116d;
+ --light:#ec8cf5;--mid:#8140c0;--floor:#342083;--pool:#2e1655;--focus:2%;
+}
+body[data-milestone="50"]{
+ --realm:url(../images/vault5.webp);--jewel:#42deff;--deep:#101855;
+ --light:#178be4;--mid:#1349a3;--floor:#16124b;--pool:#070b37;--focus:0%;
+}
+body.coastVault[data-sea] #water{background:var(--deep) var(--realm) center/100% 100% no-repeat}
+body.coastVault[data-sea] #water::before{background:linear-gradient(180deg,#00153305 40%,#030f2633)}
+body.coastVault #water .shoal,body.coastVault #water .rays{display:none}
+body.coastVault[data-milestone] #water::after{
+ background:radial-gradient(circle,#fff6c2 0 1px,transparent 1.8px) 8px 19px/89px 101px,
+ radial-gradient(circle,#fffaf3 0 1px,transparent 2.4px) 40px 30px/151px 137px;
+ opacity:.7;animation:goldDrift 11s linear alternate infinite
+}
+@keyframes goldDrift{to{transform:translateY(-46px);opacity:.37}}
+@media(orientation:portrait){
+ /* Two crops of the room give the portrait view an illustrated upper
+    edge and a continuous floor, without stretching the figures vertically. */
+ body.coastVault[data-sea] #water{background-size:auto 78%;background-position:var(--focus) bottom}
+ body.coastVault[data-sea] #water::before{
+  bottom:41%;background:var(--realm) calc(100% - var(--focus)) 8%/cover no-repeat;
+  mask-image:linear-gradient(#000 56%,transparent)
+ }
+}
+body.coastVault[data-milestone] #heads #dashboard{
+ background:linear-gradient(148deg,var(--deep) 2%,var(--pool) 86%);border-color:#ffe69d;
+ box-shadow:inset 0 2px 2px #faffea77,0 3px #8f4614,0 6px 12px #16072899
+}
+body.coastVault #heads #meters{background:#040e3538}
+body.coastVault :is(#quick,#dock) button:not(#today){
+ border-color:#fff1b1;background:linear-gradient(#ffffff20,transparent 43%,#060a3520 48%,#06062677),linear-gradient(var(--mid),var(--deep));
+ box-shadow:inset 0 2px 1px #fff8,0 3px 0 #502711,0 7px 14px #0008267a
+}
+body.coastVault[data-milestone] #board{
+ background:var(--pool);
+ box-shadow:0 0 0 2px #230e38,0 0 0 4px #fff2a1,0 0 0 5px #b15a1a,0 0 0 8px var(--deep),
+ 0 0 0 10px #ffdb67,0 0 0 11px #8e3f17,0 4px 0 10px #49223a,0 6px 27px 13px #00102c99
+}
+body.coastVault[data-milestone] #board::before{
+ filter:none;background:
+ url(../images/skins/pathle-water-tile.webp) center/125% 125%,
+ linear-gradient(152deg,var(--light) -12%,var(--mid) 39%,var(--floor) 87%,var(--mid));
+ background-blend-mode:soft-light;box-shadow:inset 0 0 28px var(--pool);
+}
+body.coastVault[data-milestone] #board::after{
+ inset:0;animation:none;background:none;box-shadow:inset 0 0 17px #09193980
+}
+body.coastVault[data-milestone="50"] #board::after{
+ z-index:-1;background:radial-gradient(circle,#fcfcff 0 .55px,transparent 1.7px) 0 13px/68px 96px,
+ radial-gradient(circle,#cafaff99 0 1px,transparent 2px) 12px 3px/91px 61px
+}
+.vaultTrim,.vaultTrim i{position:absolute;pointer-events:none}
+.vaultTrim{
+ inset:-10px;border-radius:calc(var(--corner) + 10px);z-index:3;
+ --stitch:radial-gradient(circle,#fffce3 0 .7px,var(--jewel) 1px 1.6px,transparent 2.2px);
+ background:var(--stitch) center top / 18px 7px repeat-x,var(--stitch) center bottom / 18px 7px repeat-x,
+ var(--stitch) center left / 7px 18px repeat-y,var(--stitch) center right / 7px 18px repeat-y;
+}
+.vaultTrim i{
+ --size:clamp(11px,calc(var(--s)*.29),23px);width:var(--size);height:var(--size);
+ transform:rotate(45deg);border-radius:24%;border:2px solid #fff5a8;
+ background:conic-gradient(white,var(--jewel) 13%,var(--mid) 27%,var(--jewel) 38%,var(--deep) 60%,var(--jewel) 80%,white);
+ box-shadow:0 0 0 1px #feac2b,0 0 0 2px #86371c,2px 2px 4px #24072488;
+}
+.vaultTrim i:nth-child(odd){left:-1px}
+.vaultTrim i:nth-child(even){right:-1px}
+.vaultTrim i:nth-child(-n+2){top:-1px}
+.vaultTrim i:nth-child(n+3){bottom:-1px}
+.coastVault #board .cell:not(.rock,.gate,.exit,.flow,.danger,.forecast,.avoid,.activeFin,.gem,:has(.key)){
+ border-color:#eaffff65;
+ background:linear-gradient(150deg,#ffffff26,transparent 40%,#19084813);
+ box-shadow:inset 0 2px 2px #fff5,inset 0 calc(-.06*var(--s)) 2px #130a4d47,inset 0 0 7px #09052a33;
+}
+@media(hover:hover){
+ .coastVault #board .cell.legal:hover{outline:2px solid #fff3a7;outline-offset:-3px}
+}
+.coastVault #board .cell.rock{
+ background:radial-gradient(ellipse at 50% 87%,var(--floor),var(--pool) 80%);
+ box-shadow:inset 0 2px 6px #030423ad;border-color:#fff3d872;
+}
+#board .vaultRock{
+ width:100%;height:100%;z-index:2;pointer-events:none;
+ background:url(../images/ruins33.webp) var(--rockX) var(--rockY) / 300% 400% no-repeat;
+ filter:drop-shadow(0 2px 1px #0612448c)
+}
+.coastVault #board .cell.gem .piece{filter:drop-shadow(0 1px 3px #ffd662ab) drop-shadow(0 2px 3px #1f0a3f)}
+.coastVault #board .cell.gem:before{opacity:.6}
+.coastVault.contrast #board .cell.gem{background:#ffbb3977}
+.coastVault.contrast #board .cell{border-color:white}
+/* A chest is a layered sprite. Its lower edge masks the actual collectible.
+   Transform only the medal, never the cell or its input surface. */
+.vaultChest,.guideChest{background:url(../images/chest33.webp) center/contain no-repeat}
+.vaultChest{position:relative;display:block;aspect-ratio:1;isolation:isolate;pointer-events:none}
+.vaultChest:after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:inherit;clip-path:inset(59.3% 0 0 0);z-index:2
+}
+.vaultLight{position:absolute;inset:-22% -15% 20%;
+ mask-image:radial-gradient(ellipse,#000 49%,transparent 73%);
+ background:radial-gradient(ellipse at 50% 62%,#fffff8 5%,#fff5b1ed 20%,#ffc44098 34%,transparent 65%)}
+.vaultLight:before{content:"";position:absolute;inset:0;
+ background:repeating-conic-gradient(from 6deg at 50% 79%,#ffffcbbe 0 5deg,transparent 9deg 24deg);
+ mask-image:radial-gradient(ellipse at 50% 82%,#000,transparent 75%);opacity:.78}
+#board .vaultChest .coastPin,#panel .vaultChest .coastPin{
+ position:absolute;display:block;left:50%;top:33%;translate:-50% -50%;width:67%;height:auto;
+ z-index:1;box-shadow:0 0 0 1px #fffbd9,0 0 4px 1px #ffc629,0 4px 6px #511605a0
+}
+.glint{position:absolute;width:18%;aspect-ratio:1;z-index:3;background:white;pointer-events:none;
+ clip-path:polygon(50% 0,61% 38%,100% 50%,61% 60%,50% 100%,39% 60%,0 50%,39% 38%);
+ animation:twinkle33 1.9s ease-in-out infinite both}
+.g1{left:5%;top:11%}
+.g2{right:3%;top:-1%;width:22%;animation-delay:-.65s}
+.g3{right:9%;bottom:22%;width:13%;animation-delay:-1.3s}
+@keyframes twinkle33{0%,100%{opacity:.3;transform:scale(.4)}48%{opacity:1;transform:scale(1.25) rotate(44deg)}}
+#board .cell.exit:has(.vaultChest){
+ background:radial-gradient(ellipse at 50% 91%,#ffc23d,var(--deep) 74%);
+ border:2px solid #ffe27d;box-shadow:inset 0 0 9px #ffa72b,0 0 7px #ffce75
+}
+#board .cell.exit .vaultChest{
+ position:absolute;width:calc(var(--s)*1.02);bottom:-3%;z-index:3;filter:drop-shadow(0 1px 2px #401536)
+}
+#board .vaultChest .coastPin{animation:peek33 1.65s ease-in-out alternate infinite}
+@keyframes peek33{from{transform:translateY(27%) rotate(-7deg)}to{transform:translateY(-16%) rotate(5deg)}}
+#board .cell.exit.ready:has(.vaultChest){
+ background:radial-gradient(#fff,#ffd979 49%,var(--mid));border-color:#fffdeb;
+ box-shadow:inset 0 0 10px #ffb32f,0 0 0 2px #ffc84e,0 0 17px 4px #ffcd56;
+}
+#board .exit.ready .vaultChest .coastPin{top:21%;width:72%;animation:ready33 1.18s ease-in-out alternate infinite}
+#board .exit.ready .vaultLight{opacity:1;inset:-32% -12% 21%}
+@keyframes ready33{from{transform:translateY(1%)}to{transform:translateY(-10%);box-shadow:0 0 5px 3px #fff6a0}}
+#board .exit.activeFin .vaultChest{opacity:.42}
+#board.planning .exit .vaultChest *{animation-play-state:paused}
+#panel.pinReward #inside .pinCard .vaultChest{width:clamp(41px,9dvh,82px);max-width:100%}
+#panel.pinReward #inside .pinCard .vaultChest .coastPin{width:72%;top:25%;height:auto;animation:none}
+
+/* First-time award. Anchor the zoom in the exit square; the coin then rises
+   through the chest lip. One real button covers the entire skippable scene. */
+#panel.vaultShow{
+ --arena:min(97vw,66dvh,670px);
+ position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;
+ max-width:none;max-height:none;overflow:hidden;border:0;border-radius:0;
+ background:radial-gradient(ellipse at 50% 49%,#06103308 0%,#03052599 72%,#01041ad9),
+ linear-gradient(#13032340,#1608322b),var(--realm) center/cover no-repeat;
+ animation:revealWater .45s ease-out both;box-shadow:none;
+}
+#panel.vaultShow::backdrop{background:#02041350;backdrop-filter:none}
+@keyframes revealWater{from{background-color:transparent;opacity:.32}to{opacity:1}}
+#panel.vaultShow #inside{display:block;position:absolute;inset:0;padding:0;margin:0}
+#panel.vaultShow #inside header{
+ position:absolute;bottom:calc(50% + .49 * var(--arena));left:0;right:0;
+ padding:0 6px;gap:clamp(4px,1.3dvh,14px);isolation:isolate;
+ pointer-events:none;z-index:3;animation:inscription33 .47s .88s cubic-bezier(.12,.79,.25,1.19) both
+}
+#panel.vaultShow #inside header:before{content:"";position:absolute;inset:-38% -5%;z-index:-1;
+ background:radial-gradient(ellipse at center,#070828a8 17%,transparent 66%)}
+#panel.vaultShow #inside .kicker{
+ color:#fff6c1;font-size:clamp(13px,calc(var(--arena)*.036),24px);text-shadow:0 2px 3px #241034;
+ font-weight:900;letter-spacing:.14em;text-align:center;line-height:1.13;
+}
+#panel.vaultShow .kicker:before,#panel.vaultShow .kicker:after{content:"✦";margin:0 .7em;color:#ffdd77}
+#panel.vaultShow #heading{
+ font-size:clamp(25px,calc(var(--arena)*.102),70px);font-weight:1000;
+ color:#fff0a0;letter-spacing:-.03em;line-height:1.1;
+ paint-order:stroke fill;-webkit-text-stroke:.09em #5e260e;
+ text-shadow:0 .065em #be6710,0 .105em #672613,0 .15em .22em #090326;
+}
+@keyframes inscription33{from{opacity:0;transform:translateY(25px) scale(.8)}to{opacity:1;transform:none}}
+#panel.vaultShow #inside button.vaultSkip{
+ position:absolute;inset:0;border:none;box-shadow:none;width:100%;height:100%;margin:0;
+ padding:0;background:none;filter:none;border-radius:0;translate:none;outline:0;
+}
+#panel.vaultShow button.vaultSkip:focus-visible .vaultPrompt{
+ text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffe48b
+}
+.vaultStage{position:absolute;width:var(--arena);aspect-ratio:1;left:50%;top:50%;translate:-50% -48%;pointer-events:none}
+#panel.vaultShow .vaultChest{
+ position:absolute;bottom:0;left:26%;width:48%;filter:drop-shadow(0 13px 10px #0f042b82);
+}
+#panel.vaultShow .vaultChest .coastPin{
+ width:92%;transform:translateY(-92%);
+ box-shadow:0 0 0 2px #fff9d7,0 0 13px 3px #ffdb57,0 0 44px #ffd06e,0 10px 24px #25195896;
+ animation:rise33 .89s .44s cubic-bezier(.23,.71,.22,1) both;
+}
+#panel.vaultShow .vaultChest .coastPin:after{
+ content:"";position:absolute;inset:0;border-radius:50%;
+ background:linear-gradient(116deg,transparent 31%,#fff5b422 42%,#fffcecda 48%,#fff8cd66 51%,transparent 59%) 115% 0 / 300% 100% no-repeat;
+ animation:goldSheen .95s 1.22s ease-in-out both;opacity:0
+}
+@keyframes goldSheen{0%{opacity:0;background-position:110% 0}25%,80%{opacity:.86}100%{opacity:0;background-position:-10% 0}}
+@keyframes rise33{
+ 0%{transform:translateY(8%) scale(.67)}
+ 15%{transform:translateY(14%) scale(.58);filter:brightness(1.7)}
+ 72%{transform:translateY(-96%) scale(1.09) rotateY(360deg);filter:brightness(1.18)}
+ 100%{transform:translateY(-92%) scale(1) rotateY(360deg)}
+}
+#panel.vaultShow .vaultLight{
+ mask-image:linear-gradient(transparent,#000 22% 76%,transparent),linear-gradient(90deg,transparent,#000 19% 81%,transparent);mask-composite:intersect;
+ background:radial-gradient(ellipse at 50% 71%,white 0%,#fff2a1 10%,#ffb50f94 24%,transparent 56%);
+ animation:goldFlare33 .87s .4s ease-in-out both;
+}
+@keyframes goldFlare33{from{opacity:.44}40%{opacity:1;filter:brightness(1.7)}to{opacity:.91}}
+.vaultSun,.vaultSpray{position:absolute;width:150%;aspect-ratio:1;left:-25%;top:-49%;border-radius:50%;pointer-events:none}
+.vaultSun{
+ background:radial-gradient(circle,#fffbd4 0 12%,#ffd268 17%,#ffa02350 25%,transparent 53%);
+ animation:blaze33 .7s .49s ease-out both
+}
+.vaultSun:before,.vaultSun:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:50%}
+.vaultSun:before{
+ background:repeating-conic-gradient(#fff4a8ba 0 3deg,transparent 5deg 16deg,#fff3ca85 17deg 18deg,transparent 19deg 29deg);
+ mask-image:radial-gradient(#000 12%,#0007 33%,transparent 64%);
+ animation:spin33 21s infinite linear;
+}
+.vaultSun:after{
+ inset:30%;border:clamp(1px,.5vmin,5px) solid #fff3a7;box-shadow:0 0 20px #ffc565,inset 0 0 10px #fffdba;
+ animation:ripple33 .92s .83s cubic-bezier(.05,.46,.38,.99) both;
+}
+@keyframes spin33{to{transform:rotate(360deg)}}
+@keyframes ripple33{from{opacity:0;transform:scale(.62)}17%{opacity:1}to{opacity:0;transform:scale(1.72)}}
+@keyframes blaze33{from{opacity:0;transform:translateY(25%) scale(.15)}to{opacity:1;transform:none}}
+.vaultSpray i{position:absolute;inset:0;transform:rotate(var(--angle));display:block}
+.vaultSpray i:before,.vaultSpray i:after{
+ content:"";position:absolute;left:49%;width:2.45%;aspect-ratio:.86;
+ background:#fffbc3;clip-path:polygon(50% 0,64% 38%,100% 50%,64% 63%,50% 100%,36% 63%,0 50%,36% 37%);
+ animation:stardust33 1.59s calc(.77s + var(--delay)) cubic-bezier(.07,.53,.2,.96) both;
+}
+.vaultSpray i:after{
+ background:#ffdf57;left:56%;width:1.15%;clip-path:none;border-radius:25%;
+ animation-delay:calc(1.07s + var(--delay));animation-duration:1.85s
+}
+.vaultSpray i:nth-child(even):before{width:3.8%;background:linear-gradient(#fff9dc,#ffe888)}
+.vaultSpray i:nth-child(odd):after{background:var(--jewel)}
+@keyframes stardust33{
+ 0%{opacity:0;top:45%;transform:scale(.2)}
+ 18%{opacity:1}52%{opacity:1;transform:rotate(100deg) scale(1.16)}
+ 100%{opacity:0;top:calc(50% - var(--reach));transform:rotate(230deg) scale(.45)}
+}
+.vaultPrompt{
+ display:block;position:absolute;left:50%;translate:-50% 0;white-space:nowrap;top:calc(50% + var(--arena)*.54);
+ font-size:clamp(14px,calc(var(--arena)*.04),20px);color:white;letter-spacing:.02em;
+ text-shadow:0 2px 3px #13001e,0 0 9px #0c0029,0 2px 11px #0c0029;animation:inscription33 .4s 1.24s both;
+}
+#panel.vaultShow.quickReveal,#panel.vaultShow.quickReveal #inside *,#panel.vaultShow.quickReveal #inside *:before,
+#panel.vaultShow.quickReveal #inside *:after{animation:none}
+#panel.vaultShow.quickReveal .vaultSun:after,.vaultShow.quickReveal .vaultSpray{display:none}
+@media (max-height:420px) {
+ #panel.vaultShow{--arena:min(88vw,62dvh)}
+ #panel.vaultShow #inside header{bottom:calc(50% + .44 * var(--arena));gap:3px}
+ #panel.vaultShow #heading{font-size:clamp(21px,6.6dvh,29px)}
+}
+@media (prefers-reduced-motion:reduce){
+ .vaultSun:after,.vaultSpray{display:none}
+}
+
+body.coastVault #board.turnVault .exit .vaultChest .coastPin{top:36%;animation:peekSide33 1.45s ease-in-out alternate infinite}
+body.coastVault #board.turnVault .exit.ready .vaultChest .coastPin{top:33%;width:67%}
+@keyframes peekSide33{from{transform:translateY(24%) rotate(-7deg)}to{transform:translateY(-3%) rotate(5deg)}}

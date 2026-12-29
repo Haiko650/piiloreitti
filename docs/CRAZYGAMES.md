@@ -1,4 +1,4 @@
-# Pathle 3.3.0 · Ocean Journey
+# Pathle 3.3.1 · Ocean Journey
 
 ## Play and package
 
@@ -20,7 +20,7 @@ The rocket in Haiko’s thought bubble points to his dream. Select the bubble or
 
 Corals, islets and rocks block movement. Enter a current or ride a turtle to travel an extra tile per chevron in one move. Dive 5 introduces one chevron, dive 10 two and dive 26 three. Collect a key to unlock the gate from dive 14 and catch a turtle from dive 18. Crabs from dive 22 and jellyfish from dive 31 block their tile and the next position marked with a warning triangle. They move with each step.
 
-The first fifty dives have named layouts. Dives 10, 20, 30, 40 and 50 combine familiar rules and grant a permanent Coast medal on any clear. Tap the medal on the result screen to pin it to the Hideout button. Change or remove the pin in Hideout under Medals. Daily outfits and the ticket economy stay independent.
+The first fifty dives have named layouts. Dives 10, 20, 30, 40 and 50 combine familiar rules and grant a permanent Coast medal on any clear. Each of these five dives has illustrated terrain and an open chest in place of the red X. The medal peeks out of the chest and rises when all items have been collected. On arrival, the game records the result first and then shows a short celebration. Tap anywhere, press Enter or Escape, or wait for the results. Reduced motion and low graphics give a static reveal. Replays show the prize without awarding it a second time. Tap the medal on the result screen to pin it to the Hideout button. Change or remove the pin in Hideout under Medals. Daily outfits and the ticket economy stay independent.
 
 Select the gold Daily Challenge button or press D to start or resume today’s challenge. Each of the three beads lights up for a completed dive. Back or D returns to the previous puzzle. Completed daily challenges can be replayed for a better score. The pause menu keeps adventure, challenges, settings and instructions.
 
