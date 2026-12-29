@@ -87,13 +87,13 @@ test('Pathle 2 opens directly on the puzzle, sells a pearl and remembers the nex
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
     await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-    await page.locator('#board .cell.tip').waitFor();
+    await page.locator('#board .cell.starter').waitFor();
     assert.equal(await page.locator('#panel').isVisible(),false);
     assert.equal(await page.locator('#chapter').textContent(),'Training 1 / 3');
     await screenshot(page,'pathle2-portrait');
     await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('#moves').textContent(),'1');
-    await page.keyboard.press('z');
+    await page.keyboard.press('r');
     assert.equal(await page.locator('#moves').textContent(),'0');
     for(const dir of ['Right','Up','Up','Up','Right','Right'])await page.keyboard.press('Arrow'+dir);
     await page.locator('#panel[open] #heading').waitFor();
@@ -835,24 +835,24 @@ test('adjacent terrain joins without changing touch geometry in Daily and Treasu
   }
 });
 
-test('Pathle 2.7 keeps adventure and expedition routes independent and supports long taps, undo and the chart',{timeout:45000},async()=>{
+test('Pathle 2.7 keeps adventure and expedition routes independent and supports long taps and the chart',{timeout:45000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   const tap=key=>page.locator('button[data-go="'+key+'"]').tap();
   const moves=n=>page.waitForFunction(count=>document.querySelector('#moves').textContent===String(count),n,{timeout:3500});
   try{
     await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-    await page.locator('#board .cell.tip').waitFor();
+    await page.locator('#board .cell.starter').waitFor();
     await page.keyboard.press('ArrowRight');
     await page.locator('#board .cell').nth(1).tap();
     await moves(4);
     assert.equal(await page.locator('#pearls').textContent(),'1/1');
-    await tap('undo');await moves(3);
+    assert.equal(await page.locator('#dock [data-go="undo"],#dock [data-go="hint"],#quick [data-go="extras"]').count(),0);
     await tap('menu');await tap('challenges');await tap('expeditions');
     await screenshot(page,'pathle27-expeditions');
     await tap('course:1');await tap('strait:2');
     await page.locator('#board .cell.legal').first().tap();await moves(1);
-    await tap('menu');await tap('journey');await moves(3);
-    await page.reload({waitUntil:'load'});await moves(3);
+    await tap('menu');await tap('journey');await moves(4);
+    await page.reload({waitUntil:'load'});await moves(4);
     assert.equal(await page.locator('#pearls').textContent(),'1/1');
     await tap('menu');await tap('challenges');await tap('slot:strait');await moves(1);
     assert.equal(await page.locator('#where').textContent(),'Deep dive');
@@ -874,7 +874,7 @@ test('Pathle 2.7 draws and edits a route before moving, including small screens 
   const {page,context,exceptions}=await mobilePage(320,600);
   try{
     await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-    await page.locator('#board .cell.tip').waitFor();
+    await page.locator('#board .cell.starter').waitFor();
     const point=async n=>{
       const r=await page.locator('#board .cell').nth(n).boundingBox();
       return [r.x+r.width/2,r.y+r.height/2];
@@ -908,32 +908,32 @@ test('Pathle 2.7 draws and edits a route before moving, including small screens 
   }finally{await context.close()}
 });
 
-test('Pathle 2.7 rewinds the whirlpool, grants its medal once and remembers a furnished shelf',{timeout:35000},async()=>{
+test('Pathle 2.7 restarts the whirlpool, grants its medal once and remembers a furnished shelf',{timeout:35000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   const button=key=>page.locator('#panel[open] [data-go="'+key+'"]');
   try{
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-    await page.locator('#board .cell.tip').waitFor();
+    await page.locator('#board .cell.starter').waitFor();
     await page.locator('#pause').tap();
     for(const key of ['challenges','expeditions','course:0','strait:1'])await button(key).tap();
     await page.locator('#board .cell .whirl').first().waitFor();
     for(const key of ['ArrowRight','ArrowRight'])await page.keyboard.press(key);
     assert(await page.locator('#board .cell').nth(21).evaluate(el=>el.classList.contains('activeFin')));
-    await page.keyboard.press('z');
-    assert(await page.locator('#board .cell').nth(1).evaluate(el=>el.classList.contains('activeFin')));
-    for(const key of ['ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowDown'])await page.keyboard.press(key);
+    await page.keyboard.press('r');
+    assert(await page.locator('#board .cell').nth(0).evaluate(el=>el.classList.contains('activeFin')));
+    for(const key of ['ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowDown'])await page.keyboard.press(key);
     await button('found:17').tap();
     await button('place:4').tap();
     await page.locator('button[aria-label="Shelf 5, Whirlpool medal"]').waitFor();
     await screenshot(page,'pathle27-furnished');
     await page.reload({waitUntil:'load'});
-    await page.locator('#board .cell.tip').waitFor();
+    await page.locator('#board .cell.starter').waitFor();
     await page.locator('#quick [data-go="home"]').tap();
     await page.locator('button[aria-label="Shelf 5, Whirlpool medal"]').waitFor();
-    assert.match(await page.locator('#panel .kicker').textContent(),/1 \/ 60/);
+    assert.match(await page.locator('#panel .kicker').textContent(),/1 \/ 156/);
     await page.locator('#panel .close').tap();
-    await page.locator('#quick [data-go="extras"]').tap();
+    await page.locator('#pause').tap();await button('challenges').tap();
     await button('expeditions').tap();await button('course:0').tap();
     assert(await button('strait:9').isEnabled());
     await button('strait:1').tap();
@@ -984,7 +984,6 @@ async function watchSwim(page,operation){
       }
       if(operation==='layout'&&n===3)window.dispatchEvent(new Event('blur'));
       if(operation==='menu'&&n===2)document.querySelector('#pause').click();
-      if(operation==='undo'&&n===3)document.querySelector('[data-go="undo"]').click();
       if(operation==='restart'&&n===3)document.querySelector('[data-go="retry"]').click();
     });
     window.swimObserver.observe(moves,{childList:true,subtree:true,characterData:true});
@@ -994,7 +993,7 @@ test('Pathle 2.7.1 completes a drawn touch route across a board resize, pearl an
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
     await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-    await page.locator('#board .cell.tip').waitFor();
+    await page.locator('#board .cell.starter').waitFor();
     await watchSwim(page,'layout');
     await drawTouchRoute(page,await context.newCDPSession(page),[12,13,9,5,1,2,3]);
     await page.locator('#panel[open] .trade b').waitFor({timeout:6000});
@@ -1006,7 +1005,7 @@ test('Pathle 2.7.1 completes a drawn touch route across a board resize, pearl an
     assert.deepEqual(exceptions,[]);
   }finally{await context.close()}
 });
-test('Pathle 2.7.2 resumes only pending moves after a pause or reload and respects explicit undo and restart',{timeout:45000},async()=>{
+test('Pathle 2.7.2 resumes only pending moves after a pause or reload and respects restart',{timeout:45000},async()=>{
   const {page,context,exceptions}=await mobilePage(360,740);
   let mode='setup';
   try{
@@ -1018,8 +1017,8 @@ test('Pathle 2.7.2 resumes only pending moves after a pause or reload and respec
       for(const type of ['pointerdown','pointerup','pointercancel','click'])
         document.addEventListener(type,e=>window.testTouch.push([type,e.target.closest('button')?.dataset.go??e.target.id,e.isTrusted]),true);
     });
-    for(mode of ['menu','reload','undo','restart']){
-      await page.locator('#board .cell.tip').waitFor();
+    for(mode of ['menu','reload','restart']){
+      await page.locator('#board .cell.starter').waitFor();
       await watchSwim(page,mode==='reload'?'menu':mode);
       await drawTouchRoute(page,input,[12,13,9,5,1,2]);
       if(mode==='menu'||mode==='reload'){
@@ -1037,9 +1036,9 @@ test('Pathle 2.7.2 resumes only pending moves after a pause or reload and respec
         if(mode==='menu')assert.deepEqual(await page.evaluate(()=>window.swimTest.route),[[1,13],[2,9],[3,5],[4,1],[5,2]]);
       }else{
         await page.waitForFunction(()=>window.swimTest.route.length>=4,null,{timeout:4500});
-        assert.equal(await page.locator('#moves').textContent(),mode==='undo'?'2':'0');
+        assert.equal(await page.locator('#moves').textContent(),'0');
         assert.equal(await page.locator('#plan').getAttribute('points'),'');
-        assert.equal(await page.locator('#pearls').textContent(),mode==='undo'?'1/1':'0/1');
+        assert.equal(await page.locator('#pearls').textContent(),'0/1');
       }
       await page.keyboard.press('r');await waitForMoves(0);
     }
@@ -1061,7 +1060,7 @@ test('Pathle 2.7.1 handles a quick corner in both drag modes and keeps the previ
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
     await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-    await page.locator('#board .cell.tip').waitFor();
+    await page.locator('#board .cell.starter').waitFor();
     const point=async n=>{
       const r=await page.locator('#board .cell').nth(n).boundingBox();
       return [r.x+r.width/2,r.y+r.height/2];
@@ -1094,7 +1093,7 @@ test('Pathle 2.7.2 recovers an omitted click once and ignores a dragged menu tou
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
     await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-    await page.locator('#board .cell.tip').waitFor();
+    await page.locator('#board .cell.starter').waitFor();
     const input=await context.newCDPSession(page);
     await watchSwim(page,'menu');
     await drawTouchRoute(page,input,[12,13,9,5,1,2]);
@@ -1139,7 +1138,7 @@ test('Pathle 2.8 crosses the first pearl on pointer drags, distant taps and a re
     return Math.hypot((f.left+f.right-at.left-at.right)/2,(f.top+f.bottom-at.top-at.bottom)/2)<1;
    },index,{timeout:3000});
   };
-  await page.locator('#board .cell.tip').waitFor();
+  await page.locator('#board .cell.starter').waitFor();
   await page.mouse.move(...await position(12));await page.mouse.down();
   await page.mouse.move(...await position(15),{steps:10});await page.mouse.up();
   await confirm(3,15);
@@ -1155,9 +1154,9 @@ test('Pathle 2.8 crosses the first pearl on pointer drags, distant taps and a re
   await page.keyboard.press('r');
   const input=await context.newCDPSession(page);
   await drawTouchRoute(page,input,[12,13,12,8]);await confirm(3,8);
-  await page.keyboard.press('z');await confirm(2,12);
-  await page.keyboard.press('z');await confirm(1,13);
-  await page.keyboard.press('z');
+  await page.keyboard.press('z');await confirm(3,8);
+  await page.keyboard.press('r');
+  assert.equal(await page.locator('#moves').textContent(),'0');
   assert.equal(await page.locator('#pearls').textContent(),'0/1');
   assert.deepEqual(exceptions,[]);
  }finally{await context.close()}
@@ -1166,7 +1165,7 @@ test('Pathle 2.8 keeps the colour picker, chapter wardrobe, help and map one tap
  const {page,context,exceptions}=await mobilePage(320,600);
  try{
   await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-  await page.locator('#board .cell.tip').waitFor();
+  await page.locator('#board .cell.starter').waitFor();
   for(const [w,h] of [[320,600],[360,740],[390,844],[568,320],[800,450],[1366,768]]){
    await page.setViewportSize({width:w,height:h});
    await page.waitForFunction(()=>['#dressHaiko','#quick','#rulebook','#board','#dock'].every(s=>{
@@ -1186,9 +1185,9 @@ test('Pathle 2.8 keeps the colour picker, chapter wardrobe, help and map one tap
   await page.locator('[data-go="look:5"]').tap();
   await page.locator('#panel').waitFor({state:'hidden'});
   await page.reload({waitUntil:'load'});
-  await page.locator('#board .cell.tip').waitFor();
+  await page.locator('#board .cell.starter').waitFor();
   assert.equal(await page.locator('#board').evaluate(b=>b.style.getPropertyValue('--tint')),'128deg');
-  for(const [selector,title] of [['#rulebook','How to play'],['[data-go="chart"]','Water World'],['[data-go="home"]','Haiko’s Hideout'],['[data-go="extras"]','Challenges']]){
+  for(const [selector,title] of [['#rulebook','How to play'],['[data-go="chart"]','Water World'],['[data-go="home"]','Haiko’s Hideout']]){
    await page.locator(selector).tap();
    await page.locator('#panel[open]').waitFor();
    assert.equal(await page.locator('#heading').textContent(),title);
@@ -1203,7 +1202,7 @@ test('Pathle 2.8 shows Ink, credits all training sales once and explains the tri
  const {page,context,exceptions}=await mobilePage(390,844);
  try{
   await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-  await page.locator('#board .cell.tip').waitFor();
+  await page.locator('#board .cell.starter').waitFor();
   await page.emulateMedia({reducedMotion:'reduce'});
   const play=async (seq,payout,total)=>{
    for(const k of seq)await page.keyboard.press('Arrow'+({u:'Up',r:'Right',l:'Left',d:'Down'}[k]));
@@ -1240,7 +1239,7 @@ test('Pathle 2.9 opens earned outfits from Haiko, clears the badge on viewing an
  try{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-  const board=page.locator('#board .cell.tip'),badge=page.locator('#wardrobeBadge');
+  const board=page.locator('#board .cell.starter'),badge=page.locator('#wardrobeBadge');
   await board.waitFor();
   assert.equal(await badge.isVisible(),false);
   await page.locator('#dressHaiko').tap();
@@ -1273,7 +1272,7 @@ test('Pathle 2.9 opens earned outfits from Haiko, clears the badge on viewing an
    await page.waitForFunction(()=>{
     const dialog=document.querySelector('#panel');
     const cards=[...dialog.querySelectorAll('.fitCard,.styleTab,.fitMode')];
-    return dialog.scrollWidth<=dialog.clientWidth+1&&cards.length===12&&cards.every(e=>{
+    return dialog.scrollWidth<=dialog.clientWidth+1&&cards.length===13&&cards.every(e=>{
      const r=e.getBoundingClientRect();
      return r.width>=40&&r.height>=35&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1;
     });
@@ -1302,7 +1301,7 @@ test('Pathle 2.9 Daily switches both ways from the board and restores the daily 
  try{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
-  await page.locator('#board .cell.tip').waitFor();
+  await page.locator('#board .cell.starter').waitFor();
   await page.locator('#brand.dreaming .thought img').evaluate(i=>i.decode());
   assert.match(await page.locator('#wish').textContent(),/sell pearls.*Moon/);
   const today=page.locator('#today');
@@ -1310,7 +1309,7 @@ test('Pathle 2.9 Daily switches both ways from the board and restores the daily 
    await page.setViewportSize({width,height});
    await page.waitForFunction(()=>{
     const buttons=[...document.querySelectorAll('#brand,#dressHaiko,#quick button,#dock button')];
-    return buttons.length===10&&buttons.every(button=>{
+    return buttons.length===8&&buttons.every(button=>{
      const r=button.getBoundingClientRect();
      return r.width>=40&&r.height>=40&&r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1&&
       button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
@@ -1352,3 +1351,85 @@ test('Pathle 2.9 Daily switches both ways from the board and restores the daily 
  }finally{await context.close()}
 });
 
+
+test('Pathle 3.0 keeps the last pearl, wardrobe and chart in place across layouts',{timeout:45000},async()=>{
+ const {page,context,exceptions}=await mobilePage(390,844);
+ const settle=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))));
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await page.locator('#board .cell.starter').waitFor();
+  await page.locator('#closetButton').tap();
+  await page.locator('#tab-poses').tap();
+  assert.equal(await page.locator('.poseOption').count(),4);
+  await page.locator('[data-go="pose:1"]').tap();
+  await page.locator('#suit[data-pose="1"]').waitFor();
+  await page.reload({waitUntil:'load'});
+  await page.locator('#suit[data-pose="1"]').waitFor();
+  for(const [width,height] of [[320,600],[360,740],[390,844],[412,892],[568,320],[1366,768]]){
+   await page.setViewportSize({width,height});await settle();
+   const icon=await page.locator('#closetButton').boundingBox(),haiko=await page.locator('#dressHaiko').boundingBox();
+   assert(icon.x+icon.width<=haiko.x||haiko.x+haiko.width<=icon.x||icon.y+icon.height<=haiko.y||haiko.y+haiko.height<=icon.y,'wardrobe overlaps Haiko at '+width);
+   const before=await page.locator('#board').boundingBox();
+   await page.keyboard.press('ArrowRight');await settle();
+   assert.equal(await page.locator('#pearls').textContent(),'1/1');
+   assert.deepEqual(await page.locator('#board').boundingBox(),before,'last pearl at '+width);
+   await page.keyboard.press('r');
+   await page.locator('#board .cell.starter').waitFor();
+   if(width!==320&&width!==568)continue;
+   await page.keyboard.press('m');
+   await page.locator('#panel.atlas progress[max="1000"]').waitFor({state:'attached'});
+   assert(await page.locator('#inside').evaluate(el=>{
+    const a=el.querySelector('.close').getBoundingClientRect(),b=el.querySelector('.jumper button').getBoundingClientRect();
+    return el.scrollWidth<=el.clientWidth+1&&a.bottom<=b.top&&b.right<=innerWidth;
+   }),'map controls at '+width);
+   for(const at of ['61','361','721','961']){
+    await page.locator('#jump').selectOption(at);
+    await page.locator('#routeStrip [aria-label="Dive '+at+', locked"]').waitFor({state:'attached'});
+    assert.equal(await page.locator('#routeStrip .part,#routeStrip .markerName').count(),0);
+    assert(await page.locator('#routeStrip .strip').evaluateAll(strips=>{
+     strips.sort((a,b)=>parseFloat(b.style.top)-parseFloat(a.style.top));
+     return strips.length>=2&&strips.slice(1).every((e,k)=>{
+      const p=strips[k].querySelector('polyline').points,q=e.querySelector('polyline').points;
+      const end=p.getItem(p.numberOfItems-1),start=q.getItem(0);
+      return end.x===start.x&&end.y===0&&start.y===680&&e.offsetTop+e.offsetHeight===strips[k].offsetTop;
+     });
+    }),'map seam '+at);
+   }
+   await page.keyboard.press('Escape');
+   await page.locator('#panel').waitFor({state:'hidden'});
+  }
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+
+test('Pathle 3.0 early dives display mandatory gates, three current distances, land and sea creatures',{timeout:35000},async()=>{
+ const {page,context,exceptions}=await mobilePage(390,844);
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await page.locator('#board .cell.starter').waitFor();
+  await page.evaluate(async()=>{
+   await window.PathleStorage.update(data=>{
+    const T=window.Tide;
+    for(let i=0;i<14;i++){
+     const stage=T.stage('journey',i);
+     T.finish(data,stage,stage.opt);
+    }
+   });
+  });
+  await page.reload({waitUntil:'load'});
+  await page.locator('#board .cell.activeFin').waitFor();
+  for(const [n,feature] of [[3,'.flow[data-boost="1"]'],[4,'.gate'],[5,'.turtle'],[7,'.flow[data-boost="2"]'],[8,'.danger .crab'],[10,'.flow[data-boost="3"]'],[11,'.danger[title="Jellyfish"]']]){
+   await page.keyboard.press('m');
+   await page.locator('#routeStrip [data-go="play:'+(n+2)+'"]').click();
+   await page.locator('#board '+feature).waitFor({timeout:3000});
+   assert.equal(await page.locator('#chapter').textContent(),'Dive '+n+' / 1,000');
+   if(n===8){
+    for(const kind of ['.islet','.beach','.forecast'])assert(await page.locator('#board '+kind).count()>0,kind);
+    await screenshot(page,'pathle30-crab');
+   }
+  }
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});

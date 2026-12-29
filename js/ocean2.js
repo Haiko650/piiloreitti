@@ -1,19 +1,19 @@
-/* Pathle · Ocean Journey 2.9.0. No external calls, billing or ads in Basic Launch. */
+/* Pathle · Ocean Journey 3.0.0. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
 const T=window.Tide,store=window.PathleStorage,schema=window.PathleSaveSchema;
 const board=$('board'),stage=$('stage'),panel=$('panel'),box=$('inside');
-const undoBtn=document.querySelector('[data-go="undo"]');
 const number=n=>n.toLocaleString('en-US');
 const icon=(name,kind='')=>`<svg class="${kind}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const btn=(a,t,cls='',attrs='')=>`<button data-go="${a}" class="${cls}" ${attrs}>${t}</button>`;
-const gift=i=>i>=17?'<i class="gift sigil">'+art.badge(i-17)+'</i>':i===16?'<i class="pearl"></i>':`<i class="gift" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
+const portrait=(id,pose=0)=>`<span class="fitSprite" data-pose="${pose}"><img src="images/haiko-swimming-menu.webp" alt="">${art.goggles(id)}</span>`;
+const gift=i=>T.outfits.gear(i)?'<i class="gift wearable">'+portrait(i)+'</i>':i>=17?'<i class="gift sigil">'+art.badge(i-17)+'</i>':i===16?'<i class="pearl"></i>':`<i class="gift" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
 const react=()=>{const m=$('suit').parentElement;m.classList.remove('yes');void m.offsetWidth;m.classList.add('yes')};
-const tips=['Draw through the pearl to X.','Collect both pearls, then reach X.','Swim around the coral.'];
+const tips=['Draw through the pearl to X.','Get both pearls, then X.','Swim around the coral.'];
 const looks=[['Ocean','#c7fffa','0deg',0],['Mango','#ffd65d','185deg',1],['Jade','#74ffbf','-48deg',3],['Orchid','#ffafff','77deg',6],['Aurora','#c0f397','-90deg',15],['Rose','#ffadca','128deg',0],['Mint','#7fffe5','-66deg',0]];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let save,account,dive,b,engine,geo,trail,fin,cells,path=[],side,tip=null,pointer=null;
+let save,account,dive,b,engine,geo,trail,fin,cells,path=[],side,pointer=null;
 let memoryOnly=false,busy=false,view='',lastResult,toastTimer,screenTimers=[],attemptTimer;
 let sfx,muted=false,saveError='',mapStart=1;
 const later=(fn,ms)=>screenTimers.push(setTimeout(fn,ms));
@@ -62,7 +62,7 @@ async function persist(fn){
  const r=fn(local);save=local;account=T.profile(local);return r;
 }
 const S=window.Straits, art=window.ReefArt;
-let timer=null,remaining=[],deferredLayout=false,rewinding=0,repeat=0,suppressClick=false,menuBack='resume',mapCleanup=null;
+let timer=null,remaining=[],deferredLayout=false,menuBack='resume',mapCleanup=null;
 const memory=new Map();
 const boardKey=(mode,index,day)=>'route.'+mode+'.'+(mode==='daily'?day+'.':'')+index;
 function recall(k){
@@ -87,7 +87,7 @@ function freezeRun(){
   if(recall('last.'+mode)?.index===index)record('last.'+mode,null);
   record('run',null);return
  }
- const value={mode,index,date,steps:path.slice(1).map(s=>s.via)};
+ const value={mode,index,date,revision:b.revision||1,steps:path.slice(1).map(s=>s.via)};
  if(remaining.length)value.pending=remaining.map(s=>s.via);
  record(key,value);record('last.'+mode,value);record('run',value);
 }
@@ -96,7 +96,6 @@ function freezeRun(){
 function releaseInput(){
  clearSwimTap();
  const hadPointer=!!pointer;pointer=null;
- clearTimeout(rewinding);clearInterval(repeat);repeat=rewinding=0;
  if(deferredLayout)renderBoard(false);
  if(hadPointer)preview();
 }
@@ -109,7 +108,7 @@ function cancelSwim(){
 }
 function runStep(){
  if(timer!==null||!remaining.length||busy||panel.open||document.hidden)return;
- const step=remaining.shift(),duration=reduced()?8:118;
+ const step=remaining.shift(),duration=reduced()?8:step.via===b.flow&&step.at!==step.via?118+boost()*65:118;
  if(!move(step.via,duration)){cancelSwim();return}
  preview();
  if(!remaining.length||busy)return;
@@ -132,11 +131,11 @@ function queued(list){
 function runFrom(mode,index,day=T.dayKey()){
  const a=recall(boardKey(mode,index,day));
  const saved=a?.mode===mode&&a.index===index&&Array.isArray(a.steps)?a:null;
- begin(mode,index,saved?.steps,day,saved?.pending)
+ begin(mode,index,saved?.steps,day,saved?.pending,saved?.revision)
 }
 function resumeMode(mode){
  const a=currentRun(mode);
- if(a)return begin(mode,a.index,a.steps,a.date,a.pending);
+ if(a)return begin(mode,a.index,a.steps,a.date,a.pending,a.revision);
  if(mode==='journey')return onward()
 }
 function preview(){
@@ -181,6 +180,8 @@ function localLook(){
  // The chapter sets the theme. A chapter crossing gets the captain’s cap,
  // and the final stretch has the space helmet.
  if(n>960)return 49;
+ const reward=T.outfits.entries.find(e=>e.goal===n-1);
+ if(reward&&account.items[reward.id].earned)return reward.id;
  if(n%60===0)return 44;
  if(n%10===0)return n<=360?46:n<=720?42:47;
  return chapterLooks[Math.floor((n-1)/60)];
@@ -189,9 +190,9 @@ function clothes(){
  const {selected}=T.wardrobe(account);
  return selected==='auto'?localLook():selected==='plain'?null:Number(selected);
 }
-let seenInSession=0,wardrobePage='colours',freshCards=0;
+const seenInSession=new Set();let wardrobePage='colours',freshCards=new Set();
 function refreshBadge(){
- const unread=T.wardrobe(account).unseen&~seenInSession;
+ const unread=T.wardrobe(account).unseen.some(id=>!seenInSession.has(id));
  $('wardrobeBadge').hidden=!unread;
  $('fitNotice').textContent=unread?'New outfits in Haiko’s wardrobe':'';
  $('dressHaiko').title=unread?'New outfits! (C)':'Haiko’s wardrobe (C)';
@@ -242,6 +243,7 @@ function theme(){
  document.body.classList.toggle('lite',!!ext.lite);
  document.body.classList.toggle('contrast',!!ext.contrast);
  const gear=clothes();
+ $('suit').dataset.pose=T.wardrobe(account).pose;
  $('hat').innerHTML=art.goggles(gear);
  $('hat').dataset.style=gear??'plain';
  $('suit').style.setProperty('--swatch',option[1]);
@@ -255,6 +257,13 @@ function position(el,i){
   return;
  }
  el.style.left=(x*side)+'px';el.style.top=(y*side)+'px';
+}
+function boost(){
+ return Math.abs(b.flow-b.to)%b.width||Math.abs(b.flow-b.to)/b.width;
+}
+function streamIcon(length){
+ const path=Array.from({length},(_,i)=>'M'+(45-(length-1)*15+30*i)+' 15l23 25-23 25').join(' ');
+ return `<svg class="jets" aria-hidden="true" viewBox="0 0 110 80"><path d="${path}" fill="none" stroke="#006a79" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="#fffbb5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 function renderBoard(force=true){
  if(!b)return;
@@ -271,18 +280,30 @@ function renderBoard(force=true){
  board.style.setProperty('--s',side+'px');board.style.setProperty('--corner',side*.12+'px');
  board.innerHTML=`<svg id="trail" aria-hidden="true"><polyline fill="none" stroke-width="${Math.max(3,side*.12)}" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/><polyline id="plan" fill="none" stroke="#fff478" stroke-width="${Math.max(3,side*.12)}" stroke-dasharray="${side*.2} ${side*.12}" stroke-linecap="round"/></svg>`;
  trail=board.querySelector('polyline');
+ const land=b.blocked.slice().sort((i,j)=>((i*37+17)%157)-((j*37+17)%157));
+ const scenery=dive.mode==='journey'&&dive.index<3?[]:land.slice(0,Math.max(2,Math.round(land.length*[.4,.75,.32][dive.region])));
  const rocks=new Set(b.blocked),dirs=[[1,0,'east'],[-1,0,'west'],[0,1,'south'],[0,-1,'north']];
  cells=Array.from({length:b.width*b.height},(_,j)=>{
   const c=document.createElement('div');c.className='cell';position(c,j);
   if(rocks.has(j)){c.classList.add('rock',['coral','alt','fan'][(j+dive.region)%3]);c.innerHTML='<i class="piece"></i>';
+   const k=scenery.indexOf(j);
+   if(k!==-1){
+    const type=k%2?'beach':'islet';
+    c.classList.add(type);c.innerHTML='<i class="shore"></i>';
+    if(type==='beach')c.firstChild.style.transform='rotate('+((j+dive.index)%4*90)+'deg)';
+   }
    const [x,y]=geo.xy(j);for(const [dx,dy,dir] of dirs)if(rocks.has(geo.index(x+dx,y+dy)))c.classList.add(dir)
   }
   if(j===b.goal||b.treasures.includes(j)){c.innerHTML='<i class="piece"></i>';if(j===b.goal)c.classList.add('exit')}
   if(j===b.flow){
-   c.classList.add('flow');c.innerHTML=icon('flow');const [x,y]=geo.xy(j),[a,v]=geo.xy(b.to);
-   c.firstChild.style.transform='rotate('+Math.atan2(v-y,a-x)+'rad)';
+   c.classList.add('flow');const [x,y]=geo.xy(j),[a,v]=geo.xy(b.to);
+   const length=boost(),dir=['right','down','left','up'][Math.round(Math.atan2(v-y,a-x)*2/Math.PI+4)%4];
+   c.dataset.boost=length;c.dataset.towards=dir;
+   c.title=(b.turtle?'Turtle':'Current')+' · '+length+' '+dir;
+   c.innerHTML=(b.turtle?'<i class="turtle"></i>':'')+streamIcon(length);
+   c.style.setProperty('--bearing',Math.atan2(v-y,a-x)+'rad');
   }
-  if(j===b.gate){c.classList.add('gate');c.innerHTML=icon('lock')}
+  if(j===b.gate){c.classList.add('gate');c.title='Locked gate';c.innerHTML=icon('lock')}
   if(j===b.key)c.innerHTML=icon('key','key');
   board.append(c);return c;
  });
@@ -290,26 +311,26 @@ function renderBoard(force=true){
 }
 function instruction(current,pending){
  if(engine.won(current))return 'All aboard!';
- if(tip!==null)return 'Try the shining tile.';
- if(current.at===b.goal&&(pending||engine.key&&!(current.mask&engine.key)))return 'Come back with everything!';
+ if(current.at===b.goal&&(pending||engine.key&&!(current.mask&engine.key)))return 'Bring all pearls to X.';
  if(dive.mode==='strait'){
-  if(b.anchor!=null&&!(current.mask&engine.key))return 'Take the anchor to stop the flow.';
-  if(b.tide!=null&&pending)return engine.tideOpen(current)?'Tide open · Cross now':'Tide closed · Tap away and back.';
-  if(b.jelly&&pending)return 'Avoid the jellyfish and its marked path.';
-  if(b.fragile!=null&&current.spent&&pending&&!engine.route(current))return 'Undo to return across the reef.';
-  if(b.dive!=null&&current.spent&&pending&&!engine.route(current))return 'Undo to dive again.';
-  if(b.clam!=null&&!(current.mask&engine.bits[b.clam]))return 'Enter the shell along the arrow.';
-  if(b.twins&&(current.mask&engine.twins)!==engine.twins)return 'Take both pink pearls in a row.';
-  if(b.portals&&pending)return 'Spirals are linked. Swim into one.';
-  if(b.dive!=null&&!current.spent)return 'Dive under the blue arch once.';
-  if(b.fragile!=null&&!current.spent)return 'Cracked reef breaks behind you.';
+  if(b.anchor!=null&&!(current.mask&engine.key))return 'Anchor stops the flow.';
+  if(b.tide!=null&&pending)return engine.tideOpen(current)?'Tide open · Cross now':'Tide closed. Move to wait.';
+  if(b.jelly&&pending)return 'Avoid the jelly and ×.';
+  if(b.fragile!=null&&current.spent&&pending&&!engine.route(current))return 'Reef gone. Restart.';
+  if(b.dive!=null&&current.spent&&pending&&!engine.route(current))return 'Arch used. Restart.';
+  if(b.clam!=null&&!(current.mask&engine.bits[b.clam]))return 'Follow the shell arrow.';
+  if(b.twins&&(current.mask&engine.twins)!==engine.twins)return 'Pink pearls in a row.';
+  if(b.portals&&pending)return 'Swim into a spiral.';
+  if(b.dive!=null&&!current.spent)return 'Dive under the arch.';
+  if(b.fragile!=null&&!current.spent)return 'Cracked reef breaks.';
  }
- if(engine.key&&!(current.mask&engine.key))return 'Get the key to open the gate.';
+ if(b.patrol&&pending)return b.animal==='crab'?'Avoid the crab and ×.':'Avoid the jelly and ×.';
+ if(engine.key&&!(current.mask&engine.key))return 'Find the key for the gate.';
  if(!pending)return 'Now reach the red X!';
- if(b.flow!=null&&path.length<=2)return 'Ride the current for a free step.';
+ if(b.flow!=null&&b.anchor==null)return (b.turtle?'Turtle':'Current')+' carries you '+boost()+(boost()===1?' tile.':' tiles.');
  if(dive.mode==='journey'&&dive.index<3)return tips[dive.index];
  if(dive.mode==='journey'&&dive.index===3&&path.length===1)return 'Which pearl comes first?';
- return 'Collect all pearls, then reach X.';
+ return 'Collect pearls, then X.';
 }
 function paint(){
  const cur=path.at(-1),legal=engine.adj[cur.at].filter(j=>engine.advance(cur,j));
@@ -322,19 +343,30 @@ function paint(){
  cells.forEach((c,j)=>{
   c.classList.toggle('activeFin',j===cur.at);
   c.classList.toggle('legal',legal.includes(j));
-  c.classList.toggle('tip',tip===j||(tip===null&&dive.mode==='journey'&&dive.index===0&&path.length===1&&j===13));
+  c.classList.toggle('starter',dive.mode==='journey'&&dive.index===0&&path.length===1&&j===13);
  });
  if(b.key!=null){
   const open=!!(cur.mask&engine.key);
   cells[b.key].firstChild.style.display=open?'none':'block';
-  cells[b.gate].classList.toggle('open',open);cells[b.gate].innerHTML=icon(open?'check':'lock');
+  cells[b.gate].title=open?'Open gate':'Locked gate';cells[b.gate].classList.toggle('open',open);cells[b.gate].innerHTML=icon(open?'check':'lock');
+ }
+ if(b.patrol){
+  const at=engine.patrol(cur),next=engine.patrol(cur,1);
+  for(const j of new Set(b.patrol)){
+   const cell=cells[j];
+   cell.classList.toggle('danger',j===at);
+   cell.classList.toggle('forecast',j===next);
+   cell.title=j===next?'Next patrol position':j===at?(b.animal==='crab'?'Crab':'Jellyfish'):'';
+   if((j===at)!==!!cell.firstChild)cell.innerHTML=j!==at?'':b.animal==='crab'?'<i class="crab"></i>':art.badge(6);
+  }
  }
  art.specials(b,cells,engine,cur,geo);
  cells[b.goal].classList.toggle('ready',cur.mask===engine.win);
  position(fin,cur.at);
  const prev=path.at(-2);
  if(prev){
-  const [x,y]=geo.xy(cur.via),[xx,yy]=geo.xy(prev.at);
+  const ride=cur.via===b.flow&&cur.at!==cur.via;
+  const [x,y]=geo.xy(ride?cur.at:cur.via),[xx,yy]=geo.xy(ride?cur.via:prev.at);
   fin.dataset.dir=x===xx?(y<yy?'up':'down'):x<xx?'left':'right';
  }else fin.dataset.dir='right';
  const pts=[];
@@ -352,17 +384,17 @@ function paint(){
  const limit=T.thresholds(dive.opt,b.flow!=null||dive.mode==="strait").goldMaxMoves;
  $('target').textContent=limit;$('target').style.color=path.length-1>limit?'#ffc9ac':'';
  $('goal').textContent=instruction(cur,waiting);
- undoBtn.disabled=path.length===1;
 }
 function restoreFocus(){if(!panel.open)board.focus({preventScroll:true})}
-function begin(mode,index,steps=[],day=T.dayKey(),pending=[]){
+function begin(mode,index,steps=[],day=T.dayKey(),pending=[],revision=1){
  if(!T.unlocked(save,mode,index,day))return;
  if(dive&&mode==='daily'&&dive.mode!=='daily'&&!engine.won(path.at(-1))){
   record('beforeDaily',{mode:dive.mode,index:dive.index});
  }
  if(dive&&(dive.mode!==mode||dive.index!==index||mode==='daily'&&day!==dive.date))freezeRun();
  clearView();remaining=[];view='';panel.close();busy=false;lastResult=null;
- dive=T.stage(mode,index,day);b=dive.b;engine=T.game(b);path=[engine.initial];tip=null;
+ dive=T.stage(mode,index,day);b=dive.b;engine=T.game(b);path=[engine.initial];
+ if((b.revision||1)!==revision){steps=[];pending=[]}
  for(const j of steps.slice(0,10000)){
   const s=engine.advance(path.at(-1),j);if(!s||engine.won(s)){path=[engine.initial];pending=[];break}
   path.push(s);
@@ -382,25 +414,19 @@ function resume(){
  if(engine.won(path.at(-1)))return onward();
  clearView();panel.close();view='';restoreFocus();runStep();
 }
-function doUndo(){
- if(path.length>1){path.pop();note(320);tip=null;paint();autosave()}
- restoreFocus();
-}
-function doHint(){
- const route=engine.route(path.at(-1));
- if(route&&route.length){tip=route[0];note(700);paint()}else say('Use Undo to return to the route.');
- restoreFocus();
-}
 function move(j,duration=128){
  if(panel.open||busy||!engine)return false;
  const from=path.at(-1),to=engine.advance(from,j);
  if(!to)return false;
- const warp=to.at!==to.via;
+ const warp=to.at!==to.via,ride=warp&&to.via===b.flow;
  fin.style.setProperty('--swim-time',(warp||reduced()?0:duration)+'ms');
  fin.style.setProperty('--swim-ease',remaining.length?'linear':'cubic-bezier(.24,.38,.42,1)');
- tip=null;path.push(to);paint();autosave();
+ path.push(to);paint();autosave();
  if(!reduced()&&!account.ext.lite){
-  if(warp)fin.animate?.([{opacity:1,scale:'1'},{opacity:0,scale:'.25',offset:.44},{opacity:1,scale:'1'}],{duration:315});
+  if(ride){
+   const loc=j=>geo.xy(j).map(t=>t*side+'px').join(' ');
+   fin.animate?.([{translate:loc(from.at)},{translate:loc(to.via),offset:.35},{translate:loc(to.at)}],{duration:Math.max(duration,120+boost()*60),easing:'ease-in-out'});
+  }else if(warp)fin.animate?.([{opacity:1,scale:'1'},{opacity:0,scale:'.25',offset:.44},{opacity:1,scale:'1'}],{duration:315});
   const wake=document.createElement('i');wake.className='splash';position(wake,warp?to.via:from.at);board.append(wake);
   setTimeout(()=>wake.remove(),500)
  }
@@ -421,33 +447,42 @@ function move(j,duration=128){
 }
 function locate(e,r=board.getBoundingClientRect()){return [(e.clientX-r.left)/side,(e.clientY-r.top)/side]}
 const square=(x,y)=>geo.index(Math.floor(x),Math.floor(y));
+function trackRide(p,step){
+ if(step.via!==b.flow||step.via===step.at)return;
+ const length=boost(),delta=(step.at-step.via)/length;
+ p.skip={at:step.at,over:Array.from({length:length-1},(_,i)=>step.via+(i+1)*delta)};
+}
 function sketch(p,j){
  if(j===-1||j===p.last)return;
  p.last=j;
- if(p.live){move(j);return}
+ // During the automatic ride the finger crosses the intervening cells.
+ // Do not turn the last intermediate cell into an accidental reverse move.
+ if(p.skip){
+  if(j===p.skip.at){p.skip=null;return}
+  if(p.skip.over.includes(j))return;
+  p.skip=null;
+ }
+ if(p.live){if(move(j))trackRide(p,path.at(-1));return}
  const a=p.sketched,now=a.at(-1)||path[p.base],prev=a.length>1?a.at(-2):path[p.base];
  if(j===now.at)return;
  // Returning from a pearl at a dead end is often the only way forward.
  // Reversing an ordinary step still edits the sketch as before.
  const picked=prev&&!!(now.mask&~prev.mask);
- if(a.length&&prev.at===j&&!picked){a.pop();return}
- if(!a.length&&p.retrace&&p.base>0&&path[p.base-1].at===j&&!(now.mask&~path[p.base-1].mask)){
-   p.base--;p.rewound=true;path.pop();tip=null;paint();autosave();return
- }
+ if(a.length&&prev.at===j&&!picked&&now.at===now.via&&!b.patrol&&!b.jelly&&b.tide==null){a.pop();return}
  const t=engine.advance(now,j);
- if(t){a.push(t);p.retrace=false}
+ if(t){a.push(t);trackRide(p,t)}
 }
 board.onpointerdown=e=>{
  if(!b||busy||pointer||remaining.length||e.isPrimary===false||e.button!==0||panel.open)return;
  e.preventDefault();restoreFocus();board.setPointerCapture(e.pointerId);
  const [x,y]=locate(e),j=square(x,y);
- pointer={x,y,p:e.pointerId,start:j,last:j,sketched:[],base:path.length-1,live:!!account.ext.liveDrag,retrace:j===path.at(-1).at,moved:false};
- if(pointer.live){pointer.acted=move(j)}
+ pointer={x,y,p:e.pointerId,start:j,last:j,sketched:[],base:path.length-1,live:!!account.ext.liveDrag,moved:false};
+ if(pointer.live){pointer.acted=move(j);if(pointer?.acted)trackRide(pointer,path.at(-1))}
  else if(j!==path.at(-1).at){
   // A stroke may start further along a row, not just on the fin itself.
   let cur=path.at(-1);
   for(const via of S.line(engine,b,cur,j)){
-   cur=engine.advance(cur,via);pointer.sketched.push(cur);
+   cur=engine.advance(cur,via);pointer.sketched.push(cur);trackRide(pointer,cur);
   }
   if(pointer.sketched.length)preview();
  }
@@ -490,20 +525,10 @@ board.onpointerup=e=>{
  if(pointer?.p!==e.pointerId)return;
  drag(e);if(!pointer)return;
  const p=pointer;releaseInput();
- if(!p.moved&&!p.acted&&!p.rewound)queued(S.line(engine,b,path.at(-1),p.start));
+ if(!p.moved&&!p.acted)queued(S.line(engine,b,path.at(-1),p.start));
  else if(!p.live&&p.sketched.length)queued(p.sketched.map(s=>s.via))
 };
 board.onpointercancel=board.onlostpointercapture=e=>{if(pointer?.p===e.pointerId)releaseInput()};
-undoBtn.addEventListener('pointerdown',e=>{
- if(e.button!==0||busy||panel.open)return;
- cancelSwim();suppressClick=false;
- undoBtn.setPointerCapture(e.pointerId);
- rewinding=setTimeout(()=>{
-  suppressClick=true;doUndo();repeat=setInterval(()=>{if(path.length<=1)clearInterval(repeat);else doUndo()},110);
- },345)
-});
-for(const evt of ['pointerup','pointercancel','lostpointercapture'])undoBtn.addEventListener(evt,()=>{clearTimeout(rewinding);clearInterval(repeat);repeat=rewinding=0});
-undoBtn.addEventListener('click',e=>{if(suppressClick&&e.detail){suppressClick=false;e.stopPropagation()}});
 window.addEventListener('blur',releaseInput);
 document.addEventListener('keydown',e=>{
  if(panel.open||!b||busy||e.ctrlKey||e.altKey||e.metaKey||pointer)return;
@@ -513,7 +538,7 @@ document.addEventListener('keydown',e=>{
   const [x,y]=geo.xy(path.at(-1).at);move(geo.index(x+dir[0],y+dir[1]));return;
  }
  if(e.repeat)return;
- const a={z:'undo',r:'retry',h:'hint',m:'map',c:'style',d:'today',escape:'menu'}[e.key.toLowerCase()];
+ const a={r:'retry',m:'map',c:'style',d:'today',escape:'menu'}[e.key.toLowerCase()];
  if(a){e.preventDefault();action(a)}
 });
 new ResizeObserver(()=>renderBoard(false)).observe(stage);
@@ -598,7 +623,7 @@ function victory(result,returning=false){
   actions+=btn('dailyBack','Back to previous dive',next?'':'primary');
   if(!next)actions+=btn('daily','Today’s results');
  }
- const newFit=finds.find(i=>i>=42&&i<50);
+ const newFit=finds.find(T.outfits.gear);
  if(newFit&&!newTicket)lines+=btn('newFit',gift(newFit)+'New outfit · '+account.items[newFit].title,'found newFit');
  else if(finds.length&&!newTicket)lines+=btn('found:'+finds[0],gift(finds[0])+'Found · '+account.items[finds[0]].title,'found');
  if(improved)lines+=`<p class="minor">New record · ${previous-rating.score} fewer moves</p>`;
@@ -642,7 +667,7 @@ function settings(){
  const e=account.ext;
  show('settings','Settings',`<div class="stack options">
  ${[['sound','Sound',!muted],['motion','Reduce motion',reduced()],['lite','Low graphics',e.lite],['liveDrag','Swim while dragging',e.liveDrag],['contrast','High contrast',e.contrast]].map(([k,label,value])=>btn(k,label+'<b>'+(value?'On':'Off')+'</b>','dailyRow','aria-pressed="'+!!value+'" '+(k==='motion'&&reduce.matches?'disabled':''))).join('')}
- <p>${e.liveDrag?'Swim as you drag. Use Undo to rewind.':'Draw from the fin, drag back to edit, then release to swim.'}</p>
+ <p>${e.liveDrag?'Swim as you drag. Restart for a fresh route.':'Draw from the fin, drag back to edit, then release to swim.'}</p>
  ${reduce.matches?'<p class="minor">Reduced motion follows your device.</p>':''}</div>
  ${btn('resume','Back to dive','primary')}`,{back:'menu'})
 }
@@ -681,18 +706,19 @@ function guide(){
  if(dive.mode==='strait')rules.unshift(...rules.splice(b.type,1));
  show('guide','How to play',`<div class="guide">
  <p><img src="images/skins/haiko-fin.webp" alt="">Draw through pearls to the red X. Release to swim. Tap a distant tile in the same row or column for a straight swim.</p>
- <p><i class="pearl"></i>Trace back to erase. Turning back from a new pearl keeps it. Use Undo to take back a pickup.</p>
- <p><i class="flag"></i>Coral blocks the way. Take all pearls and reach X. Stay within Target for gold.</p>
- <p>${icon('flow')}A current carries you one extra tile. A key unlocks its gate.</p>
+ <p><i class="pearl"></i>Drag back before releasing to edit ordinary steps. Picked pearls stay with you. Restart clears the dive.</p>
+ <p><i class="flag"></i>Corals, islands and beaches block movement. Reach X within Target for gold.</p>
+ <p>${icon('flow')}Each chevron carries you one tile. A turtle gives the same ride. Collect the key to pass the gate at X.</p>
+ <p><i class="crab"></i>Crabs and jellyfish move when you do. Avoid them and the red × marking their next spot.</p>
  </div>
  ${btn('resume','Back to dive','primary')}
  <details class="rules" ${dive.mode==='strait'?'open':''}><summary>Expedition tiles</summary><ul>${rules.join('')}</ul></details>
- <p class="minor">Arrows to swim · Z Undo · H Hint · R Restart · M Map · C Wardrobe · D Daily</p>
+ <p class="minor">Arrows to swim · R Restart · M Map · C Wardrobe · D Daily</p>
  ${btn('story','Haiko’s story')}`,{back:guideBack});
 }
 let storyBack='guide';
 function story(){
- show('story','A ticket to the Moon',`<div class="wishScene"><span class="wishHaiko"><img src="images/haiko-swimming-menu.webp" alt="Haiko">${art.goggles(clothes())}</span><img src="images/moon-dream.webp" alt="A rocket flying to the Moon"></div>
+ show('story','A ticket to the Moon',`<div class="wishScene"><span class="wishHaiko" data-pose="${T.wardrobe(account).pose}"><img src="images/haiko-swimming-menu.webp" alt="Haiko">${art.goggles(clothes())}</span><img src="images/moon-dream.webp" alt="A rocket flying to the Moon"></div>
  <p>“Every night I see the Moon in the water. I want to swim up there!”</p>
  <div class="storyInk"><img src="images/ink.webp" alt="Ink the pearl dealer"><p>“Psst! Bring me pearls, kid. One coin each for blue, two for silver, three for gold.”</p></div>
  <p>Haiko sells pearls to Ink to buy a Moon ticket. The rocket leaves from Launch Lagoon at dive 1,000.</p>
@@ -737,44 +763,48 @@ function map(start){
  }).join('');
  const next=account.completed<3?'Finish training':account.ticket?'Replay flight':account.cleared===1000?'Improve dive '+(account.upgrade.index-2):'Dive '+focus;
  show('map','Water World',`<div class="row jumper"><select id="jump" aria-label="Jump to chapter">${jump}</select>${btn('lessons','Training')}</div>
- <div id="atlas" tabindex="0" aria-label="Adventure chart"><div id="routeStrip"></div></div>
+ <div id="vista" data-sea="0"><i class="horizon islands"></i><i class="horizon abyss"></i>
+ <div id="atlas" tabindex="0" aria-label="Adventure chart"><div id="routeStrip"></div></div></div>
  <div class="row compass">${btn('here','Find Haiko')}${btn('continue',next,'primary')}</div>`,{kicker:account.cleared+' / 1,000 dives',cls:'wide atlas',back:mapBack});
- const sc=$('atlas'),strip=$('routeStrip'),select=$('jump'),H=680,slot=56,cache=new Map();
+ const sc=$('atlas'),vista=$('vista'),strip=$('routeStrip'),select=$('jump'),H=680,slot=68,cache=new Map();
+ const bar=document.createElement('progress');bar.max=1000;bar.value=account.cleared;bar.setAttribute('aria-label','Adventure progress');box.querySelector('header').append(bar);
  strip.style.height=H*100+'px';
- const offset=n=>(100-Math.ceil(n/10))*H+H-43-((n-1)%10)*slot;
- const x=n=>50+20*Math.sin(n*Math.PI/2.5);
+ const offset=n=>(1000.5-n)*slot;
+ const x=n=>50+18*Math.sin(n*Math.PI/2.5);
 
  function segment(i){
-  const first=i*10+1,sea=T.atSea(first),chapter=Math.floor(i/6),el=document.createElement('section');
-  el.className='strip sea'+sea+(first>focus?' fog':'');el.style.top=(99-i)*H+'px';
+  const first=i*10+1,el=document.createElement('section');
+  el.className='strip';el.style.top=(99-i)*H+'px';
   const base=(99-i)*H,pts=[];
-  if(i)pts.push('50,'+H);
-  let html='<div class="markerName">'+art.badge(8+chapter)+'<div>'+T.worlds[sea]+' · '+(chapter+1)+' / 17<b>'+S.landmarks[chapter]+'</b></div></div>';
+  // Every section samples the same continuous curve. Adjacent sections
+  // share exactly one endpoint, including when the map viewport is resized.
+  for(let j=i?0:5;j<=(i<99?100:95);j++){
+   const n=first-.5+j/10;
+   pts.push(x(n).toFixed(3)+','+(H-j*H/100).toFixed(2));
+  }
+  let html='';
   for(let n=first;n<first+10;n++){
    const y=offset(n)-base,locked=n>focus||account.completed<3,d=T.stage('journey',n+2),score=bestFor(d),tier=score?T.grades.rateMoves(score,d.opt).tier:'';
    const label='Dive '+n+(locked?', locked':score?', '+score+' moves, '+tier:', next dive');
-   pts.push(x(n)+','+y);
    html+=btn('play:'+(n+2),n+(n===focus?'<img src="images/haiko-map-upright.webp" alt="">':score?'<i></i>':''),
      'node '+tier+(n===focus?' current':''),'aria-label="'+label+'" style="left:'+x(n)+'%;top:'+y+'px" '+(locked?'disabled':''));
    if(n%5===0)html+=btn('bonus:'+n/5,icon('star')+(account.ext.reefs?.[n/5]?'✓':n/5),'reefDot','aria-label="Bonus reef '+n/5+'" style="top:'+y+'px" '+(n>account.cleared?'disabled':''));
-   if(n===1000)html+='<span class="part" style="top:'+y+'px" aria-label="Launch Lagoon">'+gift(14)+'</span>';
   }
-  if(i<99)pts.push('50,0');
   el.innerHTML='<svg class="pathline" viewBox="0 0 100 '+H+'" preserveAspectRatio="none"><polyline points="'+pts.join(' ')+'" vector-effect="non-scaling-stroke" /></svg>'+html;
   strip.append(el);cache.set(i,el);
  }
  function refresh(){
-  const center=99-Math.floor((sc.scrollTop+sc.clientHeight/2)/H);
+  const center=Math.max(0,Math.min(99,99-Math.floor((sc.scrollTop+sc.clientHeight/2)/H)));
   for(const [i,el] of cache)if(Math.abs(center-i)>1){cache.delete(i);el.remove()}
   for(let i=Math.max(0,center-1);i<=Math.min(99,center+1);i++)if(!cache.has(i))segment(i);
   const c=Math.max(0,Math.min(16,Math.floor(center/6)));select.selectedIndex=c;
   const sea=T.atSea(center*10+1);
-  if(sc.dataset.sea!==String(sea)){sc.dataset.sea=String(sea);sc.classList.remove('transitionSea');void sc.offsetWidth;sc.classList.add('transitionSea')}
+  vista.dataset.sea=String(sea);
   mapStart=center*10+1;
  }
- const go=(n)=>{sc.scrollTop=offset(n)-sc.clientHeight*.55;refresh()};
+ const go=(n)=>{sc.scrollTop=offset(n)-sc.clientHeight*.5;refresh()};
  sc.onscroll=refresh;select.onchange=()=>go(+select.value);
- sc.parentElement.querySelector('[data-go="here"]').onclick=()=>go(focus);
+ box.querySelector('[data-go="here"]').onclick=()=>go(focus);
  go(at);let r=new ResizeObserver(()=>refresh());r.observe(sc);
  mapCleanup=()=>{r.disconnect();sc.onscroll=null};
 }
@@ -787,7 +817,7 @@ function hut(i=account.ext.show??0){
  selected=i;
  const g=account.items[i];
  const name=g.earned?(i===14?'Launch Lagoon souvenir':'Choose a shelf to display it.'):g.how||(i===16?'Complete daily dives on 7 days':i===15?'Finish 1,000 dives and save 7,000 coins':'Complete dive '+g.goal);
- const page=Math.floor(i/12),ext=account.ext;
+ const page=Math.floor(i/12),pages=Math.ceil(account.items.length/12),ext=account.ext;
  const items=account.items.slice(page*12,page*12+12).map((o,j)=>{
   const k=j+page*12;return btn('item:'+k,gift(k),'relic '+(!o.earned?'sealed':''),'aria-label="'+o.title+'" aria-pressed="'+(i===k)+'"')
  }).join('');
@@ -795,72 +825,88 @@ function hut(i=account.ext.show??0){
   const t=ext.room?.[k],v=account.items[t];
   return btn('place:'+k,v?.earned?gift(t):'+','slot s'+k,'aria-label="Shelf '+(k+1)+(v?.earned?', '+v.title:'')+'"');
  }).join('');
- const dress=i>=42&&i<50,trailItem=i>=50&&i<56,prop=dress?'wear':'trail';
+ const dress=T.outfits.gear(i),trailItem=i>=50&&i<56,prop=dress?'wear':'trail';
  const equip=(dress||trailItem)&&g.earned?btn('equip:'+i,ext[prop]===i?(dress?'Auto':'Remove'):'Wear','primary'):'';
  show('hut','Haiko’s Hideout',`${ticketCard()}
- <div id="homeCove"><button class="resident" data-go="colours" aria-label="Open Haiko’s wardrobe"><img src="images/haiko-swimming-menu.webp" alt="">${art.goggles(clothes())}</button>${room}</div>
+ <div id="homeCove"><button class="resident" data-go="colours" aria-label="Open Haiko’s wardrobe">${portrait(clothes(),T.wardrobe(account).pose)}</button>${room}</div>
  <div class="featured">${gift(i)}<div><h3>${g.title}</h3><span>${name}</span></div>${equip}</div>
- <div class="row pagers">${btn('item:'+((page+4)%5*12),'‹','', 'aria-label="Previous treasures"')}<span>${page+1} / 5</span>${btn('item:'+((page+1)%5*12),'›','','aria-label="More treasures"')}</div>
+ <div class="row pagers">${btn('item:'+((page+pages-1)%pages*12),'‹','', 'aria-label="Previous treasures"')}<span>${page+1} / ${pages}</span>${btn('item:'+((page+1)%pages*12),'›','','aria-label="More treasures"')}</div>
  <div class="shelf">${items}</div><div class="row">${btn('colours',icon('tee')+'Wardrobe','primary')}${account.ticket?btn('launch','Replay flight'):''}</div>`,
- {kicker:account.items.filter(o=>o.earned).length+' / 60 treasures',cls:'wide room',back:hutBack});
+ {kicker:account.items.filter(o=>o.earned).length+' / '+account.items.length+' treasures',cls:'wide room',back:hutBack});
 }
 let selected=0,mapBack='resume',hutBack='resume';
 
 
-let styleBack='resume';
+let styleBack='resume',fitPage=0;
 function openWardrobe(back,tab){
  styleBack=back;
- freshCards=T.wardrobe(account).unseen&~seenInSession;
- wardrobe(tab||(freshCards?'outfits':wardrobePage));
+ const closet=T.wardrobe(account);
+ freshCards=new Set(closet.unseen.filter(id=>!seenInSession.has(id)));
+ const target=[...freshCards].at(-1)??Number(closet.selected);
+ fitPage=Math.max(0,Math.floor(closet.items.findIndex(c=>c.id===target)/8));
+ wardrobe(tab||(freshCards.size?'outfits':wardrobePage));
 }
 function wardrobe(tab){
+ const tabs=['colours','outfits','poses'];
+ if(!tabs.includes(tab))return;
  const isGear=tab==='outfits',switching=view==='colours';
- wardrobePage=isGear?'outfits':'colours';
- const {items,owned,selected}=T.wardrobe(account);
- const count=items.filter(o=>o.earned).length;
+ wardrobePage=tab;
+ const {items,owned,selected,pose}=T.wardrobe(account);
+ const pages=Math.ceil(items.length/8),start=fitPage*8,visible=items.slice(start,start+8);
+ const unread=items.filter(c=>freshCards.has(c.id)&&!seenInSession.has(c.id));
  const chosen=account.ext.look||0;
  const options=[0,5,6,1,2,3,4].map(i=>{
   const [name,,angle,stars]=looks[i],locked=account.stars<stars;
   return btn('look:'+i,`<img src="images/skins/haiko-fin.webp" alt="" style="filter:hue-rotate(${angle})"><b>${name}</b>${locked?'<small>'+stars+' ★</small>':''}`,'finOpt',(locked?'disabled ':'')+'aria-pressed="'+(chosen===i)+'"');
  }).join('');
- const tabBtn=(key,title)=>{
-  const active=key===wardrobePage;
-  return btn('styleTab:'+key,title,'styleTab',`id="tab-${key}" role="tab" aria-selected="${active}" tabindex="${active?0:-1}" aria-controls="pane-${key}"`);
- };
- const tabs=`<div role="tablist" aria-label="Haiko’s wardrobe" class="styleTabs">
- ${tabBtn('colours','Fin colours')}
- ${tabBtn('outfits','Outfits <small>'+count+'/8</small>'+(!isGear&&(freshCards&~seenInSession)?'<i class="tabSpark">!</i>':''))}
- </div>`;
+ const names=['Fin colours','Outfits','Pose'];
+ const header=tabs.map((key,i)=>{
+  const active=tab===key,spark=key==='outfits'&&!isGear&&unread.length?'<i class="tabSpark">!</i>':'';
+  return btn('styleTab:'+key,names[i]+spark,'styleTab',`id="tab-${key}" role="tab" aria-selected="${active}" tabindex="${active?0:-1}" aria-controls="pane-${key}"`);
+ }).join('');
  const fitOption=(id,title)=>btn('outfit:'+id,title,'fitMode','aria-pressed="'+(selected===id)+'"');
- const gear=isGear?items.map((item,i)=>{
-  const id=42+i,newItem=!!(freshCards&(1<<i));
-  const subtitle=newItem?'New':!item.earned?item.how.replace('Finish dive ','Dive '):selected===String(id)?'Wearing':'';
-  return btn('outfit:'+id,`<span class="fitSprite"><img src="images/haiko-swimming-menu.webp" alt="">${art.goggles(id)}</span>
-   <b>${item.title}</b><small>${!item.earned?icon('lock'):''}${subtitle}</small>`,
-   'fitCard'+(newItem?' fresh':''),(item.earned?'':'disabled ')+'aria-pressed="'+(selected===String(id))+'"');
- }).join(''):'';
- const panelContent=isGear?`<div class="fitModes">${fitOption('auto','By level')}${fitOption('plain','Classic')}</div>
+ let content;
+ if(isGear){
+  const gear=visible.map(item=>{
+   const {id,goal,earned}=item,newItem=freshCards.has(id);
+   const subtitle=selected===String(id)?'Wearing':newItem?'New':!earned?'Dive '+goal:'Owned';
+   return btn('outfit:'+id,`${portrait(id)}<b>${item.title}</b><small>${!earned?icon('lock'):''}${subtitle}</small>`,
+    'fitCard'+(newItem?' fresh':''),(earned?'':'disabled ')+'aria-pressed="'+(selected===String(id))+'"');
+  }).join('');
+  const choices=Array.from({length:pages},(_,i)=>{
+   const group=items.slice(i*8,(i+1)*8),label='Dives '+group[0].goal+'–'+group.at(-1).goal;
+   const alert=group.some(o=>unread.some(u=>u.id===o.id))&&i!==fitPage;
+   return '<option value="'+i+'"'+(i===fitPage?' selected':'')+'>'+label+(alert?' · New':'')+'</option>';
+  }).join('');
+  content=`<div class="fitModes">${fitOption('auto','By level') }${fitOption('plain','Classic')}</div>
+  <div class="clothesPager">${btn('fitPage:'+((fitPage+pages-1)%pages),'‹','','aria-label="Previous outfits"')}<select id="closetJump" aria-label="Outfits by dive">${choices}</select>${btn('fitPage:'+((fitPage+1)%pages),'›','','aria-label="Next outfits"')}</div>
   <div class="fitGrid">${gear}</div>
-  <p class="minor">${count?'Choose an outfit to keep wearing it across dives.':'Finish adventure dive 2 to earn your first outfit.'}</p>`:
-  `<div class="finPicker">${options}</div>
-  <p class="minor">Earn more colours on bonus reefs · ${account.stars} ★</p>`;
- show('colours','Haiko’s wardrobe',`${tabs}<div id="pane-${wardrobePage}" role="tabpanel" aria-labelledby="tab-${wardrobePage}">${panelContent}</div>
-  <div id="pane-${isGear?'colours':'outfits'}" role="tabpanel" hidden></div>`,{back:styleBack,cls:'closet '+(isGear?'fitting':'palette')});
- const current=$('tab-'+wardrobePage);
- current.focus({preventScroll:true});
+  <p class="minor">${owned} / ${items.length} · ${owned?'Tap an outfit to wear it.':'Finish dive 2 for your first outfit.'}</p>`;
+ }else if(tab==='poses'){
+  content='<div class="poses">'+T.outfits.poses.map((name,i)=>btn('pose:'+i,portrait(clothes(),i)+'<b>'+name+'</b>','poseOption','aria-pressed="'+(i===pose)+'"')).join('')+'</div><p class="minor">Choose how Haiko swims. Your fin follows the route.</p>';
+ }else{
+  content=`<div class="finPicker">${options}</div><p class="minor">Earn colours on bonus reefs · ${account.stars} ★</p>`;
+ }
+ const scopes=tabs.map(key=>`<div id="pane-${key}" role="tabpanel" aria-labelledby="tab-${key}"${tab===key?'':' hidden'}>${tab===key?content:''}</div>`).join('');
+ show('colours','Haiko’s wardrobe',`<div role="tablist" aria-label="Haiko’s wardrobe" class="styleTabs">${header}</div>${scopes}`,{back:styleBack,cls:'closet '+(isGear?'fitting':'palette')});
+ if(isGear)$('closetJump').onchange=e=>action('fitPage:'+e.target.value);
+ $('tab-'+tab).focus({preventScroll:true});
  if(switching)panel.scrollTop=0;
- if(isGear&&(freshCards&~seenInSession)){
-  seenInSession|=owned;
+ const acknowledge=visible.filter(c=>unread.some(u=>u.id===c.id)).map(c=>c.id);
+ if(isGear&&acknowledge.length){
+  acknowledge.forEach(id=>seenInSession.add(id));
   refreshBadge();
-  persist(data=>{const e=T.change(data);e.seenOutfits=(e.seenOutfits|0)|owned});
+  persist(data=>T.outfits.mark(T.change(data),acknowledge));
  }
 }
 box.addEventListener('keydown',e=>{
  if(view!=='colours'||e.target.getAttribute('role')!=='tab')return;
- if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
  e.preventDefault();e.stopPropagation();
- wardrobe(e.key==='Home'?'colours':e.key==='End'?'outfits':wardrobePage==='colours'?'outfits':'colours');
+ const tabs=['colours','outfits','poses'],delta=e.key==='ArrowLeft'||e.key==='ArrowUp'?2:1;
+ wardrobe(e.key==='Home'?'colours':e.key==='End'?'poses':tabs[(tabs.indexOf(wardrobePage)+delta)%3]);
 });
+
 function finishStyle(){
  theme();
  if(view!=='colours')return;
@@ -887,8 +933,6 @@ async function action(key){
  if(busy||!dive)return;
  const [cmd,arg]=key.split(':'),k=Number(arg);
  switch(cmd){
- case 'undo':cancelSwim();doUndo();break;
- case 'hint':if(!remaining.length)doHint();break;
  case 'retry':begin(dive.mode,dive.index,[],dive.date);break;
  case 'play':runFrom('journey',k);break;
  case 'bonus':runFrom('bonus',k);break;
@@ -904,10 +948,17 @@ async function action(key){
  case 'dailyBack':leaveDaily();break;
  case 'chart':mapBack='resume';map();break;
  case 'home':hutBack='resume';hut();break;
- case 'extras':challengeBack='resume';challenges();break;
  case 'rules':guideBack='resume';guide();break;
  case 'style':openWardrobe('resume');break;
  case 'styleTab':wardrobe(arg);break;
+ case 'fitPage':
+  if(Number.isInteger(k)&&k>=0&&k*8<T.outfits.entries.length){
+   fitPage=k;wardrobe('outfits');
+  }break;
+ case 'pose':
+  if(Number.isInteger(k)&&T.outfits.poses[k]){
+   await persist(data=>{T.change(data).pose=k});finishStyle();
+  }break;
  case 'newFit':openWardrobe('resume','outfits');break;
  case 'finShop':openWardrobe('resume','colours');break;
  case 'settings':settings();break;
@@ -936,10 +987,10 @@ async function action(key){
  }
  case 'place':await decorate(selected,k);break;
  case 'equip':
-  if(account.items[k]?.earned&&k>=42&&k<56){
+  if(account.items[k]?.earned&&(T.outfits.gear(k)||k>=50&&k<56)){
    await persist(data=>{
     const e=T.change(data);
-    if(k<50)T.wearOutfit(data,e.wear===k?'auto':String(k));
+    if(T.outfits.gear(k))T.wearOutfit(data,e.wear===k?'auto':String(k));
     else e.trail=e.trail===k?null:k;
     e.show=k;
    });
@@ -952,7 +1003,7 @@ async function action(key){
    finishStyle();
   }break;
  case 'outfit':
-  if(arg==='auto'||arg==='plain'||(k>=42&&k<=49&&account.items[k]?.earned)){
+  if(arg==='auto'||arg==='plain'||(T.outfits.gear(k)&&account.items[k]?.earned)){
    await persist(data=>T.wearOutfit(data,arg));
    finishStyle();
   }break;
@@ -1066,7 +1117,7 @@ async function boot(){
   const last=JSON.parse(readLocal('run'));
   if(!memoryOnly&&last&&Number.isInteger(last.index)&&Array.isArray(last.steps)&&
    (last.mode!=='daily'||last.date===T.dayKey())&&T.unlocked(save,last.mode,last.index)){
-   begin(last.mode,last.index,last.steps,last.date,last.pending);return;
+   begin(last.mode,last.index,last.steps,last.date,last.pending,last.revision);return;
   }
  }catch{}
  runFrom('journey',Math.min(account.completed,1002));

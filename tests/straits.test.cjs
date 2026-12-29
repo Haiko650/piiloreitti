@@ -81,8 +81,8 @@ test('special rules fail safely, including incomplete twins and one-way crossing
  const [flow,f]=pick(8);assert(!f.advance({...f.initial,at:7},flow.flow));
  const [arch,u]=pick(2);assert(!u.advance({...u.initial,at:7,spent:true},arch.dive));
 });
-test('60 attainable rewards, no duplicate sale and optional challenges never gate launch',()=>{
- const data=fresh();assert.equal(T.profile(data).items.length,60);
+test('156 attainable rewards, no duplicate sale and optional challenges never gate launch',()=>{
+ const data=fresh();assert.equal(T.profile(data).items.length,156);
  assert(!T.profile(data).items.some(g=>g.earned));
  for(let i=0;i<1003;i++){const d=T.stage('journey',i);T.finish(data,d,d.opt)}
  const record=T.profile(data);assert(record.ticket);
@@ -93,8 +93,8 @@ test('60 attainable rewards, no duplicate sale and optional challenges never gat
  assert(T.profile(data).items.slice(56,58).every(g=>g.earned));
  const a=T.profile(JSON.parse(JSON.stringify(data)));
  assert.equal(a.coins,record.coins);assert.equal(a.coins,12360);
- assert.equal(a.items.filter(g=>g.earned).length,60);
- assert.equal(new Set(a.items.map(g=>g.title)).size,60);
+ assert.equal(a.items.filter(g=>g.earned).length,156);
+ assert.equal(new Set(a.items.map(g=>g.title)).size,156);
 });
 
 test('a fast stroke across a corner still uses two legal, adjacent moves',()=>{
@@ -144,7 +144,7 @@ test('corner interpolation can never cross an illegal edge on an expedition boar
 test('long taps pass pearls and keys, respect walls, and finish only on a ready exit',()=>{
  const first=T.stage('journey',0).b,g=T.game(first);
  assert.deepEqual(S.line(g,first,g.initial,15),[13,14,15]);
- for(const extra of [{},{key:2,gate:3},{blocked:[3]},{flow:3,to:0}]){
+ for(const extra of [{},{key:2,gate:3},{blocked:[3]},{flow:3,to:9,height:2}]){
   const b={width:6,height:1,start:0,goal:5,blocked:[],treasures:[1,4],...extra};
   const e=T.game(b),run=S.line(e,b,e.initial,5);
   assert.deepEqual(run,b.blocked.length?[1,2]:b.flow?[1,2,3]:[1,2,3,4,5]);
@@ -172,7 +172,7 @@ test('wardrobe only pins earned items, recognises new unlocks and keeps classic 
  const data=fresh(),ext=T.change(data);
  let a=T.profile(data);
  assert.equal(T.wardrobe(a).selected,'auto');
- assert.equal(T.wardrobe(a).unseen,0);
+ assert.deepEqual(T.wardrobe(a).unseen,[]);
  assert.equal(T.wearOutfit(data,'42'),false);
  ext.wear=49;
  assert.equal(T.wardrobe(T.profile(data)).selected,'auto');
@@ -182,11 +182,11 @@ test('wardrobe only pins earned items, recognises new unlocks and keeps classic 
   const d=T.stage('journey',i);
   a=T.finish(data,d,d.opt).after;
   const shelf=T.wardrobe(a);
-  assert.equal(shelf.items.length,8);
-  assert.equal(shelf.owned,i<4?0:i<8?1:3);
-  assert.equal(shelf.unseen,i===4?1:i===8?2:0);
+  assert.equal(shelf.items.length,104);
+  assert.equal(shelf.owned,i<4?0:i<8?1:2);
+  assert.deepEqual(shelf.unseen,i===4?[42]:i===8?[43]:[]);
   if(i===4){
-   ext.seenOutfits=shelf.owned;
+   T.outfits.mark(ext,shelf.unseen);
    assert(T.wearOutfit(data,'42'));
    assert(!T.wearOutfit(data,'43'));
    assert(!T.wearOutfit(data,'50'));
@@ -194,7 +194,7 @@ test('wardrobe only pins earned items, recognises new unlocks and keeps classic 
  }
  const reloaded=JSON.parse(JSON.stringify(data));
  let w=T.wardrobe(T.profile(reloaded));
- assert.equal(w.selected,'42');assert.equal(w.unseen,2);
+ assert.equal(w.selected,'42');assert.deepEqual(w.unseen,[43]);
  assert(T.wearOutfit(reloaded,'auto'));assert.equal(T.wardrobe(T.profile(reloaded)).selected,'auto');
  assert.equal(T.wardrobe(T.profile(data)).selected,'42');
 });
@@ -213,4 +213,73 @@ test('daily shortcut counts progress for the local day only, with one reward for
  assert(!T.unlocked(data,'daily',1,next));
  assert(T.unlocked(data,'daily',0,next));
  assert.equal(T.profile(data).completed,0);
+});
+
+test('3.0 every gate is a cut vertex, every current has clear water and participates in the solution',()=>{
+ const counts={journey:[0,0,0,0,0,0,0],bonus:[0,0,0,0,0,0,0]};
+ for(const [mode,limit] of [['journey',1000],['bonus',200]]){
+  const count=counts[mode];
+  for(let n=1;n<=limit;n++){
+   const {b,opt}=T.stage(mode,n+(mode==='journey'?2:0)),g=T.game(b);
+   if(mode==='journey'){
+    assert.equal(opt,T.bank.values[n-1][1]);
+    assert.deepEqual(b.treasures,T.series.levels[n+2].treasures);
+   }
+   const water=new Set([b.start]);
+   for(const a of water)for(const v of g.adj[a])if(v!==b.gate)water.add(v);
+   if(b.gate!=null){
+    count[0]++;
+    assert(!water.has(b.goal),b.id+' bypassable even without a key rule');
+    assert(water.has(b.key));assert(b.treasures.every(j=>water.has(j)));
+    assert.equal(g.adj[b.goal].length,1);assert.equal(g.adj[b.goal][0],b.gate);
+    const r=g.route();assert(r.includes(b.gate));assert(r.indexOf(b.key)<r.indexOf(b.gate));
+   }
+   if(b.flow!=null){
+    const l=Math.abs(b.to-b.flow),distance=l%b.width?l:l/b.width;
+    assert([1,2,3].includes(distance));count[distance]++;
+    if(b.turtle)count[4]++;
+    assert(g.route().includes(b.flow));
+    const delta=(b.to-b.flow)/distance;
+    assert.equal(delta===1||delta===-1||Math.abs(delta)===b.width,true);
+    for(let i=1;i<=distance;i++){
+     const at=b.flow+delta*i;
+     assert(g.adj[at-delta].includes(at));
+     assert(![b.start,b.gate,b.key,b.goal,...b.treasures].includes(at));
+    }
+    for(const wide of [false,true]){
+     const geo=T.geometry(b,wide),[x,y]=geo.xy(b.flow),[a,c]=geo.xy(b.to);
+     assert.equal(Math.abs(x-a)+Math.abs(y-c),distance);
+    }
+   }
+   if(b.patrol){
+    count[b.animal==='crab'?5:6]++;
+    for(let tick=0;tick<b.patrol.length;tick++){
+     const s={...g.initial,tick};
+     for(const j of [g.patrol(s),g.patrol(s,1)])for(const at of g.adj[j])assert.equal(g.advance({...s,at},j),null);
+    }
+   }
+  }
+ }
+ console.log('Gates, flows 1/2/3 (including turtles), turtles, crabs and jellyfish',counts);
+ assert.equal(counts.journey[0],250);assert.equal(counts.bonus[0],133);
+ assert(counts.journey.every(v=>v>=80));assert(counts.bonus.slice(1,4).every(v=>v>40));
+});
+test('all 104 outfits unlock at their stated dives and stay individually readable after save and reload',()=>{
+ const data=fresh(),e=T.change(data),ids=T.outfits.entries.map(v=>v.id);
+ assert.equal(new Set(ids).size,104);
+ const milestones=new Set(T.outfits.entries.map(i=>i.goal));
+ for(let d=10;d<=1000;d+=10)assert(milestones.has(d));
+ for(let i=0;i<1003;i++){
+  const d=T.stage('journey',i),result=T.finish(data,d,d.opt);
+  const items=T.outfits.entries.filter(x=>x.goal===i-2).map(x=>x.id);
+  assert.deepEqual(T.wardrobe(result.after).unseen,items);
+  for(const id of items){
+   assert(result.finds.includes(id));assert(T.wearOutfit(data,String(id)));
+   if(id>=60)assert.match(T.outfits.costume(id),/viewBox="0 0 840 430"/);
+   T.outfits.mark(e,[id]);
+  }
+ }
+ const all=T.wardrobe(T.profile(JSON.parse(JSON.stringify(data))));
+ assert.equal(all.owned,104);assert.deepEqual(all.unseen,[]);assert.equal(all.selected,'155');
+ assert(!T.wearOutfit(data,'156'));
 });

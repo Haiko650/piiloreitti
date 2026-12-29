@@ -35,7 +35,8 @@ assert.throws(()=>T.finish(optimum,T.stage('journey',4),18));
 for(let i=0;i<1003;i++){
  const d=T.stage('journey',i);
  play(d);
- assert.equal(oldSolver.solve(d.b).optimalMoves,d.opt);
+ // The independent original solver only understands the unmodified board.
+ assert.equal(oldSolver.solve(T.series.levels[i]).optimalMoves,d.opt);
  if(i>=3&&T.thresholds(d.opt).goldMaxMoves===d.opt)parity++;
  const win=T.finish(optimum,d,d.opt);
  if(i<3)assert.equal(win.gain,3*(i+1));

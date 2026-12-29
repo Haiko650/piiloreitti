@@ -44,6 +44,7 @@ function sun(){return '#ffcd49'}
 // ratio and centre point, even when the layout letterboxes the image.
 let serial=0;
 function goggles(id){
+ if(id>=60)return window.PathleWardrobe.costume(id);
  if(!Number.isInteger(id)||id<42||id>49)return '';
  const name='kit'+(++serial),url='url(#'+name;
  const fill=url+'A)',metal=url+'B)',glass=url+'C)';
