@@ -1,0 +1,32 @@
+/* Ocean Journey 3.2 • HUD numbers share a slot so planning can't move the board. */
+#dashboard #projected,#dashboard.planning #moves{display:none}
+#dashboard.planning #projected{display:block;color:#9cfff2;font-variant-numeric:tabular-nums}
+#dashboard.planning :is(#moveLabel,#goal){color:#9cfff2}
+#dashboard.repair :is(#moveLabel,#projected,#goal){color:#ffb6a4}
+#dashboard.goldPlan :is(#moveLabel,#projected,#goal){color:#ffea84}
+#board {--guide:#99fff1;--ring:#faffff;--shine:#00ffe4;-webkit-touch-callout:none}
+#board #plan,#board .planHop{stroke:var(--guide);filter:drop-shadow(0 1px 1px #002e55)}
+#board.planning :is(#plan,.planHop){stroke-dasharray:none;stroke-width:max(3px,calc(.12 * var(--s)));filter:drop-shadow(0 0 1.5px #003d61) drop-shadow(0 0 3px var(--shine))}
+#board.goldPlan{--guide:#ffe653;--ring:#fff8a5;--shine:#ffb100}
+#courseMarks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#board:not(.planning) #destination,#board:not(.repair) :is(#barrier,#blockedPath){display:none}
+#courseMarks #destination circle:first-child{stroke:#003b56;stroke-width:13}
+#courseMarks #destination circle+circle{stroke:var(--ring);stroke-width:7;filter:drop-shadow(0 0 4px var(--shine))}
+#board.repair #destination circle+circle{stroke:#fffacd;stroke-width:8}
+#landings{stroke:var(--ring);fill:#6cf8e546;filter:drop-shadow(0 1px 2px #01315c)}
+#blockedPath{stroke:#ff384d;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 2px 2px #6a001b)}
+#barrier{stroke:#ff3041;fill:#ec144829;stroke-width:8;filter:drop-shadow(0 1px 2px #600518)}
+#board .cell:is(.forecast,.avoid)::after{
+ content:"!";display:grid;place-items:center;position:absolute;inset:10%;width:auto;height:auto;
+ clip-path:polygon(47% 4%,53% 4%,99% 86%,96% 93%,4% 93%,1% 86%);border:0;border-radius:0;
+ background:linear-gradient(#fff9a3 5%,#ffb329 95%);color:#4a1f09;box-shadow:none;
+ font:1000 calc(.45 * var(--s))/1 system-ui,sans-serif;padding-top:16%;text-shadow:none;z-index:3;
+}
+#board .cell:is(.forecast,.avoid){background:#902d4c95;box-shadow:inset 0 0 0 2px #ff8e69}
+#board.planning .cell:is(.danger,.forecast,.avoid) :is(.token,.crab){animation:none}
+#board.planning .cell.starter::after{visibility:hidden}
+#board .splash.swift{border-color:#e4fffc;animation-duration:.34s}
+#board .splash.bend{border-width:3px;box-shadow:0 0 6px #b3fffb80}
+body.lite #board.planning :is(#plan,.planHop){filter:none}
+body.low #board #fin{transition:none}
+@media(prefers-reduced-motion:reduce){#board #fin{transition:none}}

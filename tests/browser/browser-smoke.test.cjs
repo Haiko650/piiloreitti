@@ -1062,38 +1062,98 @@ test('Pathle 2.7.2 resumes only pending moves after a pause or reload and respec
     throw error;
   }finally{await context.close()}
 });
-test('Pathle 2.7.1 handles a quick corner in both drag modes and keeps the preview during a resize',{timeout:30000},async()=>{
-  const {page,context,exceptions}=await mobilePage(390,844);
-  try{
-    await openVoyage(page);
-    await page.locator('#board .cell.starter').waitFor();
-    const point=async n=>{
-      const r=await page.locator('#board .cell').nth(n).boundingBox();
-      return [r.x+r.width/2,r.y+r.height/2];
-    };
-    for(const live of [false,true]){
-      if(live){
-        await page.keyboard.press('r');await page.locator('#pause').tap();
-        await page.locator('#panel [data-go="settings"]').tap();
-        await page.locator('#panel [data-go="liveDrag"]').tap();
-        await page.locator('#panel [data-go="liveDrag"][aria-pressed=true]').waitFor();
-        await page.locator('#panel [data-go="resume"]').tap();
-      }
-      await page.mouse.move(...await point(12));await page.mouse.down();
-      for(const i of [13,10,6,2])await page.mouse.move(...await point(i));
-      if(!live){
-        assert.equal(await page.locator('#moves').textContent(),'0');
-        await page.locator('#stage').evaluate(el=>el.style.height=(el.clientHeight-24)+'px');
-        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
-        assert.equal(await page.locator('#plan').evaluate(el=>el.points.numberOfItems),6);
-      }
-      await page.mouse.up();
-      await page.waitForFunction(()=>document.querySelector('#moves').textContent==='5',null,{timeout:3800});
-      assert(await page.locator('#board .cell').nth(2).evaluate(el=>el.classList.contains('activeFin')));
-      assert.equal(await page.locator('#pearls').textContent(),'1/1');
+test('Pathle 3.2 previews turns and gold without moving before release, even with a legacy live setting',{timeout:35000},async()=>{
+ const {page,context,exceptions}=await mobilePage(390,844);
+ try{
+  await openVoyage(page);
+  await page.evaluate(async()=>window.PathleStorage.update(data=>{window.Tide.change(data).liveDrag=true}));
+  await page.reload({waitUntil:'load'});
+  await page.locator('#board .cell.starter').waitFor();
+  const point=async n=>{
+   const r=await page.locator('#board .cell').nth(n).boundingBox();
+   return [r.x+r.width/2,r.y+r.height/2];
+  };
+  await page.locator('#pause').tap();
+  await page.locator('#panel [data-go="settings"]').tap();
+  assert.equal(await page.locator('[data-go="liveDrag"]').count(),0);
+  await page.locator('#panel [data-go="resume"]').tap();
+  await page.mouse.move(...await point(12));await page.mouse.down();
+  for(const i of [13,10,6,2])await page.mouse.move(...await point(i));
+  assert.equal(await page.locator('#moves').textContent(),'0');
+  assert.equal(await page.locator('#projected').textContent(),'5');
+  assert.equal(await page.locator('#pearls').textContent(),'0/1');
+  await page.locator('#stage').evaluate(el=>el.style.height=(el.clientHeight-24)+'px');
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
+  assert.equal(await page.locator('#plan').evaluate(el=>el.points.numberOfItems),6);
+  await page.mouse.up();
+  await page.waitForFunction(()=>document.querySelector('#moves').textContent==='5',null,{timeout:3800});
+  assert(await page.locator('#board .cell').nth(2).evaluate(el=>el.classList.contains('activeFin')));
+  assert.equal(await page.locator('#pearls').textContent(),'1/1');
+  await page.keyboard.press('r');
+  await page.mouse.move(...await point(12));await page.mouse.down();
+  for(const i of [13,14,15,11,7,3])await page.mouse.move(...await point(i));
+  await page.locator('#board.goldPlan').waitFor({timeout:2200});
+  assert.equal(await page.locator('#projected').textContent(),'6');
+  assert.equal(await page.locator('#moves').textContent(),'0');
+  await page.mouse.up();
+  await page.locator('#panel[open] .trade b').waitFor({timeout:4000});
+  assert.equal(await page.locator('#panel .trade b').textContent(),'+3 coins');
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+test('Pathle 3.2 shows a moving threat on dive 35, retains the red stroke and plays only the correction',{timeout:40000},async()=>{
+ const {page,context,exceptions}=await mobilePage(360,740);
+ try{
+  await openVoyage(page);
+  await page.evaluate(async()=>{
+   await window.PathleStorage.update(data=>{
+    const T=window.Tide;
+    for(let i=0;i<37;i++){
+     const stage=T.stage('journey',i);
+     T.finish(data,stage,stage.opt);
     }
-    assert.deepEqual(exceptions,[]);
-  }finally{await context.close()}
+   });
+   localStorage.removeItem('pathle2.run');
+  });
+  await page.reload({waitUntil:'load'});
+  const cell=i=>page.locator('#board .cell').nth(i);
+  const showing=(i,name)=>cell(i).evaluate((el,n)=>el.classList.contains(n),name);
+  await page.getByText('Dive 35 / 1,000',{exact:true}).waitFor();
+  assert(await showing(12,'forecast'));
+  const input=await context.newCDPSession(page);
+  const touch=async (type,i)=>{
+   const r=await cell(i).boundingBox();
+   await input.send('Input.dispatchTouchEvent',{type,touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:1}]});
+  };
+  await touch('touchStart',33);await touch('touchMove',23);
+  await page.waitForFunction(()=>document.querySelectorAll('#board .cell')[13].classList.contains('forecast'),null,{timeout:2000});
+  assert(await showing(33,'activeFin'));
+  await touch('touchMove',13);await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.locator('#board.repair #barrier').waitFor({timeout:2500});
+  assert(await showing(33,'activeFin'));
+  assert.equal(await page.locator('#moves').textContent(),'0');
+  assert.equal(await page.locator('#projected').textContent(),'1');
+  assert.equal(await page.locator('#blockedPath').evaluate(el=>el.points.numberOfItems),2);
+  await screenshot(page,'pathle32-repair');
+  await page.reload({waitUntil:'load'});
+  await page.locator('#board.repair').waitFor({timeout:4000});
+  assert.equal(await page.locator('#moves').textContent(),'0');
+  await page.setViewportSize({width:800,height:450});
+  await page.waitForFunction(()=>document.querySelector('#board').clientWidth>document.querySelector('#board').clientHeight);
+  assert(await showing(13,'forecast'));
+  await drawTouchRoute(page,input,[23,24]);
+  await page.waitForFunction(()=>document.querySelector('#moves').textContent==='2',null,{timeout:3600});
+  assert.equal(await page.locator('#board.repair').count(),0);
+  assert(await showing(24,'activeFin'));
+  await page.keyboard.press('r');
+  await cell(13).tap();
+  await page.locator('#board.repair').waitFor({timeout:2300});
+  assert(await showing(33,'activeFin'));
+  await page.keyboard.press('r');
+  assert.equal(await page.locator('#board.repair').count(),0);
+  assert.equal(await page.locator('#blockedPath').getAttribute('points'),'');
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
 });
 test('Pathle 2.7.2 recovers an omitted click once and ignores a dragged menu touch',{timeout:25000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);

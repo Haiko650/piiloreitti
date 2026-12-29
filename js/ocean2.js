@@ -1,4 +1,4 @@
-/* Pathle · Ocean Journey 3.1.0. No external calls, billing or ads in Basic Launch. */
+/* Pathle · Ocean Journey 3.2.0. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -128,7 +128,8 @@ async function persist(fn){
  const local=JSON.parse(JSON.stringify(save));
  const r=fn(local);save=local;account=T.profile(local);return r;
 }
-const S=window.Straits, art=window.ReefArt;
+const S=window.Straits, art=window.ReefArt, P=window.SwimPlan;
+let held=null,wasPlanning=false;
 let timer=null,remaining=[],deferredLayout=false,menuBack='resume',mapCleanup=null;
 const memory=new Map();
 const boardKey=(mode,index,day)=>'route.'+mode+'.'+(mode==='daily'?day+'.':'')+index;
@@ -156,6 +157,7 @@ function freezeRun(){
  }
  const value={mode,index,date,revision:b.revision||1,steps:path.slice(1).map(s=>s.via)};
  if(remaining.length)value.pending=remaining.map(s=>s.via);
+ else if(held)value.draft=P.encode(held);
  record(key,value);record('last.'+mode,value);record('run',value);
 }
 // Input, playback and presentation have different lifetimes. A resize only
@@ -175,8 +177,10 @@ function cancelSwim(){
 }
 function runStep(){
  if(timer!==null||!remaining.length||busy||panel.open||document.hidden)return;
- const step=remaining.shift(),duration=reduced()?8:step.via===b.flow&&step.at!==step.via?118+boost()*65:118;
- if(!move(step.via,duration)){cancelSwim();return}
+ const step=remaining.shift(),pace=P.cadence(path,step,remaining[0],b.width);
+ const portal=step.at!==step.via&&step.via!==b.flow;
+ const duration=reduced()?8:portal?315:pace.ms;
+ if(!move(step.via,duration,pace.bank)){cancelSwim();return}
  preview();
  if(!remaining.length||busy)return;
  timer=setTimeout(()=>{timer=null;runStep()},duration);
@@ -198,35 +202,82 @@ function queued(list){
 function runFrom(mode,index,day=T.dayKey()){
  const a=recall(boardKey(mode,index,day));
  const saved=a?.mode===mode&&a.index===index&&Array.isArray(a.steps)?a:null;
- begin(mode,index,saved?.steps,day,saved?.pending,saved?.revision)
+ begin(mode,index,saved?.steps,day,saved?.pending,saved?.revision,saved?.draft)
 }
 function resumeMode(mode){
  const a=currentRun(mode);
- if(a)return begin(mode,a.index,a.steps,a.date,a.pending,a.revision);
+ if(a)return begin(mode,a.index,a.steps,a.date,a.pending,a.revision,a.draft);
  if(mode==='journey')return onward()
 }
 function preview(){
  const plan=$('plan');if(!plan||!path.length)return;
- const p=pointer&&!pointer.live?pointer:null,list=p?p.sketched:remaining;
+ const p=pointer||held,list=p?p.sketched:remaining,current=path.at(-1),end=p?P.tip(p):current;
+ const bad=!!p?.blocked.length,active=!!p&&(bad||list.length>0);
+ const total=path.length-1+(active?list.length:0);
+ const perfect=active&&!bad&&engine.won(end)&&total<=goldLimit();
+ board.classList.toggle('planning',active);
+ board.classList.toggle('repair',bad);
+ board.classList.toggle('goldPlan',perfect);
+ $('dashboard').classList.toggle('planning',active);
+ $('dashboard').classList.toggle('repair',bad);
+ $('dashboard').classList.toggle('goldPlan',perfect);
+ $('moveLabel').textContent=active?'Plan':'Moves';
+ $('projected').textContent=active?total:'';
+ // Hazards and timed gates use the end of the draft. The real fin, pearls
+ // and score always belong to the committed state, until a valid release.
+ if(active||wasPlanning){
+  showObstacles(end);
+  const legal=engine.adj[end.at].filter(j=>engine.advance(end,j));
+  for(let i=0;i<cells.length;i++)cells[i].classList.toggle('legal',legal.includes(i));
+  $('goal').textContent=bad?blockedMessage(end,p.blocked[0]):perfect?'Gold route! Release to swim.':
+    active&&engine.won(end)?'Release to finish.':instruction(end,engine.all&~end.mask);
+ }
+ wasPlanning=active;
  board.querySelectorAll('.planHop').forEach(el=>el.remove());
- board.classList.toggle('planning',!!p&&!!list.length);
+ const point=i=>geo.xy(i).map(z=>(z+.5)*side);
+ const coords=i=>point(i).join(',');
+ // The red tail never joins the executable polyline. Position annotations
+ // in cell space so the exact same preview works after a screen rotation.
+ const warning=$('blockedPath');
+ warning.setAttribute('points',bad?[end.at,...p.blocked].map(coords).join(' '):'');
+ if(bad){
+  const [x,y]=point(p.blocked[0]);
+  // Leave the warning symbol and the centre of the landing ring legible.
+  const [u,v]=point(end.at),hole=(a,c,r)=>'M'+(a-r)+' '+(c-r)+'h'+2*r+'v'+2*r+'h-'+2*r+'Z';
+  $('routeCutouts').setAttribute('d','M0 0H'+side*geo.cols+'V'+side*geo.rows+'H0Z'+
+    hole(x,y,side*.33)+hole(u,v,side*.26));
+ }
+ const place=(id,j)=>$(id).setAttribute('transform','translate('+point(j).join(' ')+') scale('+side/100+')');
+ if(active)place('destination',end.at);
+ if(bad)place('barrier',p.blocked[0]);
+ const marks=$('landings');marks.innerHTML='';
  if(!list.length){plan.setAttribute('points','');return}
- const point=i=>geo.xy(i).map(v=>(v+.5)*side).join(',');
- const segments=[[point((p?path[p.base]:path.at(-1)).at)]];
+ const segments=[[coords(current.at)]];
  for(const step of list){
   if(step.at!==step.via){
-   segments.at(-1).push(point(step.via));
-   if(b.portals)segments.push([])
+   segments.at(-1).push(coords(step.via));
+   if(b.portals?.includes(step.via))segments.push([]);
+   if(active&&step.at!==end.at){
+    const [x,y]=point(step.at);
+    marks.insertAdjacentHTML('beforeend','<circle cx="'+x+'" cy="'+y+'" r="'+side*.27+'"/>');
+   }
   }
-  segments.at(-1).push(point(step.at))
+  segments.at(-1).push(coords(step.at));
  }
  plan.setAttribute('points',segments.shift().join(' '));
  for(const line of segments){
   const copy=plan.cloneNode();copy.removeAttribute('id');copy.classList.add('planHop');
-  copy.setAttribute('points',line.join(' '));plan.parentElement.append(copy)
+  copy.setAttribute('points',line.join(' '));trail.parentElement.append(copy)
  }
 }
-
+function blockedMessage(at,j){
+ if((b.patrol&&[engine.patrol(at),engine.patrol(at,1)].includes(j))||
+    (b.jelly&&[engine.jelly(at),engine.jelly(at,1)].includes(j)))return (b.animal==='crab'?'Crab':'Jelly')+' · Drag from ring';
+ if(j===b.gate)return 'Locked · Drag from ring';
+ if(j===b.tide)return 'Tide · Drag from ring';
+ return 'Blocked · Drag from ring';
+}
+function goldLimit(){return T.thresholds(dive.opt,b.flow!=null||dive.mode==='strait').goldMaxMoves}
 function autosave(){clearTimeout(attemptTimer);attemptTimer=setTimeout(freezeRun,160)}
 function suspendDive(){
  ads.playing(false);
@@ -336,7 +387,13 @@ function renderBoard(force=true){
  geo=projection;side=tile;
  board.style.width=(side*geo.cols)+'px';board.style.height=(side*geo.rows)+'px';
  board.style.setProperty('--s',side+'px');board.style.setProperty('--corner',side*.12+'px');
- board.innerHTML=`<svg id="trail" aria-hidden="true"><polyline fill="none" stroke-width="${Math.max(3,side*.12)}" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/><polyline id="plan" fill="none" stroke="#fff478" stroke-width="${Math.max(3,side*.12)}" stroke-dasharray="${side*.2} ${side*.12}" stroke-linecap="round"/></svg>`;
+ board.innerHTML=`<svg id="trail" aria-hidden="true"><polyline fill="none" stroke-width="${Math.max(3,side*.12)}" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/><polyline id="plan" fill="none" stroke="#aafffa" stroke-width="${Math.max(3,side*.12)}" stroke-dasharray="${side*.2} ${side*.12}" stroke-linecap="round"/></svg>
+ <svg id="courseMarks" aria-hidden="true">
+  <g id="landings" stroke-width="${Math.max(1.7,side*.055)}"></g>
+  <defs><clipPath id="routeClip"><path id="routeCutouts" clip-rule="evenodd"/></clipPath></defs>
+  <polyline clip-path="url(#routeClip)" id="blockedPath" stroke-width="${Math.max(4,side*.16)}" stroke-dasharray="${side*.19} ${side*.145}"/>
+  <g id="destination"><circle r="40"/><circle r="40"/></g>
+  <g id="barrier"><rect x="-45" y="-45" width="90" height="90" rx="18"/></g></svg>`;
  trail=board.querySelector('polyline');
  const land=b.blocked.slice().sort((i,j)=>((i*37+17)%157)-((j*37+17)%157));
  const scenery=dive.mode==='journey'&&dive.index<3?[]:land.slice(0,Math.max(2,Math.round(land.length*[.4,.75,.32][dive.region])));
@@ -374,7 +431,7 @@ function instruction(current,pending){
  if(dive.mode==='strait'){
   if(b.anchor!=null&&!(current.mask&engine.key))return 'Anchor stops the flow.';
   if(b.tide!=null&&pending)return engine.tideOpen(current)?'Tide open · Cross now':'Tide closed. Move to wait.';
-  if(b.jelly&&pending)return 'Avoid the jelly and ×.';
+  if(b.jelly&&pending)return 'Avoid jelly and triangle.';
   if(b.fragile!=null&&current.spent&&pending&&!engine.route(current))return 'Reef gone. Restart.';
   if(b.dive!=null&&current.spent&&pending&&!engine.route(current))return 'Arch used. Restart.';
   if(b.clam!=null&&!(current.mask&engine.bits[b.clam]))return 'Follow the shell arrow.';
@@ -383,7 +440,7 @@ function instruction(current,pending){
   if(b.dive!=null&&!current.spent)return 'Dive under the arch.';
   if(b.fragile!=null&&!current.spent)return 'Cracked reef breaks.';
  }
- if(b.patrol&&pending)return b.animal==='crab'?'Avoid the crab and ×.':'Avoid the jelly and ×.';
+ if(b.patrol&&pending)return b.animal==='crab'?'Avoid crab and triangle.':'Avoid jelly and triangle.';
  if(engine.key&&!(current.mask&engine.key))return 'Find the key for the gate.';
  if(!pending)return 'Now reach the red X!';
  if(b.flow!=null&&b.anchor==null)return (b.turtle?'Turtle':'Current')+' carries you '+boost()+(boost()===1?' tile.':' tiles.');
@@ -391,19 +448,7 @@ function instruction(current,pending){
  if(dive.mode==='journey'&&dive.index===3&&path.length===1)return 'Which pearl comes first?';
  return 'Collect pearls, then X.';
 }
-function paint(){
- const cur=path.at(-1),legal=engine.adj[cur.at].filter(j=>engine.advance(cur,j));
- const waiting=engine.all&~cur.mask;
- let left=0;
- for(const j of b.treasures){
-  const live=!!(waiting&engine.bits[j]);if(live)left++;
-  cells[j].classList.toggle('gem',live);cells[j].firstChild.hidden=!live;
- }
- cells.forEach((c,j)=>{
-  c.classList.toggle('activeFin',j===cur.at);
-  c.classList.toggle('legal',legal.includes(j));
-  c.classList.toggle('starter',dive.mode==='journey'&&dive.index===0&&path.length===1&&j===13);
- });
+function showObstacles(cur){
  if(b.key!=null){
   const open=!!(cur.mask&engine.key);
   cells[b.key].firstChild.style.display=open?'none':'block';
@@ -421,6 +466,21 @@ function paint(){
  }
  art.specials(b,cells,engine,cur,geo);
  cells[b.goal].classList.toggle('ready',cur.mask===engine.win);
+}
+function paint(){
+ const cur=path.at(-1),legal=engine.adj[cur.at].filter(j=>engine.advance(cur,j));
+ const waiting=engine.all&~cur.mask;
+ let left=0;
+ for(const j of b.treasures){
+  const live=!!(waiting&engine.bits[j]);if(live)left++;
+  cells[j].classList.toggle('gem',live);cells[j].firstChild.hidden=!live;
+ }
+ cells.forEach((c,j)=>{
+  c.classList.toggle('activeFin',j===cur.at);
+  c.classList.toggle('legal',legal.includes(j));
+  c.classList.toggle('starter',dive.mode==='journey'&&dive.index===0&&path.length===1&&j===13);
+ });
+ showObstacles(cur);
  position(fin,cur.at);
  const prev=path.at(-2);
  if(prev){
@@ -440,24 +500,25 @@ function paint(){
  }else trail.setAttribute('points',pts.map(point).join(' '));
  $('moves').textContent=path.length-1;
  $('pearls').textContent=(b.treasures.length-left)+'/'+b.treasures.length;
- const limit=T.thresholds(dive.opt,b.flow!=null||dive.mode==="strait").goldMaxMoves;
+ const limit=goldLimit();
  $('target').textContent=limit;$('target').style.color=path.length-1>limit?'#ffc9ac':'';
  $('goal').textContent=instruction(cur,waiting);
 }
 function restoreFocus(){if(!panel.open)board.focus({preventScroll:true})}
-function begin(mode,index,steps=[],day=T.dayKey(),pending=[],revision=1){
+function begin(mode,index,steps=[],day=T.dayKey(),pending=[],revision=1,draft=null){
  if(!T.unlocked(save,mode,index,day))return;
  if(dive&&mode==='daily'&&dive.mode!=='daily'&&!engine.won(path.at(-1))){
   record('beforeDaily',{mode:dive.mode,index:dive.index});
  }
  if(dive&&(dive.mode!==mode||dive.index!==index||mode==='daily'&&day!==dive.date))freezeRun();
- clearView();remaining=[];view='';panel.close();busy=false;lastResult=null;
+ clearView();remaining=[];held=null;wasPlanning=false;view='';panel.close();busy=false;lastResult=null;
  dive=T.stage(mode,index,day);b=dive.b;engine=T.game(b);path=[engine.initial];
- if((b.revision||1)!==revision){steps=[];pending=[]}
+ if((b.revision||1)!==revision){steps=[];pending=[];draft=null}
  for(const j of steps.slice(0,10000)){
   const s=engine.advance(path.at(-1),j);if(!s||engine.won(s)){path=[engine.initial];pending=[];break}
   path.push(s);
  }
+ if(!pending?.length&&path.length===steps.length+1)held=P.restore(engine,b,path.at(-1),draft);
  document.body.dataset.sea=String(dive.region);
  document.body.classList.toggle('large',b.width!==b.height);
  $('chapter').textContent=dive.label;$('where').textContent=dive.title;
@@ -473,21 +534,26 @@ function resume(){
  if(engine.won(path.at(-1)))return onward();
  clearView();panel.close();view='';restoreFocus();runStep();
 }
-function move(j,duration=128){
+function move(j,duration=108,bank=0){
  if(panel.open||busy||!engine)return false;
  const from=path.at(-1),to=engine.advance(from,j);
  if(!to)return false;
  const warp=to.at!==to.via,ride=warp&&to.via===b.flow;
  fin.style.setProperty('--swim-time',(warp||reduced()?0:duration)+'ms');
- fin.style.setProperty('--swim-ease',remaining.length?'linear':'cubic-bezier(.24,.38,.42,1)');
+ fin.style.setProperty('--swim-ease',bank?'cubic-bezier(.23,.36,.45,.93)':remaining.length?'linear':'cubic-bezier(.24,.38,.42,1)');
  ads.playing(true);
  path.push(to);paint();autosave();
  if(!reduced()&&!account.ext.lite){
+  if(bank){
+   const base=fin.dataset.dir==='left'?6:fin.dataset.dir==='right'?-6:0;
+   fin.animate?.([{rotate:base+'deg'},{rotate:base+bank*17+'deg',offset:.72},{rotate:base+'deg'}],
+     {duration:duration+48,easing:'ease-in-out'});
+  }
   if(ride){
    const loc=j=>geo.xy(j).map(t=>t*side+'px').join(' ');
-   fin.animate?.([{translate:loc(from.at)},{translate:loc(to.via),offset:.35},{translate:loc(to.at)}],{duration:Math.max(duration,120+boost()*60),easing:'ease-in-out'});
+   fin.animate?.([{translate:loc(from.at)},{translate:loc(to.via),offset:.35},{translate:loc(to.at)}],{duration:duration,easing:'ease-in-out'});
   }else if(warp)fin.animate?.([{opacity:1,scale:'1'},{opacity:0,scale:'.25',offset:.44},{opacity:1,scale:'1'}],{duration:315});
-  const wake=document.createElement('i');wake.className='splash';position(wake,warp?to.via:from.at);board.append(wake);
+  const wake=document.createElement('i');wake.className='splash'+(duration<95?' swift':'')+(bank?' bend':'');position(wake,warp?to.via:from.at);board.append(wake);
   setTimeout(()=>wake.remove(),500)
  }
  waterSound(from,to);
@@ -507,86 +573,53 @@ function move(j,duration=128){
 }
 function locate(e,r=board.getBoundingClientRect()){return [(e.clientX-r.left)/side,(e.clientY-r.top)/side]}
 const square=(x,y)=>geo.index(Math.floor(x),Math.floor(y));
-function trackRide(p,step){
- if(step.via!==b.flow||step.via===step.at)return;
- const length=boost(),delta=(step.at-step.via)/length;
- p.skip={at:step.at,over:Array.from({length:length-1},(_,i)=>step.via+(i+1)*delta)};
-}
-function sketch(p,j){
- if(j===-1||j===p.last)return;
- p.last=j;
- // During the automatic ride the finger crosses the intervening cells.
- // Do not turn the last intermediate cell into an accidental reverse move.
- if(p.skip){
-  if(j===p.skip.at){p.skip=null;return}
-  if(p.skip.over.includes(j))return;
-  p.skip=null;
- }
- if(p.live){if(move(j))trackRide(p,path.at(-1));return}
- const a=p.sketched,now=a.at(-1)||path[p.base],prev=a.length>1?a.at(-2):path[p.base];
- if(j===now.at)return;
- // Returning from a pearl at a dead end is often the only way forward.
- // Reversing an ordinary step still edits the sketch as before.
- const picked=prev&&!!(now.mask&~prev.mask);
- if(a.length&&prev.at===j&&!picked&&now.at===now.via&&!b.patrol&&!b.jelly&&b.tide==null){a.pop();return}
- const t=engine.advance(now,j);
- if(t){a.push(t);trackRide(p,t)}
-}
+// A failed release keeps a separate, editable draft. A new gesture copies
+// that draft, so a cancelled pointer can't accidentally start a partial run.
 board.onpointerdown=e=>{
  if(!b||busy||pointer||remaining.length||e.isPrimary===false||e.button!==0||panel.open)return;
  e.preventDefault();restoreFocus();board.setPointerCapture(e.pointerId);
  const [x,y]=locate(e),j=square(x,y);
- pointer={x,y,p:e.pointerId,start:j,last:j,sketched:[],base:path.length-1,live:!!account.ext.liveDrag,moved:false};
- if(pointer.live){pointer.acted=move(j);if(pointer?.acted)trackRide(pointer,path.at(-1))}
- else if(j!==path.at(-1).at){
-  // A stroke may start further along a row, not just on the fin itself.
-  let cur=path.at(-1);
-  for(const via of S.line(engine,b,cur,j)){
-   cur=engine.advance(cur,via);pointer.sketched.push(cur);trackRide(pointer,cur);
-  }
-  if(pointer.sketched.length)preview();
- }
+ pointer=Object.assign(P.press(engine,b,path.at(-1),j,held),{x,y,p:e.pointerId,start:j,moved:false});
+ preview();
 };
 function traceSample(p,e,rect){
  const [x,y]=locate(e,rect),a=p.x,z=p.y,n=Math.min(300,Math.ceil(6*Math.hypot(x-a,y-z)));
  p.x=x;p.y=y;
- for(let k=1;k<=n&&pointer;k++){
+ for(let k=1;k<=n;k++){
   const j=square(a+(x-a)*k/n,z+(y-z)*k/n);
-  if(j===p.last)continue;
+  if(j<0||j===p.last)continue;
   if(j!==p.start)p.moved=true;
-  if(j<0){p.last=-1;continue}
-  const chain=p.live?path:p.sketched;
-  const now=chain.at(-1)||path[p.base];
-  // Recover a missed corner only if the finger was still on the route.
-  // An illegal move must never be treated as permission to find a detour.
-  if(p.last===now.at&&!engine.adj[now.at].includes(j)){
-   const prev=chain.at(-2)||(p.live?null:path[p.base-(chain.length?0:1)]);
-   const back=!p.live&&(chain.at(-3)||path[p.base+(chain.length-2)]);
-   const reverse=back?.at===j&&prev?.via===prev?.at&&now.via===now.at;
-   const via=reverse?prev.at:S.corner(engine,b,now,j,prev?.at);
-   if(via!==-1)sketch(p,via);
-  }
-  if(pointer)sketch(p,j);
+  // A dive or whirlpool can carry the fin right across the board. Ignore
+  // intermediate touch samples on the way to its exit, never the next stroke.
+  if(p.warp!=null){if(j===p.warp){p.warp=null;p.last=j}continue}
+  const before=P.tip(p);
+  P.visit(p,engine,b,j);p.changed=true;
+  const after=P.tip(p);
+  if(before!==after&&after.via!==after.at&&after.via!==b.flow)p.warp=after.at;
  }
 }
 function drag(e){
  if(!pointer||e.pointerId!==pointer.p)return;
  const p=pointer,rect=board.getBoundingClientRect();
- // Phones can batch several points into one move, notably at quick turns.
- for(const sample of e.getCoalescedEvents?.()||[]){
-  traceSample(p,sample,rect);
-  if(!pointer)return;
- }
+ for(const sample of e.getCoalescedEvents?.()||[])traceSample(p,sample,rect);
  traceSample(p,e,rect);
- if(pointer&&!p.live)preview()
+ if(p.changed){p.changed=false;preview()}
 }
 board.onpointermove=drag;
 board.onpointerup=e=>{
  if(pointer?.p!==e.pointerId)return;
  drag(e);if(!pointer)return;
- const p=pointer;releaseInput();
- if(!p.moved&&!p.acted)queued(S.line(engine,b,path.at(-1),p.start));
- else if(!p.live&&p.sketched.length)queued(p.sketched.map(s=>s.via))
+ const p=pointer;
+ // Touching the ring to resume, then lifting without moving, leaves it
+ // editable. Tap the original fin to clear an uncommitted draft.
+ if(held&&!p.moved&&p.start!==p.origin.at&&held.sketched.some(s=>s.at===p.start)){
+  releaseInput();return;
+ }
+ held=p.blocked.length?p:null;
+ releaseInput();
+ if(held){freezeRun();return}
+ if(p.sketched.length)queued(p.sketched.map(s=>s.via));
+ else freezeRun();
 };
 board.onpointercancel=board.onlostpointercapture=e=>{if(pointer?.p===e.pointerId)releaseInput()};
 window.addEventListener('blur',releaseInput);
@@ -596,7 +629,16 @@ document.addEventListener('keydown',e=>{
  const dir={ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0]}[e.key];
  if(dir){
   e.preventDefault();if(remaining.length)return;
-  const [x,y]=geo.xy(path.at(-1).at);move(geo.index(x+dir[0],y+dir[1]));return;
+  const [x,y]=geo.xy(held?P.tip(held).at:path.at(-1).at);
+  const j=geo.index(x+dir[0],y+dir[1]);
+  if(held){
+   const next=engine.advance(P.tip(held),j);
+   if(next){
+    const steps=held.sketched.map(s=>s.via);steps.push(j);
+    held=null;queued(steps);
+   }
+  }else move(j);
+  return;
  }
  if(e.repeat)return;
  const a={r:'retry',m:'map',c:'style',d:'today',escape:'menu'}[e.key.toLowerCase()];
@@ -730,8 +772,8 @@ function menu(){
 function settings(){
  const e=account.ext;
  show('settings','Settings',`<div class="stack options">
- ${[['sound','Sound',!muted],['motion','Reduce motion',reduced()],['lite','Low graphics',e.lite],['liveDrag','Swim while dragging',e.liveDrag],['contrast','High contrast',e.contrast]].map(([k,label,value])=>btn(k,label+'<b>'+(value?'On':'Off')+'</b>','dailyRow','aria-pressed="'+!!value+'" '+(k==='motion'&&reduce.matches?'disabled':''))).join('')}
- <p>${e.liveDrag?'Swim as you drag. Restart for a fresh route.':'Draw from the fin, drag back to edit, then release to swim.'}</p>
+ ${[['sound','Sound',!muted],['motion','Reduce motion',reduced()],['lite','Low graphics',e.lite],['contrast','High contrast',e.contrast]].map(([k,label,value])=>btn(k,label+'<b>'+(value?'On':'Off')+'</b>','dailyRow','aria-pressed="'+!!value+'" '+(k==='motion'&&reduce.matches?'disabled':''))).join('')}
+ <p>Draw from the fin. Release to swim. Red line? Drag again from the ring.</p>
  ${reduce.matches?'<p class="minor">Reduced motion follows your device.</p>':''}</div>
  ${btn('resume','Back to dive','primary')}`,{back:'menu'})
 }
@@ -770,10 +812,10 @@ function guide(){
  if(dive.mode==='strait')rules.unshift(...rules.splice(b.type,1));
  show('guide','How to play',`<div class="guide">
  <p><img src="images/skins/haiko-fin.webp" alt="">Draw through pearls to the red X. Release to swim. Tap a distant tile in the same row or column for a straight swim.</p>
- <p><i class="pearl"></i>Drag back before releasing to edit ordinary steps. Picked pearls stay with you. Restart clears the dive.</p>
- <p><i class="flag"></i>Corals, islands and rocks block movement. Reach X within Target for gold.</p>
- <p>${icon('flow')}Each chevron carries you one tile. A turtle gives the same ride. Collect the key to pass the gate at X.</p>
- <p><i class="crab"></i>Crabs and jellyfish move when you do. Avoid them and the red × marking their next spot.</p>
+ <p><i class="pearl"></i>Drag back to edit. A red route stays put. Drag from the ring to fix it, or tap the fin to clear your plan.</p>
+ <p><i class="flag"></i>Corals, islands and rocks block movement. Plan shows total moves. Finish within Target for a golden route.</p>
+ <p>${icon('flow')}Each chevron carries you one tile. A ring marks your landing. Turtles give the same ride. Find the key before the gate.</p>
+ <p><i class="crab"></i>Watch the crab or jelly as you draw. The triangle warns where it moves next.</p>
  </div>
  ${btn('resume','Back to dive','primary')}
  <details class="rules" ${dive.mode==='strait'?'open':''}><summary>Expedition tiles</summary><ul>${rules.join('')}</ul></details>
@@ -814,7 +856,7 @@ function startDaily(){
  if(dive.mode==='daily')return leaveDaily();
  const {done,completed,date}=T.dailyStatus(account);
  const existing=currentRun('daily');
- if(existing?.steps.length||existing?.pending?.length)return resumeMode('daily');
+ if(existing?.steps.length||existing?.pending?.length||existing?.draft)return resumeMode('daily');
  if(done)return daily();
  runFrom('daily',completed,date);
 }
@@ -1090,7 +1132,7 @@ async function action(key){
  }
  case 'finShop':openWardrobe('resume','colours');break;
  case 'settings':settings();break;
- case 'lite':case 'contrast':case 'liveDrag':await toggleOption(cmd);break;
+ case 'lite':case 'contrast':await toggleOption(cmd);break;
  case 'challenges':if(view==='menu')challengeBack='menu';challenges();break;
  case 'reefs':reefList(k);break;
  case 'expeditions':expeditions();break;
@@ -1242,7 +1284,7 @@ async function boot(){
   const last=JSON.parse(readLocal('run'));
   if(!memoryOnly&&last&&Number.isInteger(last.index)&&Array.isArray(last.steps)&&
    (last.mode!=='daily'||last.date===T.dayKey())&&T.unlocked(save,last.mode,last.index)){
-   begin(last.mode,last.index,last.steps,last.date,last.pending,last.revision);return;
+   begin(last.mode,last.index,last.steps,last.date,last.pending,last.revision,last.draft);return;
   }
  }catch{}
  runFrom('journey',Math.min(account.completed,1002));
