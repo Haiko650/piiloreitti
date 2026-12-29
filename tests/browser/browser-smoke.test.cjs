@@ -1632,7 +1632,8 @@ test('3.3 milestone can be finished, pinned directly, replayed and resumed on mo
    },null,{timeout:3500});
   }
   await screenshot(page,'coast33-pin');
-  await page.locator('[data-go="retry"]').tap();
+  await page.locator('#panel .resultActions [data-go="retry"]').tap();
+  await page.locator('#panel').waitFor({state:'hidden',timeout:3000});
   await page.locator('#myPin.p0:not([hidden])').waitFor();
   await drawTouchRoute(page,input,route);
   await page.locator('#panel .trade b').waitFor({timeout:4000});
