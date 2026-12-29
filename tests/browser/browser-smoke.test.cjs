@@ -937,7 +937,7 @@ test('Pathle 2.7 restarts the whirlpool, grants its medal once and keeps it in t
     await page.locator('#board .cell.starter').waitFor();
     await page.locator('#quick [data-go="home"]').tap();
     await page.locator('button[aria-label="Whirlpool medal, Collected"]').waitFor();
-    assert.match(await page.locator('#panel .kicker').textContent(),/1 \/ 156/);
+    assert.match(await page.locator('#panel .kicker').textContent(),/1 \/ 161/);
     await page.locator('#panel .close').tap();
     await page.locator('#pause').tap();await button('challenges').tap();
     await button('expeditions').tap();await button('course:0').tap();
@@ -1123,18 +1123,18 @@ test('Pathle 3.2 shows a moving threat on dive 35, retains the red stroke and pl
   const cell=i=>page.locator('#board .cell').nth(i);
   const showing=(i,name)=>cell(i).evaluate((el,n)=>el.classList.contains(n),name);
   await page.getByText('Dive 35 / 1,000',{exact:true}).waitFor();
-  assert(await showing(12,'forecast'));
+  assert(await showing(10,'forecast'));
   const input=await context.newCDPSession(page);
   const touch=async (type,i)=>{
    const r=await cell(i).boundingBox();
    await input.send('Input.dispatchTouchEvent',{type,touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:1}]});
   };
-  await touch('touchStart',33);await touch('touchMove',23);
-  await page.waitForFunction(()=>document.querySelectorAll('#board .cell')[13].classList.contains('forecast'),null,{timeout:2000});
-  assert(await showing(33,'activeFin'));
-  await touch('touchMove',13);await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await touch('touchStart',27);await touch('touchMove',19);
+  await page.waitForFunction(()=>document.querySelectorAll('#board .cell')[11].classList.contains('forecast'),null,{timeout:2000});
+  assert(await showing(27,'activeFin'));
+  await touch('touchMove',11);await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await page.locator('#board.repair #barrier').waitFor({timeout:2500});
-  assert(await showing(33,'activeFin'));
+  assert(await showing(27,'activeFin'));
   assert.equal(await page.locator('#moves').textContent(),'0');
   assert.equal(await page.locator('#projected').textContent(),'1');
   assert.equal(await page.locator('#blockedPath').evaluate(el=>el.points.numberOfItems),2);
@@ -1144,15 +1144,15 @@ test('Pathle 3.2 shows a moving threat on dive 35, retains the red stroke and pl
   assert.equal(await page.locator('#moves').textContent(),'0');
   await page.setViewportSize({width:800,height:450});
   await page.waitForFunction(()=>document.querySelector('#board').clientWidth>document.querySelector('#board').clientHeight);
-  assert(await showing(13,'forecast'));
-  await drawTouchRoute(page,input,[23,24]);
+  assert(await showing(11,'forecast'));
+  await drawTouchRoute(page,input,[19,20]);
   await page.waitForFunction(()=>document.querySelector('#moves').textContent==='2',null,{timeout:3600});
   assert.equal(await page.locator('#board.repair').count(),0);
-  assert(await showing(24,'activeFin'));
+  assert(await showing(20,'activeFin'));
   await page.keyboard.press('r');
-  await cell(13).tap();
+  await cell(11).tap();
   await page.locator('#board.repair').waitFor({timeout:2300});
-  assert(await showing(33,'activeFin'));
+  assert(await showing(27,'activeFin'));
   await page.keyboard.press('r');
   assert.equal(await page.locator('#board.repair').count(),0);
   assert.equal(await page.locator('#blockedPath').getAttribute('points'),'');
@@ -1474,7 +1474,7 @@ test('Pathle 3.0 keeps the last pearl, wardrobe and chart in place across layout
  }finally{await context.close()}
 });
 
-test('Pathle 3.0 early dives display mandatory gates, three current distances, land and sea creatures',{timeout:35000},async()=>{
+test('Pathle 3.3 early dives display mandatory gates, three current distances, land and sea creatures',{timeout:35000},async()=>{
  const {page,context,exceptions}=await mobilePage(390,844);
  try{
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -1483,7 +1483,7 @@ test('Pathle 3.0 early dives display mandatory gates, three current distances, l
   await page.evaluate(async()=>{
    await window.PathleStorage.update(data=>{
     const T=window.Tide;
-    for(let i=0;i<14;i++){
+    for(let i=0;i<33;i++){
      const stage=T.stage('journey',i);
      T.finish(data,stage,stage.opt);
     }
@@ -1491,12 +1491,13 @@ test('Pathle 3.0 early dives display mandatory gates, three current distances, l
   });
   await page.reload({waitUntil:'load'});
   await page.locator('#board .cell.activeFin').waitFor();
-  for(const [n,feature] of [[3,'.flow[data-boost="1"]'],[4,'.gate'],[5,'.turtle'],[7,'.flow[data-boost="2"]'],[8,'.danger .crab'],[10,'.flow[data-boost="3"]'],[11,'.danger[title="Jellyfish"]']]){
+  for(const [n,feature] of [[5,'.flow[data-boost="1"]'],[14,'.gate'],[18,'.turtle'],[10,'.flow[data-boost="2"]'],[22,'.danger .crab'],[26,'.flow[data-boost="3"]'],[31,'.danger[title="Jellyfish"]']]){
    await page.keyboard.press('m');
+   await page.locator('#atlas').evaluate((el,n)=>{el.scrollTop=(1000.5-n)*68-el.clientHeight/2},n);
    await page.locator('#routeStrip [data-go="play:'+(n+2)+'"]').click();
    await page.locator('#board '+feature).waitFor({timeout:3000});
    assert.equal(await page.locator('#chapter').textContent(),'Dive '+n+' / 1,000');
-   if(n===8){
+   if(n===22){
     for(const kind of ['.islet','.boulder','.forecast'])assert(await page.locator('#board '+kind).count()>0,kind);
     await screenshot(page,'pathle30-crab');
    }
@@ -1570,6 +1571,71 @@ test('3.1 first-run story, daily outfit celebration and owned wardrobe persist a
   await page.locator('#today').tap();
   assert.equal(await page.locator('.dayCard .dailyGift').count(),1);
   assert.equal(await page.locator('[data-go^="video:"]').count(),0);
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+test('3.3 milestone can be finished, pinned directly, replayed and resumed on mobile',{timeout:44000},async()=>{
+ const {page,context,exceptions}=await mobilePage(360,740);
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await openVoyage(page);
+  await page.evaluate(async()=>{
+   await window.PathleStorage.update(data=>{
+    const T=window.Tide;
+    for(let i=0;i<12;i++){
+     const stage=T.stage('journey',i);T.finish(data,stage,stage.opt);
+    }
+   });
+  });
+  await page.reload({waitUntil:'load'});
+  await page.locator('#board .cell.activeFin').waitFor();
+  await page.keyboard.press('m');
+  await page.locator('#routeStrip [data-go="play:12"] .coastPin').waitFor({state:'attached'});
+  await page.locator('#panel [data-go="continue"]').click();
+  await page.locator('#where .coastPin').waitFor();
+  const pinBox=await page.locator('#where .coastPin').boundingBox();
+  assert(Math.abs(pinBox.width-pinBox.height)<1);
+  assert.equal(await page.locator('#chapter').textContent(),'Dive 10 / 1,000');
+  const input=await context.newCDPSession(page);
+  const route=await page.evaluate(()=>{
+   const T=window.Tide,d=T.stage('journey',12),g=T.game(d.b);
+   let state=g.initial;
+   const pts=[state.at];
+   for(const j of g.route()){
+    state=g.advance(state,j);pts.push(j);if(state.at!==j)pts.push(state.at);
+   }
+   return pts;
+  });
+  await drawTouchRoute(page,input,route);
+  const reward=page.locator('#panel .pinCard');
+  await reward.waitFor({timeout:4500});
+  assert.equal(await reward.locator('b').textContent(),'Pearl Crest');
+  assert.equal(await page.locator('#panel .trade b').textContent(),'+9 coins');
+  await reward.tap();
+  await page.locator('.pinCard[aria-pressed=true]').waitFor({timeout:3000});
+  for(const [width,height] of [[320,600],[568,320],[800,450],[1366,768],[360,740]]){
+   await page.setViewportSize({width,height});
+   await page.waitForFunction(()=>{
+    const d=document.querySelector('#panel'),r=d.querySelector('.pinCard').getBoundingClientRect();
+    const p=d.querySelector('.resultActions .primary').getBoundingClientRect();
+    return d.scrollWidth<=d.clientWidth+1&&r.bottom<=p.top+1&&p.bottom<=d.getBoundingClientRect().bottom+1;
+   },null,{timeout:3500});
+  }
+  await screenshot(page,'coast33-pin');
+  await page.locator('[data-go="retry"]').tap();
+  await page.locator('#myPin.p0:not([hidden])').waitFor();
+  await drawTouchRoute(page,input,route);
+  await page.locator('#panel .trade b').waitFor({timeout:4000});
+  assert.equal(await reward.count(),0);
+  assert.equal(await page.locator('#panel .trade b').textContent(),'No extra coins');
+  await page.locator('#panel [data-go="continue"]').tap();
+  await page.getByText('Dive 11 / 1,000',{exact:true}).waitFor();
+  await page.reload({waitUntil:'load'});
+  await page.locator('#myPin.p0:not([hidden])').waitFor();
+  await page.locator('#quick [data-go="home"]').tap();
+  await page.locator('[data-go="item:156"][aria-pressed="true"]').waitFor();
+  await page.locator('[data-go="item:156"]').tap();
+  await page.waitForFunction(()=>document.querySelector('#myPin').hidden);
   assert.deepEqual(exceptions,[]);
  }finally{await context.close()}
 });

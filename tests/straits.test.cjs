@@ -81,8 +81,8 @@ test('special rules fail safely, including incomplete twins and one-way crossing
  const [flow,f]=pick(8);assert(!f.advance({...f.initial,at:7},flow.flow));
  const [arch,u]=pick(2);assert(!u.advance({...u.initial,at:7,spent:true},arch.dive));
 });
-test('156 attainable rewards, no duplicate sale and optional challenges never gate launch',()=>{
- const data=fresh();assert.equal(T.profile(data).items.length,156);
+test('161 attainable rewards, no duplicate sale and optional challenges never gate launch',()=>{
+ const data=fresh();assert.equal(T.profile(data).items.length,161);
  assert(!T.profile(data).items.some(g=>g.earned));
  for(let i=0;i<1003;i++){const d=T.stage('journey',i);T.finish(data,d,d.opt)}
  const record=T.profile(data);assert(record.ticket);
@@ -93,8 +93,8 @@ test('156 attainable rewards, no duplicate sale and optional challenges never ga
  assert(T.profile(data).items.slice(56,58).every(g=>g.earned));
  const a=T.profile(JSON.parse(JSON.stringify(data)));
  assert.equal(a.coins,record.coins);assert.equal(a.coins,12360);
- assert.equal(a.items.filter(g=>g.earned).length,156);
- assert.equal(new Set(a.items.map(g=>g.title)).size,156);
+ assert.equal(a.items.filter(g=>g.earned).length,161);
+ assert.equal(new Set(a.items.map(g=>g.title)).size,161);
 });
 
 test('a fast stroke across a corner still uses two legal, adjacent moves',()=>{
@@ -227,8 +227,13 @@ test('3.0 every gate is a cut vertex, every current has clear water and particip
   for(let n=1;n<=limit;n++){
    const {b,opt}=T.stage(mode,n+(mode==='journey'?2:0)),g=T.game(b);
    if(mode==='journey'){
-    assert.equal(opt,T.bank.values[n-1][1]);
-    assert.deepEqual(b.treasures,T.series.levels[n+2].treasures);
+    if(n<=50){
+     assert.equal(opt,g.route().length);
+     assert.equal(b.treasures.length,T.bank.values[n-1][0]);
+    }else{
+     assert.equal(opt,T.bank.values[n-1][1]);
+     assert.deepEqual(b.treasures,T.series.levels[n+2].treasures);
+    }
    }
    const water=new Set([b.start]);
    for(const a of water)for(const v of g.adj[a])if(v!==b.gate)water.add(v);

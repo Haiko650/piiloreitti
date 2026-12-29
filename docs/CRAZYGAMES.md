@@ -1,10 +1,10 @@
-# Pathle 3.2.0 · Ocean Journey
+# Pathle 3.3.0 · Ocean Journey
 
 ## Play and package
 
 Open `pathle-2.html` on a static server in the GitHub project. The private playtest and the ZIP use `index.html` for this same entry point. The original mobile edition keeps its separate entry point and version manifest in GitHub.
 
-Run `node --test tests/ocean2.test.cjs tests/straits.test.cjs tests/swim-plan.test.cjs` to check campaign parity, orientation, current and lock rules, the ticket and 365 days of daily dives. The expedition tests replay the 40 new boards, test long taps in both orientations and verify all 156 collectibles. Run `node scripts/pack-crazygames.cjs` with Node 18 or newer, zip and unzip installed. An optional output filename must be new. The packer copies only the files in the browser entry point and the images it needs, then verifies the archive.
+Run `node --test tests/ocean2.test.cjs tests/straits.test.cjs tests/swim-plan.test.cjs tests/coast33.test.cjs` to check campaign parity, orientation, current and lock rules, the ticket and 365 days of daily dives. The expedition tests replay the 40 new boards, test long taps in both orientations and verify all 161 collectibles. Run `node scripts/pack-crazygames.cjs` with Node 18 or newer, zip and unzip installed. An optional output filename must be new. The packer copies only the files in the browser entry point and the images it needs, then verifies the archive.
 
 For Basic Launch, use the standard ZIP with `index.html` at its root. The game has no ad calls, remote scripts, analytics or purchases in this build. The art includes Haiko’s own character sheet adapted for transparent game sprites, a new rock tile, custom costumes and the animated pearl merchant. Sounds are generated at runtime.
 
@@ -18,13 +18,15 @@ Tap Haiko or the purple shirt, or press C. Use Fin colours, Outfits or Pose. Thr
 
 The rocket in Haiko’s thought bubble points to his dream. Select the bubble or the Pathle logo for the story and ticket balance. Map and Hideout open from the board. The question mark shows the controls and a visual guide. R restarts and M opens the adventure map. The map shows completed dives across 17 chapters through Coral Coast, Tropical Islands and Open Ocean. The scenery fades between seas behind one continuous route.
 
-Corals, islets and rocks block movement. Enter a current or ride a turtle to travel an extra tile per chevron in one move. Dive 3 introduces one chevron, dive 7 two, and dive 10 three. Dive 4 requires a key to reach X through a gate. Turtles first appear in dive 5. Crabs from dive 8 and jellyfish from dive 11 block both their tile and the next position marked with a warning triangle. They move with each step.
+Corals, islets and rocks block movement. Enter a current or ride a turtle to travel an extra tile per chevron in one move. Dive 5 introduces one chevron, dive 10 two and dive 26 three. Collect a key to unlock the gate from dive 14 and catch a turtle from dive 18. Crabs from dive 22 and jellyfish from dive 31 block their tile and the next position marked with a warning triangle. They move with each step.
+
+The first fifty dives have named layouts. Dives 10, 20, 30, 40 and 50 combine familiar rules and grant a permanent Coast medal on any clear. Tap the medal on the result screen to pin it to the Hideout button. Change or remove the pin in Hideout under Medals. Daily outfits and the ticket economy stay independent.
 
 Select the gold Daily Challenge button or press D to start or resume today’s challenge. Each of the three beads lights up for a completed dive. Back or D returns to the previous puzzle. Completed daily challenges can be replayed for a better score. The pause menu keeps adventure, challenges, settings and instructions.
 
 The Challenges menu includes Bonus reefs and Expeditions. Each of the eight expedition types has five levels. Its first lesson is always open. Each win in a type unlocks its next crossing. Tides and jellyfish advance on player moves. To let the tide change without cancelling the step, tap out and back.
 
-Haiko’s Hideout groups the 156 rewards into Journey, Medals, Trails and Outfits. Each collection puts earned items first. Tap an owned trail or costume to equip it. New finds appear with a burst of light on the result screen. The first launch opens a short skippable story. Replay it with the logo and Watch intro.
+Haiko’s Hideout groups the 161 rewards into Journey, Medals, Trails and Outfits. Each collection puts earned items first. Tap an owned trail or costume to equip it. New finds appear with a burst of light on the result screen. The first launch opens a short skippable story. Replay it with the logo and Watch intro.
 
 ### Following a drawn route
 
@@ -54,7 +56,9 @@ Every fifth campaign dive unlocks a separate bonus reef. Each of the 133 gated b
 
 ## Level verification
 
-Run `node scripts/build-charts.cjs` to regenerate `js/chart-levels.js` when editing levels. The deterministic builder preserves campaign move targets and checks routes before shipping. The game loads the saved layouts directly. The verification suite disconnects every gate to test that the exit becomes unreachable. It also checks traversable water and replays solutions through currents and patrols. The 1,000 adventure dives include 250 gated exits, 499 rides including 166 turtles, 83 crab encounters and 83 jellyfish patrols. The 200 bonus reefs include 133 rides.
+Edit the first 50 dives in `js/coast33.js`. The verification tests replay every chart and traverse all reachable states in both directions to catch accidental dead ends. Incompatible in-progress routes on these 50 layouts restart on their original dive. A 3.2 save keeps all completed dives, medals and coins. The map shows a previous medal without assigning the old move count to a new layout. Real best moves for the new charts live in `extensions.ocean2.coast33`. The shared classic ledger stores a grade-equivalent score in its original units. The number of pearls per dive stays fixed, so a replay can only pay a positive difference.
+
+For the other 950 levels and bonus reefs, run `node scripts/build-charts.cjs` to regenerate `js/chart-levels.js`. The deterministic builder preserves campaign move targets and checks routes before shipping. The game loads the saved layouts directly. The verification suite disconnects every gate to test that the exit becomes unreachable. It also checks traversable water and replays solutions through currents and patrols. The 1,000 adventure dives include 250 gated exits, 501 rides including 169 turtles, 87 crab encounters and 89 jellyfish patrols. The 200 bonus reefs include 133 rides.
 
 ## Before distribution
 

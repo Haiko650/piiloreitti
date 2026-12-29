@@ -1,4 +1,4 @@
-/* Pathle 3.1. Shared rules for the board, map, medals and offline verification. */
+/* Pathle 3.3. Shared rules for the board, map, medals and offline verification. */
 (function(root){
 'use strict';
 const mod=(k,src)=>root?root[k]:require('./'+src+'.js');
@@ -8,6 +8,7 @@ const generator=mod('PathleTreasureGenerator','treasure-generator');
 const grades=mod('PathleTreasureGrading','treasure-grading');
 const progress=mod('PathleTreasureProgressV2','treasure-progress-v2');
 const bank=mod('PearlBank','pearl-bank');
+const coast=mod('PathleCoast','coast33');
 const charts=mod('PathleCharts','chart-levels');
 const outfits=mod('PathleWardrobe','wardrobe');
 const {levels,chapters,catalog}=series;
@@ -83,6 +84,8 @@ function stage(mode,index,date=dayKey()){
  if(mode==='journey'){
   if(!Number.isInteger(index)||index<0||index>=levels.length)throw Error('Unknown dive');
   const n=index-2,patch=charts.journey[n],base=levels[index];
+  const card=coast.load(n,base);
+  if(card)return {mode,index,...card,title:card.name,region:0,label:'Dive '+n+' / 1,000'};
   const b=patch?{...base,...patch,blocked:base.blocked.concat(patch.wall||[]),revision:patch.flow!=null||patch.gate!=null||patch.patrol?3:1}:base;
   return {mode,index,b,opt:n<=0?[6,8,10][index]:bank.values[n-1][1],
    title:n<=0?names[index]:chapters[Math.floor((n-1)/60)],region:atSea(n),
@@ -122,6 +125,8 @@ function profile(data){
  items.push({title:'Luminous Pearl',goal:7,earned:dailyCount>=7||!!data.collection.items.luminous_pearl});
  straits.addItems(items,account,ext);
  outfits.add(items,account.cleared,dailyCount,ext);
+ // Derive pins from first clears, including those earned before 3.3.
+ for(const pin of coast.pins)items.push({...pin,earned:account.cleared>=pin.goal,how:'Finish dive '+pin.goal});
  return {p,ext,coins,ticket,completed,dailyCount,items,cleared:account.cleared,pearls:account.pearls,fare:bank.fare,
   stars:Object.keys(ext.reefs||{}).length,upgrade:account.upgrade,gold:account.gold};
 }
@@ -155,6 +160,17 @@ function dailyStatus(account,date=dayKey()){
  const scores=run?.date===date?run.scores:[];
  return {date,scores,completed:scores.length,done:scores.length===3};
 }
+// The legacy best is a bank entry on old courses, never an actual time
+// on a redesigned course. Compare personal records within a chart only.
+function journeyBest(account,d){
+ const entry=account.p.records[d.b.id];
+ if(!entry)return {};
+ if(!d.name)return {moves:entry.bestMoves,tier:grades.rateMoves(entry.bestMoves,d.opt).tier};
+ const n=d.index-2,raw=account.ext.coast33?.[n];
+ const moves=Number.isSafeInteger(raw)&&raw>=d.opt?raw:undefined;
+ const tier=grades.rateMoves(entry.bestMoves,bank.values[n-1][1]).tier;
+ return {moves,tier};
+}
 function finish(data,dive,steps){
  const {mode,index,date,opt,b}=dive;
  if(!unlocked(data,mode,index,date))throw Error('Dive locked');
@@ -163,11 +179,24 @@ function finish(data,dive,steps){
  outfits.migrate(ext,before.cleared);
  let previous,first=false;
  if(mode==='journey'){
-  const r=progress.recordBest(before.p,catalog,b.id,steps,opt,(id,m)=>{
+  let ledger=steps,baseOpt=opt;
+  const n=index-2;
+  if(dive.name){
+   baseOpt=bank.values[n-1][1];
+   const stored=before.p.records[b.id]?.bestMoves;
+   previous=journeyBest(before,dive).moves;
+   ledger=stored&&grades.rateMoves(stored,baseOpt).fins>=rating.fins
+    ?stored:coast.legacyScore(rating,baseOpt,grades);
+  }
+  const r=progress.recordBest(before.p,catalog,b.id,ledger,baseOpt,(id,m)=>{
    const j=levels.findIndex(l=>l.id===id);
    return grades.rateMoves(m,j<3?[6,8,10][j]:bank.values[j-3][1]).fins;
   });
-  data.extensions[progress.KEY]=r.progress;previous=r.previousBest;first=r.firstClear;
+  data.extensions[progress.KEY]=r.progress;first=r.firstClear;
+  if(dive.name){
+   ext.coast33??={};
+   ext.coast33[n]=Math.min(previous??Infinity,steps);
+  }else previous=r.previousBest;
  }else if(mode==='strait'){
   ext.straits??={};previous=ext.straits[index];first=!previous;
   ext.straits[index]=Math.min(previous||Infinity,steps);
@@ -207,6 +236,6 @@ function rewardAd(data,date,expectedId,today=dayKey()){
  e.daily.extra=expectedId;
  return true;
 }
-const api={nextOutfit,canDouble,rewardAd,series,outfits,stage,profile,change,finish,dayKey,dailyStatus,wardrobe,wearOutfit,game,geometry,thresholds,worlds,atSea,unlocked,grades,bank};
+const api={coast,journeyBest,nextOutfit,canDouble,rewardAd,series,outfits,stage,profile,change,finish,dayKey,dailyStatus,wardrobe,wearOutfit,game,geometry,thresholds,worlds,atSea,unlocked,grades,bank};
 if(root)root.Tide=api;else module.exports=api;
 })(typeof window!=='undefined'?window:null);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#003968">
-<meta name="application-version" content="3.2.0">
+<meta name="application-version" content="3.3.0">
 <title>Pathle · Ocean Journey</title>
 <meta name="description" content="Plot a course through coral reefs, collect every pearl and help Haiko buy a ticket to the Moon.">
 <link rel="icon" href="images/skins/haiko-fin.webp">
@@ -21,7 +21,8 @@
 <script defer src="js/straits.js?v=3.1.0"></script>
 <script defer src="js/chart-levels.js?v=3.1.0"></script>
 <script defer src="js/wardrobe.js?v=3.1.0"></script>
-<script defer src="js/tide.js?v=3.1.0"></script>
+<script defer src="js/coast33.js?v=3.3.0"></script>
+<script defer src="js/tide.js?v=3.3.0"></script>
 <link rel="stylesheet" href="cg/voyage27.css?v=2.8.0">
 <link rel="stylesheet" href="cg/voyage28.css?v=2.8.0">
 <link rel="stylesheet" href="cg/voyage29.css?v=2.9.0">
@@ -32,7 +33,8 @@
 <script defer src="js/voyage-ads.js?v=3.1.0"></script>
 <link rel="stylesheet" href="cg/swim32.css?v=3.2.0">
 <script defer src="js/swim-plan.js?v=3.2.0"></script>
-<script defer src="js/ocean2.js?v=3.2.0"></script>
+<link rel="stylesheet" href="cg/coast33.css?v=3.3.0">
+<script defer src="js/ocean2.js?v=3.3.0"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -68,7 +70,7 @@
   </button>
   <nav id="quick" aria-label="Shortcuts">
    <button data-go="chart" title="Map (M)" aria-label="Adventure map"><svg aria-hidden="true"><use href="#i-map"/></svg><span>Map</span></button>
-   <button data-go="home" title="Hideout" aria-label="Haiko’s Hideout"><svg aria-hidden="true"><use href="#i-hut"/></svg><span>Hideout</span></button>
+   <button data-go="home" title="Hideout" aria-label="Haiko’s Hideout"><svg aria-hidden="true"><use href="#i-hut"/></svg><i id="myPin" class="coastPin" hidden aria-hidden="true"></i><span>Hideout</span></button>
    <button id="closetButton" data-go="style" aria-label="Haiko’s wardrobe" aria-describedby="fitNotice" title="Wardrobe (C)"><svg aria-hidden="true"><use href="#i-tee"/></svg><span>Wardrobe</span><i id="wardrobeBadge" class="spark" aria-hidden="true" hidden>!</i></button>
   </nav>
   <section id="dashboard"><div id="mission">

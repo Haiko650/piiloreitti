@@ -36,7 +36,7 @@ for(let i=0;i<1003;i++){
  const d=T.stage('journey',i);
  play(d);
  // The independent original solver only understands the unmodified board.
- assert.equal(oldSolver.solve(T.series.levels[i]).optimalMoves,d.opt);
+ assert.equal(oldSolver.solve(T.series.levels[i]).optimalMoves,i<3?d.opt:T.bank.values[i-3][1]);
  if(i>=3&&T.thresholds(d.opt).goldMaxMoves===d.opt)parity++;
  const win=T.finish(optimum,d,d.opt);
  if(i<3)assert.equal(win.gain,3*(i+1));
@@ -49,7 +49,7 @@ for(let i=0;i<1003;i++){
  }
  T.finish(poor,d,d.opt+60);
 }
-assert.equal(parity,457);assert.equal(T.profile(optimum).coins,12360);
+assert.equal(parity,479);assert.equal(T.profile(optimum).coins,12360);
 assert(!T.profile(poor).ticket);assert.equal(T.profile(poor).coins,4120);
 for(let i=0;i<1000&&!T.profile(poor).ticket;i++){
  const d=T.stage('journey',T.profile(poor).upgrade.index);

@@ -1,0 +1,87 @@
+/* New course medals use individual circular viewports into one local atlas. */
+#ocean .coastPin,#panel .coastPin{
+ display:inline-block;flex:none;aspect-ratio:1;pointer-events:none;
+ background-image:url(../images/medals33.webp);background-repeat:no-repeat;
+ background-size:219% 328.5%;background-position:var(--px,4%) var(--py,2.1%);
+ border-radius:50%;vertical-align:middle;box-shadow:0 2px 3px #001c52a8,0 0 0 1px #fff3a8;
+}
+.coastPin.p1,.coastPin.p3,.coastPin.p5{--px:96%}
+.coastPin.p2,.coastPin.p3{--py:50%}
+.coastPin.p4,.coastPin.p5{--py:98%}
+#quick.pinned [data-go="home"] svg{display:none}
+#quick #myPin{width:clamp(23px,3.8dvh,34px)}
+#quick.pinned [data-go="home"]{border-color:#ffda69}
+#panel #routeStrip .milestoneNode{border-color:#ffec97;outline:2px solid #ec921f}
+#panel #routeStrip .milestoneNode>.coastPin{
+ left:calc(100% + 6px);top:50%;bottom:auto;translate:0 -50%;
+ width:clamp(25px,6.6vw,42px);height:auto;filter:none;
+}
+#panel #routeStrip .milestoneNode:disabled>.coastPin{opacity:.9}
+#panel #routeStrip .milestoneNode>i:not(.coastPin){display:none}
+#panel .vaultItem .coastPin,#panel .showpiece .coastPin{height:auto;max-height:none}
+#panel .vaultItem .coastPin{width:42px}
+#panel .showpiece .coastPin{width:clamp(46px,9dvh,82px)}
+/* Gold inlay, enamel and water light follow the five medals. Scenery and
+   tokens retain their normal colour contrast. No effect intercepts gestures. */
+body[data-milestone="10"]{--jewel:#12cdda;--deep:#064987;--seaShift:-9deg}
+body[data-milestone="20"]{--jewel:#42e5a5;--deep:#024758;--seaShift:-29deg}
+body[data-milestone="30"]{--jewel:#ff844e;--deep:#6c2146;--seaShift:14deg}
+body[data-milestone="40"]{--jewel:#e68cff;--deep:#481777;--seaShift:49deg}
+body[data-milestone="50"]{--jewel:#8abaff;--deep:#141560;--seaShift:34deg}
+body:is([data-milestone="10"],[data-milestone="20"],[data-milestone="30"],[data-milestone="40"],[data-milestone="50"]){
+ & #water::before{background:radial-gradient(ellipse at 38% 0%,color-mix(in srgb,var(--jewel) 32%,transparent),transparent 58%),linear-gradient(180deg,#07113200,color-mix(in srgb,var(--deep) 46%,transparent))}
+ & #water::after{background:radial-gradient(circle,#fff6c2 0 1px,transparent 1.7px) 8px 19px/89px 101px,radial-gradient(circle,#c9fbff 0 1.3px,transparent 2.4px) 41px 39px/131px 107px;opacity:.63;content:""}
+ & #heads #dashboard{border-color:#ffe582;background:linear-gradient(139deg,var(--deep),#051a4b 84%);box-shadow:inset 0 2px 1px #faffea77,0 3px #944617,0 7px 16px #001a4f82}
+ & #heads #dashboard #where{display:flex;align-items:center;justify-content:center;gap:.38em;line-height:1.15;color:#ffefb4;font-size:clamp(16px,min(2.2vw,3.4dvh),26px)}
+ & #where .coastPin{width:1.32em;height:1.32em}
+ & #board{box-shadow:0 0 0 2px #1e3455,0 0 0 4px #fff7b0,0 0 0 7px var(--jewel),0 0 0 9px #ffcf52,0 0 0 11px #8f421b,0 6px 0 10px var(--deep),0 8px 29px 13px #00153fb8}
+ & #board::before{filter:hue-rotate(var(--seaShift)) saturate(1.05)}
+ & #board::after{box-shadow:inset 0 0 15px #001f5070;inset:-9px;
+   background:radial-gradient(circle,#fffac6 1.4px,transparent 2.3px) center top / 18px 7px repeat-x,
+              radial-gradient(circle,#ffef96 1.4px,transparent 2.3px) center bottom / 18px 7px repeat-x}
+}
+@media (orientation:portrait){
+ body[data-milestone]:not([data-milestone=""]) #heads #dashboard #where{font-size:clamp(16px,4.7vw,23px)}
+}
+@media (max-width:680px) and (orientation:landscape){
+ body[data-milestone]:not([data-milestone=""]) #heads #dashboard #where{font-size:14px;gap:.24em}
+}
+#panel.pinReward{border-color:#fff1a1;background:radial-gradient(ellipse at 50% 7%,var(--deep),#041942 77%)}
+#panel.pinReward #inside .pinCard{
+ grid-template-columns:30% 1fr;padding:6px 9px;min-height:84px;gap:12px;
+ background:radial-gradient(ellipse at 15% 50%,var(--jewel),var(--deep) 45%,#02163d);
+}
+#panel .pinCard small{display:block;color:#ffecac;font-size:12px;line-height:1.22}
+#panel .pinCard small:last-child{font-size:14px;letter-spacing:0;text-transform:none;color:#ddfffc}
+#panel .pinCard b{font-size:clamp(17px,2.8dvh,23px);margin:2px 0 4px;color:#fff}
+#panel .pinCard[aria-pressed=true]{border-color:#72ffca}
+#panel .pinCard .reveal .coastPin{width:min(97%,10.5dvh);height:auto}
+#panel.treasureMoment .pinCard .coastPin{animation:winPin .84s .12s cubic-bezier(.16,.76,.17,1.12) both}
+@keyframes winPin{from{transform:perspective(240px) rotateY(-100deg) scale(.25)}
+ 65%{transform:perspective(240px) rotateY(25deg) scale(1.1)}to{transform:perspective(240px) rotateY(0)}}
+@media(max-height:760px){
+ #panel.pinReward #inside{gap:7px;padding:10px}
+ #panel.pinReward .receipt{gap:5px}
+ #panel.pinReward .boarding{padding:4px 8px}
+ #panel.pinReward .boarding :is(.ticketIcon,.minor,h3){display:none}
+ #panel.pinReward .boarding>div:last-child{width:100%}
+ #panel.pinReward .boarding progress{margin:2px 0 0}
+ #panel.pinReward .resultActions{gap:6px}
+ #panel.pinReward .prizes{gap:6px}
+ #panel.pinReward #inside .pinCard{min-height:64px}
+ #panel.pinReward .prizes>.reward31:not(.pinCard){min-height:46px;padding:3px 8px}
+ #panel.pinReward .reward31:not(.pinCard) .gift{height:39px;width:39px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #panel.pinReward #inside{grid-template-columns:37% 1fr;gap:5px 11px}
+ #panel.pinReward .receipt{grid-template-columns:auto 1fr;align-items:center}
+ #panel.pinReward .receipt .prizes{grid-column:1/-1}
+ #panel.pinReward .pinCard .reveal .coastPin{width:clamp(42px,13dvh,58px)}
+ #panel.pinReward #inside .pinCard{padding-block:3px;min-height:57px}
+ #panel.pinReward .pinCard b{font-size:16px;margin-block:1px}
+ #panel.pinReward .resultActions button{min-height:42px;padding:5px}
+ #panel.pinReward .receipt .fins{min-width:75px}
+}
+@media(prefers-reduced-motion:reduce){#panel.treasureMoment .pinCard .coastPin{animation:none}}
+
+@media(max-height:609px){#panel.pinReward .boarding{display:none}}

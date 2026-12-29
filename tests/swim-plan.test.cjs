@@ -9,7 +9,7 @@ function draw(d,ids,held){
  return p;
 }
 test('a predicted hazard keeps the whole route editable across a release and reload',()=>{
- for(const [n,stroke] of [[35,[33,23,13]],[11,[55,47,39,38,46]],[8,[22,28,27,21,15,9,3,4]]]){
+ for(const [n,stroke] of [[35,[27,19,11]],[33,[83,75,74,66,58,50,42,43,44]],[23,[61,54,53,52,51,44,37,38]]]){
   const d=T.stage('journey',n+2),g=T.game(d.b),p=draw(d,stroke);
   assert.deepEqual(p.blocked,[stroke.at(-1)]);
   assert.deepEqual(p.sketched.map(s=>s.at),stroke.slice(1,-1));

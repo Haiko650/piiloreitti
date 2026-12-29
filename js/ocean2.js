@@ -1,4 +1,4 @@
-/* Pathle · Ocean Journey 3.2.0. No external calls, billing or ads in Basic Launch. */
+/* Pathle · Ocean Journey 3.3.0. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -40,7 +40,8 @@ function posed(id,pose){
  return `<svg class="poseArt" viewBox="${vb}" aria-hidden="true"><svg width="627" height="627" overflow="hidden"><image href="images/poses31.webp" x="-${px}" y="-${py}" width="1254" height="1254"/></svg></svg>${overlay}`;
 }
 const portrait=(id,pose=0)=>`<span class="fitSprite" data-pose="${pose}">${pose<4?'<img src="images/haiko-swimming-menu.webp" alt="">':''}${posed(id,pose)}</span>`;
-const gift=i=>T.outfits.gear(i)?'<i class="gift wearable">'+portrait(i)+'</i>':i>=17?'<i class="gift sigil">'+art.badge(i-17)+'</i>':i===16?'<i class="pearl"></i>':`<i class="gift" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
+const pinArt=p=>'<i aria-hidden="true" class="gift coastPin p'+p.slot+'"></i>';
+const gift=i=>T.coast.pin(i)?pinArt(T.coast.pin(i)):T.outfits.gear(i)?'<i class="gift wearable">'+portrait(i)+'</i>':i>=17?'<i class="gift sigil">'+art.badge(i-17)+'</i>':i===16?'<i class="pearl"></i>':`<i class="gift" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
 const react=()=>{const m=$('suit').parentElement;m.classList.remove('yes');void m.offsetWidth;m.classList.add('yes')};
 const tips=['Draw through the pearl to X.','Get both pearls, then X.','Swim around the coral.'];
 const looks=[['Ocean','#c7fffa','0deg',0],['Mango','#ffd65d','185deg',1],['Jade','#74ffbf','-48deg',3],['Orchid','#ffafff','77deg',6],['Aurora','#c0f397','-90deg',15],['Rose','#ffadca','128deg',0],['Mint','#7fffe5','-66deg',0]];
@@ -345,6 +346,11 @@ function updateDay(){
  midnightTimer=setTimeout(updateDay,new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now+250);
 }
 function theme(){
+ const equipped=T.coast.pin(account.ext.pin);
+ const pin=$('myPin');
+ pin.hidden=!(equipped&&account.items[equipped.id]?.earned);
+ pin.className='coastPin p'+(pin.hidden?0:equipped.slot);
+ $('quick').classList.toggle('pinned',!pin.hidden);
  refreshBadge();refreshToday();
  const option=looks[account.ext.look]||looks[0];
  const ext=account.ext;
@@ -440,6 +446,8 @@ function instruction(current,pending){
   if(b.dive!=null&&!current.spent)return 'Dive under the arch.';
   if(b.fragile!=null&&!current.spent)return 'Cracked reef breaks.';
  }
+ if(dive.pin&&path.length===1&&current===engine.initial)return dive.pin.hint;
+ if(engine.key&&!(current.mask&engine.key)&&b.patrol&&pending)return 'Find the key. Avoid the alert.';
  if(b.patrol&&pending)return b.animal==='crab'?'Avoid crab and triangle.':'Avoid jelly and triangle.';
  if(engine.key&&!(current.mask&engine.key))return 'Find the key for the gate.';
  if(!pending)return 'Now reach the red X!';
@@ -520,8 +528,12 @@ function begin(mode,index,steps=[],day=T.dayKey(),pending=[],revision=1,draft=nu
  }
  if(!pending?.length&&path.length===steps.length+1)held=P.restore(engine,b,path.at(-1),draft);
  document.body.dataset.sea=String(dive.region);
+ document.body.dataset.milestone=dive.pin?String(dive.pin.goal):'';
+ $('where').innerHTML=dive.pin?pinArt(dive.pin)+dive.title:'';
+ if(!dive.pin)$('where').textContent=dive.title;
+ $('where').title=dive.name?'Coral Coast · '+dive.name:dive.title;
  document.body.classList.toggle('large',b.width!==b.height);
- $('chapter').textContent=dive.label;$('where').textContent=dive.title;
+ $('chapter').textContent=dive.label;
  $('toast').textContent='';renderBoard();dream();restoreFocus();
  if(path.length===steps.length+1&&Array.isArray(pending)&&pending.length<=10000)queued(pending);
  freezeRun();
@@ -657,12 +669,6 @@ function show(where,title,content,{kicker='',back='resume',cls='',close=true}={}
  (box.querySelector('button.primary:not(:disabled)')||box.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
 }
 function message(title,text,buttons){show('message',title,'<p>'+text+'</p><div class="stack">'+buttons+'</div>',{close:false})}
-function bestFor(d){
- if(d.mode==='journey')return account.p.records[d.b.id]?.bestMoves;
- if(d.mode==='strait')return account.ext.straits?.[d.index];
- if(d.mode==='bonus')return account.ext.reefs?.[d.index];
- return account.ext.daily?.date===d.date?account.ext.daily.scores[d.index]:undefined;
-}
 function fins(n){
  return `<div class="fins tier${n}" aria-label="${n} fins">${[1,2,3].map(i=>`<i class="${i>n?'dim':''}"></i>`).join('')}</div>`;
 }
@@ -728,7 +734,9 @@ function victory(result,returning=false){
   if(!next)actions+=btn('daily',ads.ready()&&T.canDouble(account)?'Results & optional bonus':'Today’s results');
  }
  if(finds.length){
-  lines+=celebrate(finds);
+  // The ten-dive reward leads even when another treasure unlocks here.
+  const sorted=dive.pin?[...finds].sort((a,b)=>Number(b===dive.pin.id)-Number(a===dive.pin.id)):finds;
+  lines=celebrate(sorted)+lines;
   if(!returning)later(()=>chord(769),210);
  }
  if(improved)lines+=`<p class="minor">New record · ${previous-rating.score} fewer moves</p>`;
@@ -736,9 +744,11 @@ function victory(result,returning=false){
  const buttons=`<div class="stack resultActions">${actions}<div class="row">${btn('retry','Try again')}${btn('map','Map')}</div></div>`;
  const score=`<div class="resultScore">${rating.score} moves <em>·</em> ${rating.score===opt?'Perfect route':'Shortest '+opt}</div>`;
  if(mode==='journey'){
+  const prize=dive.pin&&finds.includes(dive.pin.id);
+  if(prize)label=dive.title;
   show('result',label,`${inkTrade(first,gain,rating.fins)}
-   <div class="receipt">${fins(rating.fins)}${score}${ticketCard()}${lines}</div>${buttons}`,
-   {kicker:dive.label,close:false,cls:'results deal'});
+   <div class="receipt">${fins(rating.fins)}${score}${prize?lines+ticketCard():ticketCard()+lines}</div>${buttons}`,
+   {kicker:dive.label,close:false,cls:'results deal'+(prize?' pinReward':'')});
  }else{
   show('result',label,`${fins(rating.fins)}${score}${lines}${buttons}`,{kicker:dive.label,close:false,cls:'results'});
  }
@@ -910,10 +920,13 @@ function map(start){
   }
   let html='';
   for(let n=first;n<first+10;n++){
-   const y=offset(n)-base,locked=n>focus||account.completed<3,d=T.stage('journey',n+2),score=bestFor(d),tier=score?T.grades.rateMoves(score,d.opt).tier:'';
-   const label='Dive '+n+(locked?', locked':score?', '+score+' moves, '+tier:', next dive');
-   html+=btn('play:'+(n+2),n+(n===focus?'<img src="images/haiko-map-upright.webp" alt="">':score?'<i></i>':''),
-     'node '+tier+(n===focus?' current':''),'aria-label="'+label+'" style="left:'+x(n)+'%;top:'+y+'px" '+(locked?'disabled':''));
+   const y=offset(n)-base,locked=n>focus||account.completed<3,d=T.stage('journey',n+2);
+   const {moves:score,tier=''}=T.journeyBest(account,d);
+   const medal=d.pin?pinArt(d.pin):'';
+   const label='Dive '+n+(locked?', locked':score?', '+score+' moves, '+tier:tier?', previous medal '+tier:', next dive')+
+    (d.pin?', '+d.title+' · '+d.pin.title:'');
+   html+=btn('play:'+(n+2),n+medal+(n===focus?'<img src="images/haiko-map-upright.webp" alt="">':score?'<i></i>':''),
+     'node '+tier+(d.pin?' milestoneNode':'')+(n===focus?' current':''),'aria-label="'+label+'" style="left:'+x(n)+'%;top:'+y+'px" '+(locked?'disabled':''));
    if(n%5===0)html+=btn('bonus:'+n/5,icon('star')+(account.ext.reefs?.[n/5]?'✓':n/5),'reefDot','aria-label="Bonus reef '+n/5+'" style="top:'+y+'px" '+(n>account.cleared?'disabled':''));
   }
   el.innerHTML='<svg class="pathline" viewBox="0 0 100 '+H+'" preserveAspectRatio="none"><polyline points="'+pts.join(' ')+'" vector-effect="non-scaling-stroke" /></svg>'+html;
@@ -941,13 +954,14 @@ function lessons(){
 const range=(start,end)=>Array.from({length:end-start},(_,i)=>start+i);
 const collections=[
  ['Journey',range(0,16).concat(range(25,42))],
- ['Medals',[16,...range(17,25),...range(56,60)]],
+ ['Medals',[...T.coast.pins.map(p=>p.id),16,...range(17,25),...range(56,60)]],
  ['Trails',range(50,56)],
  ['Outfits',T.outfits.entries.map(v=>v.id)]
 ];
 function prizeLine(i){
  const g=account.items[i],wear=T.outfits.gear(i),trail=i>=50&&i<56;
  if(!g.earned)return g.how||(i===16?'Complete 7 Daily Challenges':i===15?'Finish 1,000 dives and save 7,000 coins':'Finish dive '+g.goal);
+ if(T.coast.pin(i))return account.ext.pin===i?'Pinned · Tap to remove':'Tap to pin to Hideout';
  if(wear||trail)return account.ext[wear?'wear':'trail']===i?'Wearing':'Tap to wear';
  return i===14?'Launch Lagoon souvenir':'Collected';
 }
@@ -980,10 +994,15 @@ function collectTab(k){
  const ids=collections[k]?.[1];
  if(ids)hut(ids.find(i=>account.items[i].earned)??ids[0]);
 }
+function pinReward(i,stars){
+ const badge=T.coast.pin(i),pinned=account.ext.pin===i;
+ return btn('pinPrize:'+i,'<span class="reveal">'+stars+gift(i)+'</span><span><small>Coast medals · '+(badge.slot+1)+' / 5</small><b>'+badge.title+'</b><small>'+(pinned?'Pinned to Hideout':'Tap to pin to Hideout')+'</small></span>',
+  'reward31 pinCard','aria-pressed="'+pinned+'"');
+}
 function celebrate(ids){
  if(!ids.length)return '';
  const stars=Array.from({length:10},(_,i)=>'<i style="--ray:'+i*36+'deg"></i>').join('');
- return '<div class="prizes">'+ids.map(i=>btn(T.outfits.gear(i)?'wearPrize:'+i:'found:'+i,
+ return '<div class="prizes">'+ids.map(i=>T.coast.pin(i)?pinReward(i,stars):btn(T.outfits.gear(i)?'wearPrize:'+i:'found:'+i,
   '<span class="reveal">'+stars+gift(i)+'</span><span><small>'+(T.outfits.gear(i)?account.ext.wear===i?'Wearing · Wardrobe':'New outfit · Wear it':'Treasure unlocked')+'</small><b>'+account.items[i].title+'</b></span><strong aria-hidden="true">›</strong>','reward31')).join('')+'</div>';
 }
 let selected=0,mapBack='resume',hutBack='resume';
@@ -1152,21 +1171,33 @@ async function action(key){
   hut();break;
  case 'found':hutBack='resume';hut(k);break;
  case 'collection':collectTab(k);break;
+ case 'pinPrize':
+  if(view!=='result'||!T.coast.pin(k)||!lastResult?.finds.includes(k))break;
+  return action('equip:'+k);
  case 'item':{
   if(!account.items[k])break;
-  if(account.items[k].earned&&(T.outfits.gear(k)||k>=50&&k<56))return action('equip:'+k);
+  if(account.items[k].earned&&(T.coast.pin(k)||T.outfits.gear(k)||k>=50&&k<56))return action('equip:'+k);
   hut(k);
   if(account.items[k].earned)await persist(data=>{T.change(data).show=k});break;
  }
  case 'equip':
-  if(account.items[k]?.earned&&(T.outfits.gear(k)||k>=50&&k<56)){
+  if(account.items[k]?.earned&&(T.coast.pin(k)||T.outfits.gear(k)||k>=50&&k<56)){
    await persist(data=>{
     const e=T.change(data);
-    if(T.outfits.gear(k))T.wearOutfit(data,e.wear===k?'auto':String(k));
+    if(T.coast.pin(k))e.pin=e.pin===k?null:k;
+    else if(T.outfits.gear(k))T.wearOutfit(data,e.wear===k?'auto':String(k));
     else e.trail=e.trail===k?null:k;
     e.show=k;
    });
    theme();if(view==='hut')hut(k);
+   else if(view==='result'&&T.coast.pin(k)){
+    const card=box.querySelector('.pinCard');
+    if(card){
+     const pinned=account.ext.pin===k;
+     card.setAttribute('aria-pressed',String(pinned));
+     card.querySelector('small:last-child').textContent=pinned?'Pinned to Hideout':'Tap to pin to Hideout';
+    }
+   }
   }break;
  case 'colours':openWardrobe('hut');break;
  case 'look':
