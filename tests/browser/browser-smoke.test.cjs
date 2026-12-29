@@ -1113,9 +1113,13 @@ test('Pathle 3.2 shows a moving threat on dive 35, retains the red stroke and pl
      T.finish(data,stage,stage.opt);
     }
    });
-   localStorage.removeItem('pathle2.run');
   });
+  // pagehide saves the current training run. Enter the newly unlocked
+  // dive from the map, then use a normal reload to test draft recovery.
   await page.reload({waitUntil:'load'});
+  await page.locator('#board .cell.activeFin').waitFor();
+  await page.keyboard.press('m');
+  await page.locator('#panel [data-go="continue"]').click();
   const cell=i=>page.locator('#board .cell').nth(i);
   const showing=(i,name)=>cell(i).evaluate((el,n)=>el.classList.contains(n),name);
   await page.getByText('Dive 35 / 1,000',{exact:true}).waitFor();
