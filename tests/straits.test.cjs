@@ -87,7 +87,7 @@ test('156 attainable rewards, no duplicate sale and optional challenges never ga
  for(let i=0;i<1003;i++){const d=T.stage('journey',i);T.finish(data,d,d.opt)}
  const record=T.profile(data);assert(record.ticket);
  for(let i=1;i<=40;i++){const d=T.stage('strait',i);T.finish(data,d,d.opt)}
- for(let j=1;j<=7;j++)for(let i=0;i<3;i++){
+ for(let j=1;j<=104;j++)for(let i=0;i<3;i++){
   const d=T.stage('daily',i,T.dayKey(new Date(2027,0,j,12)));T.finish(data,d,d.opt)
  }
  assert(T.profile(data).items.slice(56,58).every(g=>g.earned));
@@ -181,6 +181,11 @@ test('wardrobe only pins earned items, recognises new unlocks and keeps classic 
  for(let i=0;i<9;i++){
   const d=T.stage('journey',i);
   a=T.finish(data,d,d.opt).after;
+  assert.equal(T.wardrobe(a).owned,i<=4?0:1);
+  if(i===4||i===8)for(let k=0;k<3;k++){
+   const daily=T.stage('daily',k,'2026-12-0'+i);
+   a=T.finish(data,daily,daily.opt).after;
+  }
   const shelf=T.wardrobe(a);
   assert.equal(shelf.items.length,104);
   assert.equal(shelf.owned,i<4?0:i<8?1:2);
@@ -264,22 +269,74 @@ test('3.0 every gate is a cut vertex, every current has clear water and particip
  assert.equal(counts.journey[0],250);assert.equal(counts.bonus[0],133);
  assert(counts.journey.every(v=>v>=80));assert(counts.bonus.slice(1,4).every(v=>v>40));
 });
-test('all 104 outfits unlock at their stated dives and stay individually readable after save and reload',()=>{
+test('104 daily outfits, in order, never twice and never from adventure alone',()=>{
  const data=fresh(),e=T.change(data),ids=T.outfits.entries.map(v=>v.id);
  assert.equal(new Set(ids).size,104);
- const milestones=new Set(T.outfits.entries.map(i=>i.goal));
- for(let d=10;d<=1000;d+=10)assert(milestones.has(d));
- for(let i=0;i<1003;i++){
-  const d=T.stage('journey',i),result=T.finish(data,d,d.opt);
-  const items=T.outfits.entries.filter(x=>x.goal===i-2).map(x=>x.id);
-  assert.deepEqual(T.wardrobe(result.after).unseen,items);
-  for(const id of items){
-   assert(result.finds.includes(id));assert(T.wearOutfit(data,String(id)));
-   if(id>=60)assert.match(T.outfits.costume(id),/viewBox="0 0 840 430"/);
-   T.outfits.mark(e,[id]);
+ for(let i=0;i<ids.length;i++){
+  const date=T.dayKey(new Date(2027,0,i+1,12));
+  assert.equal(T.nextOutfit(T.profile(data)).id,ids[i]);
+  for(let k=0;k<3;k++){
+   const d=T.stage('daily',k,date),r=T.finish(data,d,d.opt);
+   assert.deepEqual(T.wardrobe(r.after).unseen,k===2?[ids[i]]:[]);
+   assert.deepEqual(T.finish(data,d,d.opt).finds,[]);
+   if(k===2)assert(r.finds.includes(ids[i]));
   }
+  assert(T.wearOutfit(data,String(ids[i])));
+  if(ids[i]>=60)assert.match(T.outfits.costume(ids[i]),/viewBox="0 0 840 430"/);
+  T.outfits.mark(e,[ids[i]]);
  }
- const all=T.wardrobe(T.profile(JSON.parse(JSON.stringify(data))));
- assert.equal(all.owned,104);assert.deepEqual(all.unseen,[]);assert.equal(all.selected,'155');
+ const a=T.profile(JSON.parse(JSON.stringify(data))),all=T.wardrobe(a);
+ assert.equal(all.owned,104);assert.equal(T.nextOutfit(a),null);
+ assert.deepEqual(all.unseen,[]);assert.equal(all.selected,'155');
  assert(!T.wearOutfit(data,'156'));
+});
+test('3.0 saves retain the existing wardrobe only once and a completed daily can earn one video bonus',()=>{
+ const data=fresh(),e=T.change(data);
+ for(let j=0;j<13;j++){const d=T.stage('journey',j);T.finish(data,d,d.opt)}
+ assert.equal(T.wardrobe(T.profile(data)).owned,0);
+ delete e.dailyStyle;e.wear=42;e.pose=3;
+ const existing=T.wardrobe(T.profile(data));
+ assert.equal(existing.owned,3);assert.equal(existing.selected,'42');assert.equal(existing.pose,3);
+ for(let j=13;j<32;j++){const d=T.stage('journey',j);T.finish(data,d,d.opt)}
+ assert.equal(T.wardrobe(T.profile(data)).owned,3);
+ const today='2027-01-02';
+ for(let k=0;k<3;k++){
+  const a=T.profile(data);
+  assert(!T.rewardAd(data,today,T.nextOutfit(a).id,today));
+  const d=T.stage('daily',k,today);T.finish(data,d,d.opt);
+ }
+ const prev=T.profile(data),next=T.nextOutfit(prev);
+ assert.equal(T.wardrobe(prev).owned,4);assert(T.canDouble(prev,today));
+ assert(!T.rewardAd(data,today,next.id,'2027-01-03'));
+ assert(!T.rewardAd(data,today,42,today));
+ assert(T.rewardAd(data,today,next.id,today));
+ assert(!T.rewardAd(data,today,next.id,today));
+ assert(!T.rewardAd(data,today,T.nextOutfit(T.profile(data)).id,today));
+ const after=T.profile(data);
+ assert.equal(T.wardrobe(after).owned,5);assert.equal(after.coins,prev.coins);
+ assert.equal(after.dailyCount,1);assert(!T.canDouble(after,today));
+});
+
+test('video adapter never blocks Basic Launch, never grants on failure and resumes sound only after a start',async()=>{
+ const {create}=require(base+'voyage-ads.js');
+ const events=[],clock={now:0},ad=create({clock:()=>clock.now,lock:on=>events.push('lock:'+on),pause:on=>events.push('mute:'+on),timeout:60});
+ let cb;
+ const sdk={environment:'crazygames',init:async()=>events.push('init'),
+ game:{gameplayStart:()=>events.push('play'),gameplayStop:()=>events.push('stop')},
+ ad:{requestAd:(kind,c)=>{cb=c;events.push(kind)}}};
+ assert(!await ad.connect(sdk));assert(!await ad.request('rewarded'));assert.deepEqual(events,[]);
+ assert(await ad.connect(sdk,true));ad.playing(true);
+ assert(!await ad.request('midgame'));clock.now=241000;ad.playing(false);assert(!ad.between(4));assert(ad.between(5));
+ const empty=ad.request('midgame');cb.adError({code:'unfilled'});assert(!await empty);
+ assert(!ad.ready());clock.now+=61000;
+ const declined=ad.request('rewarded');cb.adStarted();cb.adError({code:'skipped'});cb.adFinished();
+ assert(!await declined);assert(!ad.ready());clock.now+=181000;
+ const done=ad.request('rewarded');assert(!await ad.request('rewarded'));
+ cb.adStarted();cb.adStarted();cb.adFinished();cb.adFinished();
+ assert(await done);assert(!ad.ready());
+ assert.deepEqual(events,['init','play','stop','lock:true','midgame','lock:false','lock:true','rewarded','mute:true','mute:false','lock:false','lock:true','rewarded','mute:true','mute:false','lock:false']);
+ clock.now+=181000;assert(!await ad.request('midgame'));assert(!ad.ready());assert.equal(events.at(-1),'lock:false');
+ for(const bad of [{...sdk,environment:'disabled'},{...sdk,ad:{...sdk.ad,hasAdblock:async()=>true}},{...sdk,init:async()=>{throw Error('offline')}}]){
+  const off=create();assert(!await off.connect(bad,true));assert(!off.ready());
+ }
 });

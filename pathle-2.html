@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#003968">
-<meta name="application-version" content="3.0.0">
+<meta name="application-version" content="3.1.0">
 <title>Pathle · Ocean Journey</title>
 <meta name="description" content="Plot a course through coral reefs, collect every pearl and help Haiko buy a ticket to the Moon.">
 <link rel="icon" href="images/skins/haiko-fin.webp">
@@ -18,16 +18,19 @@
 <script defer src="js/treasure-progress-v2.js"></script>
 <script defer src="js/dive-values.js"></script>
 <script defer src="js/pearl-bank.js"></script>
-<script defer src="js/straits.js?v=2.8.0"></script>
-<script defer src="js/chart-levels.js?v=3.0.0"></script>
-<script defer src="js/wardrobe.js?v=3.0.0"></script>
-<script defer src="js/tide.js?v=3.0.0"></script>
+<script defer src="js/straits.js?v=3.1.0"></script>
+<script defer src="js/chart-levels.js?v=3.1.0"></script>
+<script defer src="js/wardrobe.js?v=3.1.0"></script>
+<script defer src="js/tide.js?v=3.1.0"></script>
 <link rel="stylesheet" href="cg/voyage27.css?v=2.8.0">
 <link rel="stylesheet" href="cg/voyage28.css?v=2.8.0">
 <link rel="stylesheet" href="cg/voyage29.css?v=2.9.0">
-<link rel="stylesheet" href="cg/voyage30.css?v=3.0.0">
-<script defer src="js/reef-art.js?v=3.0.0"></script>
-<script defer src="js/ocean2.js?v=3.0.0"></script>
+<link rel="stylesheet" href="cg/voyage30.css?v=3.1.0">
+<script defer src="js/reef-art.js?v=3.1.0"></script>
+<link rel="stylesheet" href="cg/voyage31.css?v=3.1.0">
+<link rel="preload" href="images/poses31.webp" as="image">
+<script defer src="js/voyage-ads.js?v=3.1.0"></script>
+<script defer src="js/ocean2.js?v=3.1.0"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -66,7 +69,7 @@
    <button data-go="home" title="Hideout" aria-label="Haiko’s Hideout"><svg aria-hidden="true"><use href="#i-hut"/></svg><span>Hideout</span></button>
    <button id="closetButton" data-go="style" aria-label="Haiko’s wardrobe" aria-describedby="fitNotice" title="Wardrobe (C)"><svg aria-hidden="true"><use href="#i-tee"/></svg><span>Wardrobe</span><i id="wardrobeBadge" class="spark" aria-hidden="true" hidden>!</i></button>
   </nav>
-  <div id="mission">
+  <section id="dashboard"><div id="mission">
    <button id="rulebook" data-go="rules" aria-label="Tile guide and controls"><span id="chapter">Training 1 / 3</span><span class="qmark" aria-hidden="true">?</span></button>
    <h1 id="where">First pearl</h1>
    <div id="goal" role="status">Draw through the pearl to X.</div>
@@ -75,20 +78,21 @@
    <div class="meter"><span>Moves</span><strong id="moves">0</strong></div>
    <div class="meter"><span>Pearls</span><strong id="pearls">0/1</strong></div>
    <div class="meter gold"><span title="Maximum moves for gold">Target</span><strong id="target">6</strong></div>
-  </div>
+  </div></section>
  </section>
  <div id="stage"><div id="board" tabindex="0" role="application" aria-label="Gather pearls and reach X. Use arrows, drag a route, or tap along a row or column."></div></div>
  <nav id="dock" aria-label="Game controls">
   <button data-go="retry" aria-label="Restart dive (R)" title="Restart (R)"><svg><use href="#i-retry"/></svg>Restart</button>
   <button type="button" id="today" data-go="today" aria-label="Daily Challenge" title="Daily Challenge (D)">
    <svg aria-hidden="true"><use id="dailySymbol" href="#i-today"/></svg>
-   <span id="todayLabel">Daily</span>
+   <span id="todayLabel">Daily Challenge</span>
    <span class="pearlsToday" aria-hidden="true"><i></i><i></i><i></i></span>
   </button>
   <button id="pause" aria-label="Pause and menu" data-go="menu"><svg><use href="#i-menu"/></svg>Menu</button>
  </nav>
 </main>
 <div id="soundless" role="status" hidden>Session only · progress can’t be saved here</div>
+<div id="adNotice" role="status" hidden>Loading video…</div>
 <div id="toast" role="status"></div>
 <dialog id="panel" aria-labelledby="heading"><div id="inside"></div></dialog>
 <noscript>Pathle needs JavaScript to play.</noscript>

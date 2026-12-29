@@ -83,10 +83,15 @@ async function seedTutorialCompletion(page){
   });
 }
 
-test('Pathle 2 opens directly on the puzzle, sells a pearl and remembers the next dive',{timeout:45000},async()=>{
+async function openVoyage(page){
+ await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+ await page.locator('#panel.prologue [data-go="goDive"]').click({timeout:6000});
+ await page.locator('#panel').waitFor({state:'hidden'});
+}
+test('Pathle skips the introduction, sells a pearl and remembers the next dive',{timeout:45000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
-    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await openVoyage(page);
     await page.locator('#board .cell.starter').waitFor();
     assert.equal(await page.locator('#panel').isVisible(),false);
     assert.equal(await page.locator('#chapter').textContent(),'Training 1 / 3');
@@ -840,7 +845,7 @@ test('Pathle 2.7 keeps adventure and expedition routes independent and supports 
   const tap=key=>page.locator('button[data-go="'+key+'"]').tap();
   const moves=n=>page.waitForFunction(count=>document.querySelector('#moves').textContent===String(count),n,{timeout:3500});
   try{
-    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await openVoyage(page);
     await page.locator('#board .cell.starter').waitFor();
     await page.keyboard.press('ArrowRight');
     await page.locator('#board .cell').nth(1).tap();
@@ -873,7 +878,7 @@ test('Pathle 2.7 keeps adventure and expedition routes independent and supports 
 test('Pathle 2.7 draws and edits a route before moving, including small screens and landscape',{timeout:45000},async()=>{
   const {page,context,exceptions}=await mobilePage(320,600);
   try{
-    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await openVoyage(page);
     await page.locator('#board .cell.starter').waitFor();
     const point=async n=>{
       const r=await page.locator('#board .cell').nth(n).boundingBox();
@@ -892,7 +897,7 @@ test('Pathle 2.7 draws and edits a route before moving, including small screens 
       }),null,{timeout:4000});
       await screenshot(page,'pathle27-board-'+width);
       await page.locator('#quick [data-go="home"]').tap();
-      assert(await page.locator('#panel.room').evaluate(el=>el.scrollWidth-el.clientWidth<3),'Hideout fits at '+width);
+      assert(await page.locator('#panel.vault').evaluate(el=>el.scrollWidth-el.clientWidth<3),'Hideout fits at '+width);
       await page.locator('#panel .close').tap();
       await page.locator('#pause').tap();
       assert.equal(await page.locator('#panel [data-go="hut"],#panel [data-go="daily"]').count(),0);
@@ -908,12 +913,12 @@ test('Pathle 2.7 draws and edits a route before moving, including small screens 
   }finally{await context.close()}
 });
 
-test('Pathle 2.7 restarts the whirlpool, grants its medal once and remembers a furnished shelf',{timeout:35000},async()=>{
+test('Pathle 2.7 restarts the whirlpool, grants its medal once and keeps it in the collection',{timeout:35000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   const button=key=>page.locator('#panel[open] [data-go="'+key+'"]');
   try{
     await page.emulateMedia({reducedMotion:'reduce'});
-    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await openVoyage(page);
     await page.locator('#board .cell.starter').waitFor();
     await page.locator('#pause').tap();
     for(const key of ['challenges','expeditions','course:0','strait:1'])await button(key).tap();
@@ -924,13 +929,14 @@ test('Pathle 2.7 restarts the whirlpool, grants its medal once and remembers a f
     assert(await page.locator('#board .cell').nth(0).evaluate(el=>el.classList.contains('activeFin')));
     for(const key of ['ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowDown'])await page.keyboard.press(key);
     await button('found:17').tap();
-    await button('place:4').tap();
-    await page.locator('button[aria-label="Shelf 5, Whirlpool medal"]').waitFor();
-    await screenshot(page,'pathle27-furnished');
+    assert.equal(await page.locator('#homeCove,[data-go^="place:"]').count(),0);
+    assert.equal(await page.locator('#panel.vault .showpiece h3').textContent(),'Whirlpool medal');
+    await page.locator('button[aria-label="Whirlpool medal, Collected"]').waitFor();
+    await screenshot(page,'pathle31-treasures');
     await page.reload({waitUntil:'load'});
     await page.locator('#board .cell.starter').waitFor();
     await page.locator('#quick [data-go="home"]').tap();
-    await page.locator('button[aria-label="Shelf 5, Whirlpool medal"]').waitFor();
+    await page.locator('button[aria-label="Whirlpool medal, Collected"]').waitFor();
     assert.match(await page.locator('#panel .kicker').textContent(),/1 \/ 156/);
     await page.locator('#panel .close').tap();
     await page.locator('#pause').tap();await button('challenges').tap();
@@ -992,7 +998,7 @@ async function watchSwim(page,operation){
 test('Pathle 2.7.1 completes a drawn touch route across a board resize, pearl and focus loss',{timeout:35000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
-    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await openVoyage(page);
     await page.locator('#board .cell.starter').waitFor();
     await watchSwim(page,'layout');
     await drawTouchRoute(page,await context.newCDPSession(page),[12,13,9,5,1,2,3]);
@@ -1009,7 +1015,7 @@ test('Pathle 2.7.2 resumes only pending moves after a pause or reload and respec
   const {page,context,exceptions}=await mobilePage(360,740);
   let mode='setup';
   try{
-    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await openVoyage(page);
     const waitForMoves=n=>page.waitForFunction(n=>Number(document.querySelector('#moves').textContent)===n,n,{timeout:4500});
     const input=await context.newCDPSession(page);
     await page.evaluate(()=>{
@@ -1059,7 +1065,7 @@ test('Pathle 2.7.2 resumes only pending moves after a pause or reload and respec
 test('Pathle 2.7.1 handles a quick corner in both drag modes and keeps the preview during a resize',{timeout:30000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
-    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await openVoyage(page);
     await page.locator('#board .cell.starter').waitFor();
     const point=async n=>{
       const r=await page.locator('#board .cell').nth(n).boundingBox();
@@ -1092,7 +1098,7 @@ test('Pathle 2.7.1 handles a quick corner in both drag modes and keeps the previ
 test('Pathle 2.7.2 recovers an omitted click once and ignores a dragged menu touch',{timeout:25000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   try{
-    await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+    await openVoyage(page);
     await page.locator('#board .cell.starter').waitFor();
     const input=await context.newCDPSession(page);
     await watchSwim(page,'menu');
@@ -1127,7 +1133,7 @@ test('Pathle 2.7.2 recovers an omitted click once and ignores a dragged menu tou
 test('Pathle 2.8 crosses the first pearl on pointer drags, distant taps and a return stroke',{timeout:35000},async()=>{
  const {page,context,exceptions}=await mobilePage(1366,768);
  try{
-  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await openVoyage(page);
   const cell=i=>page.locator('#board .cell').nth(i);
   const position=async i=>{const r=await cell(i).boundingBox();return [r.x+r.width/2,r.y+r.height/2]};
   const confirm=async (moves,index)=>{
@@ -1164,7 +1170,7 @@ test('Pathle 2.8 crosses the first pearl on pointer drags, distant taps and a re
 test('Pathle 2.8 keeps the colour picker, chapter wardrobe, help and map one tap away',{timeout:36000},async()=>{
  const {page,context,exceptions}=await mobilePage(320,600);
  try{
-  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await openVoyage(page);
   await page.locator('#board .cell.starter').waitFor();
   for(const [w,h] of [[320,600],[360,740],[390,844],[568,320],[800,450],[1366,768]]){
    await page.setViewportSize({width:w,height:h});
@@ -1201,7 +1207,7 @@ test('Pathle 2.8 keeps the colour picker, chapter wardrobe, help and map one tap
 test('Pathle 2.8 shows Ink, credits all training sales once and explains the trip on small screens',{timeout:40000},async()=>{
  const {page,context,exceptions}=await mobilePage(390,844);
  try{
-  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await openVoyage(page);
   await page.locator('#board .cell.starter').waitFor();
   await page.emulateMedia({reducedMotion:'reduce'});
   const play=async (seq,payout,total)=>{
@@ -1225,10 +1231,10 @@ test('Pathle 2.8 shows Ink, credits all training sales once and explains the tri
   await page.locator('#panel [data-go="retry"]').click();
   await play('ruuurr','No extra coins',3);
   await page.locator('#panel [data-go="continue"]').click();
-  await page.locator('#hat[data-style="45"]').waitFor();
+  await page.locator('#hat[data-style="plain"]').waitFor();
   await play('ruurruur','+6 coins',9);
   await page.locator('#panel [data-go="play:2"]').click();
-  await page.locator('#hat[data-style="44"]').waitFor();
+  await page.locator('#hat[data-style="plain"]').waitFor();
   await play('ruruurruur','+9 coins',18);
   assert.deepEqual(exceptions,[]);
  }finally{await context.close()}
@@ -1238,7 +1244,7 @@ test('Pathle 2.9 opens earned outfits from Haiko, clears the badge on viewing an
  const {page,context,exceptions}=await mobilePage(390,844);
  try{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await openVoyage(page);
   const board=page.locator('#board .cell.starter'),badge=page.locator('#wardrobeBadge');
   await board.waitFor();
   assert.equal(await badge.isVisible(),false);
@@ -1249,8 +1255,8 @@ test('Pathle 2.9 opens earned outfits from Haiko, clears the badge on viewing an
   await page.evaluate(async()=>{
    await window.PathleStorage.update(data=>{
     const T=window.Tide;
-    for(let i=0;i<5;i++){
-     const stage=T.stage('journey',i);
+    for(let i=0;i<3;i++){
+     const stage=T.stage('daily',i);
      T.finish(data,stage,stage.opt);
     }
    });
@@ -1300,7 +1306,7 @@ test('Pathle 2.9 Daily switches both ways from the board and restores the daily 
  const {page,context,exceptions}=await mobilePage(360,740);
  try{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await openVoyage(page);
   await page.locator('#board .cell.starter').waitFor();
   await page.locator('#brand.dreaming .thought img').evaluate(i=>i.decode());
   assert.match(await page.locator('#wish').textContent(),/sell pearls.*Moon/);
@@ -1357,11 +1363,12 @@ test('Pathle 3.0 keeps the last pearl, wardrobe and chart in place across layout
  const settle=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))));
  try{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await openVoyage(page);
   await page.locator('#board .cell.starter').waitFor();
   await page.locator('#closetButton').tap();
   await page.locator('#tab-poses').tap();
-  assert.equal(await page.locator('.poseOption').count(),4);
+  assert.equal(await page.locator('.poseOption').count(),8);
+  assert.equal(await page.locator('.poseOption .poseArt').count(),4);
   await page.locator('[data-go="pose:1"]').tap();
   await page.locator('#suit[data-pose="1"]').waitFor();
   await page.reload({waitUntil:'load'});
@@ -1407,7 +1414,7 @@ test('Pathle 3.0 early dives display mandatory gates, three current distances, l
  const {page,context,exceptions}=await mobilePage(390,844);
  try{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  await openVoyage(page);
   await page.locator('#board .cell.starter').waitFor();
   await page.evaluate(async()=>{
    await window.PathleStorage.update(data=>{
@@ -1426,10 +1433,79 @@ test('Pathle 3.0 early dives display mandatory gates, three current distances, l
    await page.locator('#board '+feature).waitFor({timeout:3000});
    assert.equal(await page.locator('#chapter').textContent(),'Dive '+n+' / 1,000');
    if(n===8){
-    for(const kind of ['.islet','.beach','.forecast'])assert(await page.locator('#board '+kind).count()>0,kind);
+    for(const kind of ['.islet','.boulder','.forecast'])assert(await page.locator('#board '+kind).count()>0,kind);
     await screenshot(page,'pathle30-crab');
    }
   }
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+
+test('3.1 first-run story, daily outfit celebration and owned wardrobe persist across sessions',{timeout:54000},async()=>{
+ const {page,context,exceptions}=await mobilePage(320,600);
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  const intro=page.locator('#panel.prologue');
+  await intro.waitFor({timeout:5500});
+  assert.match(await intro.innerText(),/stars.*|Moon ticket/);
+  assert.match(await intro.innerText(),/pearls/);
+  assert.equal(await intro.locator('.poseArt').count(),1);
+  for(const [width,height] of [[320,600],[568,320],[390,844]]){
+   await page.setViewportSize({width,height});
+   await page.waitForFunction(()=>{
+    const go=document.querySelector('[data-go="goDive"]').getBoundingClientRect();
+    const d=document.querySelector('#panel');
+    return go.top>=0&&go.bottom<=innerHeight+1&&d.scrollWidth<=d.clientWidth+1;
+   },null,{timeout:3000});
+  }
+  await screenshot(page,'pathle31-dream');
+  await intro.locator('button').tap();
+  await page.reload({waitUntil:'load'});
+  await page.locator('#board .cell.starter').waitFor();
+  assert.equal(await intro.count(),0);
+  assert.equal(await page.locator('#todayLabel').textContent(),'Daily Challenge');
+  await page.locator('#today').tap();
+  for(let i=0;i<3;i++){
+   await page.waitForFunction(n=>document.querySelector('#chapter').textContent.startsWith('Daily dive '+n+' / 3'),i+1,{timeout:3200});
+   const keys=await page.evaluate(n=>{
+    const T=window.Tide,b=T.stage('daily',n).b,g=T.game(b),path=g.route(),stage=document.querySelector('#stage');
+    const geo=T.geometry(b,stage.clientWidth-28>stage.clientHeight-39);
+    let at=g.initial;
+    return path.map(v=>{
+     const [a,c]=geo.xy(at.at),[x,y]=geo.xy(v);at=g.advance(at,v);
+     return x<a?'ArrowLeft':x>a?'ArrowRight':y<c?'ArrowUp':'ArrowDown';
+    });
+   },i);
+   for(const k of keys)await page.keyboard.press(k);
+   await page.locator('#panel.results').waitFor({timeout:4300});
+   if(i<2){
+    assert.equal(await page.locator('.reward31').count(),0);
+    await page.locator('#panel [data-go="daily:'+(i+1)+'"]').tap();
+   }
+  }
+  await page.locator('.reward31[data-go="wearPrize:42"]').waitFor({timeout:3100});
+  assert.match(await page.locator('.reward31').innerText(),/Gold shades/i);
+  assert.equal(await page.locator('[data-go^="video:"]').count(),0);
+  await screenshot(page,'pathle31-daily-outfit');
+  await page.locator('.reward31[data-go="wearPrize:42"]').tap();
+  await page.locator('#hat[data-style="42"] .costume').waitFor();
+  await page.locator('#panel [data-go="dailyBack"]').tap();
+  await page.locator('#closetButton').tap();
+  await page.locator('#tab-poses').tap();
+  await page.locator('[data-go="pose:5"]').tap();
+  await page.locator('#suit[data-pose="5"] #hat[data-style="42"] .poseArt').waitFor({timeout:4000});
+  await page.reload({waitUntil:'load'});
+  await page.locator('#suit[data-pose="5"] #hat[data-style="42"] .poseArt').waitFor({timeout:4000});
+  assert.equal(await page.locator('#hat .costume svg g[transform]').count()>=1,true);
+  await page.locator('#quick [data-go="home"]').tap();
+  await page.locator('[data-go="collection:3"]').tap();
+  assert.equal(await page.locator('.vaultItem.collected').count(),1);
+  assert.equal(await page.locator('.vaultItem.sealed').count(),103);
+  await page.locator('#panel .close').tap();
+  await page.locator('#today').tap();
+  assert.equal(await page.locator('.dayCard .dailyGift').count(),1);
+  assert.equal(await page.locator('[data-go^="video:"]').count(),0);
   assert.deepEqual(exceptions,[]);
  }finally{await context.close()}
 });

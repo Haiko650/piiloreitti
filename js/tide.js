@@ -1,4 +1,4 @@
-/* Pathle 3.0. Shared rules for the board, map, medals and offline verification. */
+/* Pathle 3.1. Shared rules for the board, map, medals and offline verification. */
 (function(root){
 'use strict';
 const mod=(k,src)=>root?root[k]:require('./'+src+'.js');
@@ -121,7 +121,7 @@ function profile(data){
  const items=account.items.map((g,i)=>i===15?{...g,earned:ticket}:g);
  items.push({title:'Luminous Pearl',goal:7,earned:dailyCount>=7||!!data.collection.items.luminous_pearl});
  straits.addItems(items,account,ext);
- outfits.add(items,account.cleared);
+ outfits.add(items,account.cleared,dailyCount,ext);
  return {p,ext,coins,ticket,completed,dailyCount,items,cleared:account.cleared,pearls:account.pearls,fare:bank.fare,
   stars:Object.keys(ext.reefs||{}).length,upgrade:account.upgrade,gold:account.gold};
 }
@@ -160,6 +160,7 @@ function finish(data,dive,steps){
  if(!unlocked(data,mode,index,date))throw Error('Dive locked');
  const before=profile(data),rating=grades.rateMoves(steps,opt);
  const ext=change(data);
+ outfits.migrate(ext,before.cleared);
  let previous,first=false;
  if(mode==='journey'){
   const r=progress.recordBest(before.p,catalog,b.id,steps,opt,(id,m)=>{
@@ -179,13 +180,33 @@ function finish(data,dive,steps){
   const scores=ext.daily.scores;
   previous=scores[index];first=!previous;
   scores[index]=Math.min(previous||Infinity,steps);
-  if(first&&index===2)ext.days++;
+  if(first&&index===2){
+   ext.days=(ext.days||0)+1;
+   ext.daily.prize=nextOutfit(before)?.id??null;
+  }
  }
  const after=profile(data);
  return {first,previous,after,rating,improved:!!previous&&steps<previous,
   gain:after.coins-before.coins,newTicket:after.ticket&&!before.ticket,
   finds:after.items.map((g,i)=>g.earned&&!before.items[i].earned?i:-1).filter(i=>i>=0)};
 }
-const api={series,outfits,stage,profile,change,finish,dayKey,dailyStatus,wardrobe,wearOutfit,game,geometry,thresholds,worlds,atSea,unlocked,grades,bank};
+function nextOutfit(a){
+ const entry=outfits.entries.find(({id})=>!a.items[id].earned);
+ return entry?{id:entry.id,...a.items[entry.id]}:null;
+}
+function canDouble(a,date=dayKey()){
+ return dailyStatus(a,date).done&&a.ext.daily.prize!=null&&a.ext.daily.extra==null&&!!nextOutfit(a);
+}
+// The caller must receive adFinished. Recheck the day and the advertised
+// item in the atomic save, also covering concurrent tabs and repeat callbacks.
+function rewardAd(data,date,expectedId,today=dayKey()){
+ const a=profile(data);
+ if(date!==today||!canDouble(a,today)||nextOutfit(a)?.id!==expectedId)return false;
+ const e=change(data);
+ outfits.migrate(e,a.cleared).bonus++;
+ e.daily.extra=expectedId;
+ return true;
+}
+const api={nextOutfit,canDouble,rewardAd,series,outfits,stage,profile,change,finish,dayKey,dailyStatus,wardrobe,wearOutfit,game,geometry,thresholds,worlds,atSea,unlocked,grades,bank};
 if(root)root.Tide=api;else module.exports=api;
 })(typeof window!=='undefined'?window:null);

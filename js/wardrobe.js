@@ -10,7 +10,7 @@ const palettes=[
  ['Orchid','#ffecfc','#ff94e9','#d537ba','#692399','#91ffcc'],
  ['Eclipse','#fff8c5','#9788ff','#5249bd','#17105f','#ffdb5b']
 ];
-const poses=['Cruise','Look left','Rise','Dive'];
+const poses=['Cruise','Look left','Rise','Dive','Thumbs up','Cheer','Surprise','Thinking'];
 const entries=old.map((goal,i)=>({goal,id:42+i})),extra=[];
 for(let n=10;n<=1000;n+=10){
  if(old.includes(n))continue;
@@ -19,8 +19,22 @@ for(let n=10;n<=1000;n+=10){
  const row={goal:n,id,kind,variant,title};entries.push(row);extra.push(row);
 }
 entries.sort((a,b)=>a.goal-b.goal);
-function add(items,cleared){
- for(const {goal,title} of extra)items.push({title,goal,earned:cleared>=goal,how:'Finish dive '+goal});
+// Keep the original unlock order and save IDs. Freeze the old entitlement
+// before recording any new campaign progress. Daily rewards never expire.
+function legacy(cleared){return entries.filter(e=>e.goal<=cleared).length}
+function migrate(e,cleared){
+ e.dailyStyle??={keep:legacy(cleared),bonus:0};
+ return e.dailyStyle;
+}
+function add(items,cleared,days,ext){
+ const state=ext.dailyStyle;
+ const count=(state?state.keep:legacy(cleared))+days+(state?.bonus||0);
+ for(const {title} of extra)items.push({title});
+ entries.forEach(({id},index)=>{
+  const left=index+1-count;
+  Object.assign(items[id],{goal:index+1,earned:left<=0,how:left<=0?'In your wardrobe':
+    left===1?'Finish the Daily Challenge':'Complete '+left+' more Daily Challenges'});
+ });
 }
 const gear=id=>Number.isInteger(id)&&(id>=42&&id<=49||id>=60&&id<60+extra.length);
 function shelf(account){
@@ -28,7 +42,7 @@ function shelf(account){
  const cards=entries.map(({id,goal})=>{
   const item=account.items[id];
   const known=id<50?!!((e.seenOutfits|0)&(1<<(id-42))):seen.has(id);
-  return {id,goal,title:item.title,earned:item.earned,fresh:item.earned&&!known};
+  return {id,goal:item.goal,title:item.title,earned:item.earned,fresh:item.earned&&!known};
  });
  const available=cards.filter(c=>c.earned),newIds=available.filter(c=>c.fresh).map(c=>c.id);
  const chosen=gear(e.wear)&&account.items[e.wear].earned?String(e.wear):e.plain?'plain':'auto';
@@ -126,6 +140,6 @@ function costume(id){
  if(variant===3)a+=line('M220 211Q330 137 416 153',metal,9)+[250,297,344].map((x,i)=>gem(x,[200,177,163][i],13)).join('');
  return '<span class="costume"><svg viewBox="0 0 840 430" aria-hidden="true"><defs>'+defs+'</defs>'+a+'</svg></span>';
 }
-const api={poses,entries,gear,add,shelf,mark,costume};
+const api={poses,entries,gear,add,shelf,mark,costume,migrate};
 if(root)root.PathleWardrobe=api;else module.exports=api;
 })(typeof window==='undefined'?null:window);

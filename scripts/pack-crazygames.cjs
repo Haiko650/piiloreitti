@@ -5,7 +5,8 @@ const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 const filesRoot=fs.existsSync(path.join(root,'pathle-2.html'))?root:path.join(root,'dist');
 const entry=filesRoot===root?'pathle-2.html':'index.html';
-const output=path.resolve(process.argv[2]||'Pathle-3.0.0-CrazyGames.zip');
+const full=process.argv.includes('--full');
+const output=path.resolve(process.argv.slice(2).find(a=>a!=='--full')||('Pathle-3.1.0-CrazyGames'+(full?'-Full':'')+'.zip'));
 if(!output.endsWith('.zip')||fs.existsSync(output))throw Error('Choose a new output .zip path');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pathle-2-'));
 const read=name=>fs.readFileSync(path.join(filesRoot,name),'utf8');
@@ -21,12 +22,15 @@ function include(base,src){
  if(file.endsWith('.css'))for(const m of read(file).matchAll(/url\(["']?([^)"']+)["']?\)/g))include(file,m[1]);
 }
 try{
- fs.writeFileSync(path.join(tmp,'index.html'),html);
+ const source=full?html.replace('<html lang="en">','<html lang="en" data-crazygames="full">').replace('<script defer src="js/voyage-ads.js', '<script defer src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n<script defer src="js/voyage-ads.js'):html;
+ if(full&&(!source.includes('data-crazygames="full"')||!source.includes('crazygames-sdk-v3.js')))throw Error('Missing SDK switch');
+ fs.writeFileSync(path.join(tmp,'index.html'),source);
  for(const m of html.matchAll(/(?:src|href)="([^"]+)"/g))include('index.html',m[1]);
  for(const m of read('js/ocean2.js').matchAll(/src="([^"]+)"/g))include('index.html',m[1]);
  const all=['index.html',...Array.from(build).sort()];
  for(const file of all.filter(f=>/\.(html|css|js)$/.test(f))){
-  const code=fs.readFileSync(path.join(tmp,file),'utf8');
+  let code=fs.readFileSync(path.join(tmp,file),'utf8');
+  if(full&&file==='index.html')code=code.replace('<script defer src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>','');
   if(/play\.google\.com|PaymentRequest|qa-playing|testNumber|https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(code))throw Error('Unexpected dependency in '+file);
  }
  const size=all.reduce((total,file)=>total+fs.statSync(path.join(tmp,file)).size,0);

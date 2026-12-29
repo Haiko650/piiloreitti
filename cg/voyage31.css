@@ -1,0 +1,208 @@
+/* One steady information panel, room for Haiko above it. */
+#dashboard{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;position:relative;width:100%;max-width:415px;border:2px solid #a1e9fa;border-radius:clamp(16px,2.7vmin,26px);background:linear-gradient(156deg,#026586fa,#043269fa 52%,#031e50fc);box-shadow:inset 0 2px 0 #ffffff31,0 4px #041e4cbe,0 8px 18px #01194565;overflow:hidden}
+#heads #dashboard :is(#meters,#mission){grid-column:auto;grid-row:auto;min-width:0;max-width:none;box-shadow:none;border:0;border-radius:0;background:none;margin:0;padding:6px}
+#heads #dashboard #meters{background:#031c484f;border-top:1px solid #79ddfa76;padding:8px 4px}
+#heads #dashboard h1{font-size:clamp(17px,3.8dvh,31px);margin:0;line-height:1.13}
+#heads #dashboard #goal{font-size:clamp(13px,min(1.46vw,2.38dvh),19px)}
+#heads #dashboard #rulebook{min-height:22px}
+#heads #dashboard #chapter{font-size:clamp(11px,1.8dvh,16px)}
+#heads #dashboard .meter strong{font-size:clamp(17px,3.5dvh,32px)}
+#heads #dashboard .meter span{font-size:clamp(11px,2dvh,16px)}
+#heads #dressHaiko{justify-content:center;align-items:center;min-width:0}
+#heads #dressHaiko #suit{width:100%;max-height:none;height:100%}
+#suit #haiko[hidden]{display:none}
+#suit #haiko{object-fit:contain}
+#dressHaiko #suit:is([data-pose="2"],[data-pose="3"]){scale:.91}
+.poseArt,.fitSprite>.poseArt,.fitSprite .costume,.poseArt+.costume{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hat>.poseArt,.poseArt{filter:drop-shadow(0 3px 3px #0116456b)}
+#panel .poseArt,#panel .costume svg{display:block;overflow:visible;width:100%;height:100%;stroke:none}
+#panel .fitSprite img{height:100%;object-fit:contain}
+#panel .poses{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#panel .poses .poseOption{gap:4px;padding:7px 2px;align-content:center}
+#panel .poses .poseOption b{font-size:clamp(11px,2.9vw,15px);letter-spacing:-.03em}
+#panel .poses .poseOption[aria-pressed=true] b:before{content:none}
+#panel .poses .poseOption .fitSprite{width:100%;height:clamp(56px,12dvh,110px);aspect-ratio:auto}
+#panel .poses .poseOption[aria-pressed=true]{color:#fff699;box-shadow:0 3px #ffae00,0 0 7px #fbdd5d}
+#panel .wishHaiko{display:grid;align-items:center;position:relative}
+#panel .wishHaiko .fitSprite{width:100%;height:100%}
+#board .cell.boulder{background:radial-gradient(ellipse at 48% 68%,#073362 32%,#008da9 68%,#148db0)}
+#board .cell.boulder .shore{background:url(../images/rocks31.webp) center/114% 114% no-repeat}
+#dock #todayLabel{max-width:100%;line-height:1.04;text-wrap:balance;letter-spacing:-.02em}
+#dock #today:not(.returning) svg{height:32%;flex-shrink:1}
+#dock #today .pearlsToday{flex-shrink:0}
+@media(min-aspect-ratio:11/10){
+ #heads #dressHaiko{height:26dvh;max-width:430px;width:100%}
+ #dock #today:not(.returning){height:clamp(70px,16.5dvh,116px);font-size:clamp(12px,2dvh,17px)}
+ #dock #todayLabel{max-width:5.8em}
+}
+@media(min-aspect-ratio:11/10) and (max-height:585px){
+ #heads #dashboard #rulebook{min-height:18px}
+ #heads #dashboard #chapter{font-size:11px;letter-spacing:.01em}
+ #heads #dashboard #goal{font-size:12px}
+ #heads #dashboard h1{font-size:clamp(14px,3.5dvh,18px)}
+ #heads #dashboard :is(#meters,#mission){padding:4px 2px}
+ #heads #dashboard .meter span{font-size:11px}
+ #heads #dashboard .meter strong{font-size:16px}
+ #dock #today:not(.returning){height:clamp(60px,19dvh,82px);font-size:clamp(10px,2.95dvh,13px)}
+}
+@media(min-aspect-ratio:11/10) and (max-height:515px){
+ #heads,body.large #heads{grid-template-rows:minmax(46px,25dvh) auto auto;gap:clamp(5px,1.8dvh,10px) 2%;grid-template-columns:35% 63%}
+ #heads #dressHaiko{height:100%}
+ #heads #dashboard{grid-row:3;grid-column:1/-1}
+}
+@media(max-aspect-ratio:11/10){
+ #heads,body.large #heads{grid-template-rows:clamp(59px,10.5dvh,108px) auto;grid-template-columns:26% 36% 36%;gap:clamp(4px,.75dvh,9px) 1%;padding-bottom:1px}
+ #heads #brand{width:calc(100% - clamp(136px,37vw,202px) - 6px)}
+ #heads #quick{width:clamp(136px,37vw,202px)}
+ #heads #dressHaiko{width:100%;max-width:225px}
+ #heads #dashboard{grid-column:1/-1;grid-row:2;max-width:none;grid-template-columns:minmax(0,1fr) clamp(92px,29%,176px)}
+ #heads #dashboard #mission{display:grid;justify-items:center;align-content:center;padding:4px 2px}
+ #heads #dashboard #goal{font-size:clamp(13px,3.48vw,19px);width:100%}
+ #heads #dashboard #meters{border-top:none;border-left:1px solid #89eaff74;padding:3px 8px;grid-template-columns:1fr}
+ #heads #dashboard h1{font-size:clamp(17px,5vw,25px)}
+ #heads #dashboard #chapter{font-size:clamp(11px,2.92vw,15px)}
+ #heads #dashboard .meter{display:flex;align-items:center;justify-content:space-between}
+ #heads #dashboard .meter strong{font-size:clamp(15px,4.2vw,22px)}
+ #heads #dashboard .meter span{font-size:clamp(11px,3.2vw,17px)}
+ #heads #dashboard #rulebook{min-height:19px}
+ #dock{grid-template-columns:1fr 1.32fr 1fr}
+ #dock #today:not(.returning){font-size:clamp(12px,3.65vw,17px);gap:2px}
+ #dock #today:not(.returning) svg{height:37%}
+}
+@media(max-width:350px){
+ #heads #brand .thought{inset:10% 12% 10% 0}
+ #heads #quick{gap:3px}
+ #heads #dashboard #meters{padding-inline:6px}
+ #heads #dashboard #goal{font-size:12.5px}
+ #dock #today:not(.returning){font-size:11.6px}
+}
+/* Collection with a single scroll surface. */
+#panel.vault{width:min(96vw,790px);height:min(93dvh,780px);overflow:hidden;background:radial-gradient(ellipse at 35% 0,#067b9f,#053263 44%,#021237);border:2px solid #9deafa}
+#panel.vault #inside{height:100%;display:grid;align-content:stretch;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);gap:clamp(7px,1.5dvh,16px);padding:clamp(10px,2.4vmin,22px)}
+.vault header h2{line-height:1.1}
+#panel.vault .vaultTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#panel.vault .vaultTab{font-size:clamp(12px,3.15vw,18px);padding:7px 0;min-width:0;gap:3px;line-height:1.1;display:grid;min-height:43px;background:#082a58;border:1px solid #396ca1;box-shadow:0 2px 2px #001c3d;justify-items:center;border-radius:15px}
+#panel.vault .vaultTab[aria-pressed=true]{background:linear-gradient(#ffed89,#ffb928 78%);color:#542200;box-shadow:0 3px #b65600;border-color:#fff8c6;text-shadow:none}
+.vaultTab small{font-weight:700;font-size:.84em}
+#panel.vault .vaultList{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:3px 4px 10px 1px}
+#panel.vault .vaultItem,#panel.vault .showpiece{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;text-align:left;gap:10px;padding:10px;line-height:1.14;border-radius:18px}
+#panel.vault .vaultItem{min-width:0;background:linear-gradient(135deg,#065373,#0b315d);border:1px solid #2bbacf;min-height:78px;box-shadow:inset 0 2px 1px #fff2,0 3px 0 #001434;font-size:clamp(14px,2.85vw,17px);color:white;touch-action:pan-y}
+#panel.vault .vaultItem.sealed{background:#041b3e;border-color:#254975;color:#c6e7ff}
+#panel.vault .vaultItem.sealed>.gift{filter:saturate(.6);opacity:.78}
+#panel.vault .vaultItem[aria-pressed=true]{border-color:#ffdc79;box-shadow:inset 0 0 0 1px #ffc75f,0 2px 0 #cd7d0f}
+#panel.vault .vaultItem>svg{width:20px;height:20px;color:#99fff1}
+#panel.vault .sealed>svg{color:#7ba7c7}
+.vaultItem b,.vaultItem small,.showpiece small,.showpiece span:not(.costume,.fitSprite){display:block;overflow-wrap:anywhere}
+.vaultItem small,.showpiece div span{margin-top:4px;color:#afe3ff;font-size:clamp(12px,2.7vw,15px);font-weight:600}
+#panel .showpiece{background:radial-gradient(circle at 7% 25%,#18bcb799,transparent 45%),linear-gradient(105deg,#045379,#021437);border:1px solid #facc67}
+#panel.vault .showpiece h3{margin-top:4px;font-size:clamp(16px,3.8vw,25px);line-height:1.04;color:#ffdd7d}
+.showpiece small,.prizes small{font-weight:900;color:#89ffdf;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+#panel.vault .showpiece button{padding:6px;font-size:14px}
+#panel .vaultItem>:is(.gift,.pearl),#panel .dailyGift>:is(.gift,.pearl){width:53px;height:53px;display:grid;place-items:center}
+#panel .showpiece>:is(.gift,.pearl){width:clamp(58px,10dvh,95px);height:clamp(58px,10dvh,95px);display:grid;place-items:center}
+#panel .vaultItem .sigil>svg,#panel .showpiece .sigil>svg,#panel .reveal .sigil>svg{width:100%;height:100%}
+#panel .showpiece .wearable,#panel .reveal .wearable{background:none}
+@media(max-width:530px){
+ #panel.vault .vaultList{grid-template-columns:minmax(0,1fr)}
+ #panel.vault .vaultItem{min-height:67px;padding:6px 10px}
+ #panel.vault .showpiece{padding:8px;gap:7px}
+ #panel.vault .showpiece button{font-size:12px}
+ #panel.vault header h2{font-size:21px}
+}
+@media(max-height:480px) and (min-aspect-ratio:11/10){
+ #panel.vault #inside{grid-template-columns:33% 1fr;grid-template-rows:auto auto minmax(0,1fr);gap:7px;padding:9px}
+ #panel.vault header{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:33px}
+ #panel.vault header h2{font-size:19px}
+ #panel.vault .vaultTabs{grid-column:1/-1}
+ #panel.vault .vaultItem{font-size:13px;gap:5px;padding:6px 9px;min-height:57px}
+ #panel.vault .vaultList{grid-template-columns:1fr}
+ #panel.vault .showpiece{grid-template-columns:1fr;grid-template-rows:auto auto auto;text-align:center;justify-items:center;padding:3px;gap:3px;align-content:center}
+ #panel.vault .showpiece button{min-height:32px}
+ #panel .showpiece>:is(.gift,.pearl){width:42px;height:42px}
+ #panel.vault .showpiece h3{font-size:15px}
+ #panel .poses .poseOption .fitSprite{height:15.5dvh}
+}
+
+
+/* The first trip from the reef to the night sky. */
+#panel.prologue{width:min(94vw,560px);max-height:96dvh;background:radial-gradient(ellipse at 60% 8%,#27378b,#051648 37%,#02254e);border:2px solid #a1e8ff;box-shadow:0 12px 35px #00102aba,0 0 42px #70d6ff3b;overflow:auto}
+#panel.prologue #inside{padding:clamp(10px,2.4vmin,22px);gap:clamp(8px,1.9dvh,20px)}
+#panel.prologue header{padding:2px 0}
+#panel.prologue h2{font-size:clamp(21px,5.9vw,35px)}
+#panel.prologue .kicker{color:#8bf9ff}
+.nightSky{min-height:290px;height:clamp(295px,51dvh,459px);border:1px solid #57a3cd;border-radius:22px;isolation:isolate;position:relative;overflow:hidden;background:linear-gradient(#030d3b 2%,#072663 27%,#006d959e 49%,#05205c69),var(--coast27) center bottom/cover}
+.starlight{position:absolute;inset:0 0 56%;background:radial-gradient(ellipse,#d8feff 0 1px,transparent 1.8px) 16px 3px/68px 63px,radial-gradient(ellipse,#7dccfc 0 .7px,transparent 1.6px) 6px 6px/37px 39px;mask-image:linear-gradient(#000,transparent);animation:glow31 2.4s ease-in-out infinite alternate}
+.moonshot{position:absolute;right:3%;top:1%;width:48%;height:34%;object-fit:contain;filter:drop-shadow(0 0 14px #b3ffff99);animation:lift31 1.8s ease-out both}
+.smallDream,.dealDream{position:absolute;inset:2% 2% auto;display:flex;align-items:center;gap:3%;justify-content:space-between;height:58%}
+.smallDream .fitSprite{width:46%;height:95%;align-self:end;animation:sail31 .66s cubic-bezier(.18,.85,.39,1.25) both}
+#panel .nightSky p{margin:0;box-shadow:0 4px #04437978;font-size:clamp(14px,min(4.05vw,2.4dvh),21px);line-height:1.22;color:#082651;text-shadow:none;background:linear-gradient(140deg,#fff,#bceefa);font-weight:850;border-radius:17px 17px 17px 4px;padding:3%;width:53%;text-wrap:balance}
+#panel .smallDream p{margin-top:22%}
+.dealDream{inset:auto 2% 1%;height:40%;animation:entry31 .72s 1.4s both}
+#panel .dealDream p{border-radius:16px 16px 5px 16px;background:linear-gradient(#fff9d1,#ffdc89);color:#542403;width:61%;font-size:clamp(13px,min(3.75vw,2.2dvh),19px)}
+.dealDream b{color:#9e3717}
+.dealDream img{width:36%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 4px #00264fa8)}
+@keyframes lift31{from{transform:translate(-45%,36%) scale(.66)}}
+@keyframes glow31{from{opacity:.55}to{opacity:1}}
+@keyframes entry31{from{opacity:0;transform:translateY(25%)}}
+@keyframes sail31{from{transform:scale(.6) translateY(14%)}}
+@media(min-aspect-ratio:11/10) and (max-height:480px){
+ #panel.prologue{width:min(96vw,740px)}
+ #panel.prologue #inside{display:grid;grid-template-columns:30% 1fr;grid-template-rows:1fr 1fr;gap:9px;align-items:center}
+ #panel.prologue .nightSky{grid-column:2;grid-row:1/3;min-height:0;height:85dvh}
+ #panel.prologue .smallDream p{margin-top:15%}
+ #panel.prologue .nightSky p{padding:2.5%}
+ #panel.prologue header{align-self:end}
+ #panel.prologue .primary{align-self:start;font-size:17px;margin-top:8px}
+}
+#panel .prizes{display:flex;flex-direction:column;gap:8px;isolation:isolate}
+#panel .reward31{display:grid;grid-template-columns:27% 1fr auto;align-items:center;width:100%;gap:8px;text-align:left;border:2px solid #ffe78e;box-shadow:0 3px #91500d,inset 0 3px 4px #ffefa840;padding:7px 12px;line-height:1.12;min-height:68px;border-radius:18px;background:radial-gradient(ellipse at 12% 40%,#24c7e7,#0358a5 32%,#302773 86%);overflow:hidden}
+#panel .reward31 b{font-size:clamp(15px,3.8vw,22px);color:#fff3b1;display:block;margin-top:3px}
+#panel .reward31 strong{font-size:30px}
+.reveal{position:relative;isolation:isolate;display:grid;place-items:center}
+#panel .reveal>:is(.gift,.pearl){display:grid;place-items:center;width:clamp(50px,9dvh,88px);height:clamp(50px,9dvh,88px);filter:drop-shadow(0 2px 3px #01276c)}
+#panel .reveal>.wearable{width:min(100%,112px)}
+.reveal:before{content:'';position:absolute;z-index:-1;aspect-ratio:1;width:145%;background:repeating-conic-gradient(#fffccf80 0 13deg,transparent 14deg 31deg);mask-image:radial-gradient(circle,#000,transparent 69%)}
+.reveal>i[style]{position:absolute;width:6px;aspect-ratio:1;background:#fff29c;border-radius:50%;opacity:0}
+.treasureMoment .reveal>i[style]{animation:spark31 1.18s .22s ease-out both}
+.treasureMoment .reveal:before{animation:rays31 5.2s ease-out both}
+.treasureMoment .reveal>:is(.gift,.pearl){animation:sail31 .55s .09s cubic-bezier(.1,.8,.42,1.36) both}
+@keyframes spark31{0%{transform:rotate(var(--ray)) translateY(4px);opacity:0}30%{opacity:1}100%{transform:rotate(var(--ray)) translateY(55px) scale(.1);opacity:0}}
+@keyframes rays31{from{rotate:-125deg}}
+#panel .dailyGift{display:flex;align-items:center;justify-content:center;gap:10px;background:#023262b0;border-radius:14px;padding:6px 9px;color:#ffdf75}
+#panel .dailyGift>.gift{flex-shrink:0;width:74px}
+#panel .adOptions button{font-size:15px;min-height:56px;flex:1;padding:6px}
+#panel.adWait:after,#adNotice:not([hidden]){display:grid;place-items:center;content:"Loading video…";position:fixed;inset:0;font-size:19px;color:white;background:#001437e8;z-index:20}
+@media(max-height:470px){
+ #panel .reward31{padding:3px 9px;min-height:55px}
+ #panel .reveal>:is(.gift,.pearl){height:43px;width:43px}
+}
+@media(prefers-reduced-motion:reduce){.nightSky *,.treasureMoment .reveal *,.treasureMoment .reveal:before{animation:none!important}}
+body:is(.low,.lite) :is(.nightSky *,.treasureMoment .reveal *,.treasureMoment .reveal:before){animation:none!important}
+
+/* Keep controls readable when the short side of the screen is 320 px. */
+#panel.vault .vaultItem.sealed{filter:none}
+#panel.vault .vaultItem.sealed small{color:#9bc6e6}
+#panel.vault .vaultItem.sealed>.gift{filter:saturate(.6);opacity:.84}
+#heads #dressHaiko #suit:has(.poseArt){scale:1.13}
+#heads #dressHaiko #suit:has(.poseArt+.costume){scale:1.15;translate:0 -1%}
+#panel .fitCard .fitSprite:has(.poseArt){scale:1.15}
+#panel .showpiece>.wearable{background:#087faf4d}
+#panel .showpiece .wearable .fitSprite{width:100%}
+@media(min-aspect-ratio:11/10){
+ #ocean{grid-template-columns:min(31vw,56dvh) minmax(0,1fr) clamp(65px,10vw,110px)}
+ body.large #ocean{grid-template-columns:min(24vw,46dvh) minmax(0,1fr) clamp(65px,8.5vw,110px)}
+ #dock #today:not(.returning){width:100%;padding-inline:1px}
+ #dock #todayLabel{max-width:100%;line-height:1.08;letter-spacing:-.03em}
+}
+@media(min-aspect-ratio:11/10) and (max-width:930px){
+ #dock #today:not(.returning){font-size:clamp(11px,1.4vw,13px)}
+}
+@media(min-aspect-ratio:11/10) and (min-width:931px){
+ #dock #today:not(.returning){font-size:clamp(13px,1.35vw,17px)}
+}
+@media(max-aspect-ratio:11/10){
+ #heads #dressHaiko #suit:is([data-pose="0"],[data-pose="1"]){scale:1.08}
+}
+@media(max-width:355px){
+ #panel .poses .poseOption b{font-size:11px}
+}
