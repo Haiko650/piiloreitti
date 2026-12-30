@@ -1734,7 +1734,11 @@ test('3.3.1 all five illustrated dives lead to the matching medal, then restore 
    assert.equal(await page.locator('#goal').textContent(),'Swim to the chest!');
    assert.deepEqual(await board.boundingBox(),before);
    if(n===10||n===50)await screenshot(page,'treasure-dive-'+n);
-   await goal.tap();
+   if(n===10){
+    // Touch the rising medal above the top row, as on a small portrait phone.
+    const rect=await goal.boundingBox();
+    await page.touchscreen.tap(rect.x+rect.width/2,rect.y-rect.height*.12);
+   }else await goal.tap();
    await page.locator('#panel.vaultShow .vaultChest .p'+info.slot).waitFor({timeout:5000});
    assert.equal(await page.locator('#panel #heading').textContent(),info.title);
    assert.equal(await page.locator('#panel.quickReveal').count(),n===40?1:0);

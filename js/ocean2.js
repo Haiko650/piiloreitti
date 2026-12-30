@@ -647,7 +647,13 @@ function move(j,duration=108,bank=0){
  return true;
 }
 function locate(e,r=board.getBoundingClientRect()){return [(e.clientX-r.left)/side,(e.clientY-r.top)/side]}
-const square=(x,y)=>geo.index(Math.floor(x),Math.floor(y));
+function square(x,y){
+ // The medal floats up to a quarter tile above the top edge. Accept that
+ // part of the prize for taps and strokes, never a neighbouring board tile.
+ const col=Math.floor(x);
+ if(dive.pin&&!geo.turn&&y<0&&y>=-.35&&geo.index(col,0)===b.goal)return b.goal;
+ return geo.index(col,Math.floor(y));
+}
 // A failed release keeps a separate, editable draft. A new gesture copies
 // that draft, so a cancelled pointer can't accidentally start a partial run.
 board.onpointerdown=e=>{

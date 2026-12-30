@@ -10,7 +10,7 @@ body[data-milestone="20"]{
 }
 body[data-milestone="30"]{
  --realm:url(../images/vault3.webp);--jewel:#ff8e27;--deep:#631a29;
- --light:#fc9061;--mid:#a03c4e;--floor:#562051;--pool:#370f29;--focus:0%;
+ --light:#ff7630;--mid:#bc2535;--floor:#651038;--pool:#370f29;--focus:0%;
 }
 body[data-milestone="40"]{
  --realm:url(../images/vault4.webp);--jewel:#f78aff;--deep:#46116d;
@@ -103,6 +103,12 @@ body.coastVault[data-milestone="50"] #board::after{
 .coastVault #board .cell.gem:before{opacity:.6}
 .coastVault.contrast #board .cell.gem{background:#ffbb3977}
 .coastVault.contrast #board .cell{border-color:white}
+/* Cover the overshooting medal throughout its bob, without changing layout.
+   A turned board has a playable row above the goal and stays inside its tile. */
+body.coastVault #board:not(.turnVault) .exit:before{
+ content:"";position:absolute;left:0;bottom:100%;width:100%;height:calc(var(--s)*.34);
+ pointer-events:auto;z-index:3;cursor:pointer
+}
 /* A chest is a layered sprite. Its lower edge masks the actual collectible.
    Transform only the medal, never the cell or its input surface. */
 .vaultChest,.guideChest{background:url(../images/chest33.webp) center/contain no-repeat}
@@ -147,7 +153,7 @@ body.coastVault[data-milestone="50"] #board::after{
 #board .exit.activeFin .vaultChest{opacity:.42}
 #board.planning .exit .vaultChest *{animation-play-state:paused}
 #panel.pinReward #inside .pinCard .vaultChest{width:clamp(41px,9dvh,82px);max-width:100%}
-#panel.pinReward #inside .pinCard .vaultChest .coastPin{width:72%;top:25%;height:auto;animation:none}
+#panel.pinReward #inside .pinCard .vaultChest .coastPin{width:69%;top:30%;height:auto;animation:none}
 
 /* First-time award. Anchor the zoom in the exit square; the coin then rises
    through the chest lip. One real button covers the entire skippable scene. */
