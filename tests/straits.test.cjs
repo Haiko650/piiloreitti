@@ -227,7 +227,7 @@ test('3.0 every gate is a cut vertex, every current has clear water and particip
   for(let n=1;n<=limit;n++){
    const {b,opt}=T.stage(mode,n+(mode==='journey'?2:0)),g=T.game(b);
    if(mode==='journey'){
-    if(n<=50){
+    if(n<=100){
      assert.equal(opt,g.route().length);
      assert.equal(b.treasures.length,T.bank.values[n-1][0]);
     }else{
@@ -236,7 +236,9 @@ test('3.0 every gate is a cut vertex, every current has clear water and particip
     }
    }
    const water=new Set([b.start]);
-   for(const a of water)for(const v of g.adj[a])if(v!==b.gate)water.add(v);
+   for(const a of water)for(const v of g.adj[a])if(v!==b.gate){
+    water.add(b.portals?.includes(v)?b.portals[1-b.portals.indexOf(v)]:v);
+   }
    if(b.gate!=null){
     count[0]++;
     assert(!water.has(b.goal),b.id+' bypassable even without a key rule');

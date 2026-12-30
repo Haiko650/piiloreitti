@@ -49,7 +49,7 @@ for(let i=0;i<1003;i++){
  }
  T.finish(poor,d,d.opt+60);
 }
-assert.equal(parity,479);assert.equal(T.profile(optimum).coins,12360);
+assert.equal(parity,491);assert.equal(T.profile(optimum).coins,12360);
 assert(!T.profile(poor).ticket);assert.equal(T.profile(poor).coins,4120);
 for(let i=0;i<1000&&!T.profile(poor).ticket;i++){
  const d=T.stage('journey',T.profile(poor).upgrade.index);

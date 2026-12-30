@@ -42,13 +42,13 @@ test('50 distinct coast charts, successive lessons and a gentle handoff to Dive 
  assert(dive(35).b.patrol&&dive(35).b.flow!=null);
  assert(dive(40).b.patrol&&dive(40).b.gate!=null);
  for(const n of [45,50])assert(dive(n).b.patrol&&dive(n).b.gate!=null&&dive(n).b.turtle);
- assert.equal(dive(51).name,undefined);
+ assert.equal(dive(51).name,'Through the Blue');
  assert(Math.abs(dive(51).opt-prev)<5);
 });
 
 test('from every reachable state, including wrong turns, the exit is reachable without a restart',()=>{
  let count=0;
- for(let n=1;n<=50;n++){
+ for(let n=1;n<=100;n++){
   const {b}=dive(n),g=T.game(b);
   const code=s=>(s.mask*4+s.tick)*b.width*b.height+s.at;
   const queue=[g.initial],back=new Map([[code(g.initial),[]]]),canFinish=new Set();
@@ -66,7 +66,7 @@ test('from every reachable state, including wrong turns, the exit is reachable w
   assert.equal(canFinish.size,queue.length,'Trapped on dive '+n);
   count+=canFinish.size;
  }
- console.log('Coast 3.3 reachable and winnable states:',count);
+ console.log('Coast 3.4 reachable and winnable states:',count);
 });
 
 test('any medal clears a milestone, a repeat cannot buy the same pearls or award a pin twice',()=>{

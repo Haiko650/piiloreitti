@@ -94,14 +94,18 @@ function goggles(id){
  return '<span class="costume"><svg viewBox="0 0 840 430" aria-hidden="true"><defs>'+defs+'</defs>'+art+'</svg></span>';
 }
 function specials(b,cells,g,s,geo){
- if(b.type==null)return;
+ if(b.type==null&&!b.portals&&b.tide==null)return;
  function draw(j,k,off=false){
   const c=cells[j];c.classList.add('special');
   const str=off?'':badge(k);
   if(c.dataset.stamp!==String(off?-1:k)){c.innerHTML=str;c.dataset.stamp=String(off?-1:k)}
   c.classList.toggle('spent',off);
  }
- if(b.portals)for(const j of b.portals)draw(j,0);
+ if(b.portals)for(const j of b.portals){
+  draw(j,0);
+  cells[j].classList.add('spiral');
+  cells[j].title='Whirlpool · Swim to the other spiral in one move';
+ }
  if(b.dive!=null)draw(b.dive,1,s.spent);
  if(b.fragile!=null)draw(b.fragile,4,s.spent);
  if(b.clam!=null){
@@ -111,7 +115,10 @@ function specials(b,cells,g,s,geo){
  }
  if(b.twins)for(const j of b.twins)cells[j].classList.add('twin');
  if(b.tide!=null){
-  draw(b.tide,5);const c=cells[b.tide];c.classList.toggle('closed',!g.tideOpen(s));c.classList.add('tidal')
+  draw(b.tide,5);
+  const c=cells[b.tide],open=g.tideOpen(s);
+  c.classList.toggle('closed',!open);c.classList.add('tidal');
+  c.title=open?'Tide open on the next move':'Tide closed on the next move';
  }
  if(b.jelly){
   for(const j of new Set(b.jelly)){draw(j,6,j!==g.jelly(s));cells[j].classList.remove('spent');cells[j].classList.toggle('avoid',j===g.jelly(s,1))}

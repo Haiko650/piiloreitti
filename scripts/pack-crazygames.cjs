@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..');
 const filesRoot=fs.existsSync(path.join(root,'pathle-2.html'))?root:path.join(root,'dist');
 const entry=filesRoot===root?'pathle-2.html':'index.html';
 const full=process.argv.includes('--full');
-const output=path.resolve(process.argv.slice(2).find(a=>a!=='--full')||('Pathle-3.3.1-CrazyGames'+(full?'-Full':'')+'.zip'));
+const output=path.resolve(process.argv.slice(2).find(a=>a!=='--full')||('Pathle-3.4.0-CrazyGames'+(full?'-Full':'')+'.zip'));
 if(!output.endsWith('.zip')||fs.existsSync(output))throw Error('Choose a new output .zip path');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pathle-2-'));
 const read=name=>fs.readFileSync(path.join(filesRoot,name),'utf8');

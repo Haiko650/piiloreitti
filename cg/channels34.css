@@ -1,0 +1,105 @@
+/* Both the demonstration and the board use the same moving water signs. */
+#board .cell.spiral,.thoughtBoard i.spiral{
+ background:radial-gradient(circle,#001850 10%,#0556c7 42%,#972dcb 59%,#382379 68%,#063960);
+ border-color:#c8adff;box-shadow:inset 0 0 7px #dd96ff,0 0 5px #213368
+}
+#board .cell.spiral .whirl,.thoughtBoard .whirl{
+ width:92%;height:92%;filter:drop-shadow(0 1px 2px #351076) drop-shadow(0 0 2px #97ffff);
+ animation:swirl 4.5s linear infinite
+}
+#board .cell.spiral:before{
+ content:"";position:absolute;inset:6%;border-radius:50%;
+ border:calc(.042 * var(--s)) solid #ffd4ff;border-right-color:transparent;border-bottom-color:transparent;
+ rotate:20deg;box-shadow:inset 0 0 4px #ed9eff
+}
+#board .cell.spiral.activeFin .whirl{animation-play-state:paused;opacity:.12;filter:none}
+#board .cell.spiral.activeFin{
+ background:radial-gradient(circle,#82ffff 10%,#009dc8 58%,#43136c 67%,#9f4bca 90%);
+ box-shadow:inset 0 0 0 2px #efffff,0 0 6px #84ffff
+}
+#board .cell.spiral.activeFin:before{display:none}
+#board .cell.spiral.activeFin~#fin,#board .cell.tidal.activeFin~#fin{
+ filter:hue-rotate(var(--tint,0deg)) drop-shadow(0 0 1px #fff) drop-shadow(0 -1px 1px #f4ffff) drop-shadow(0 2px 1px #041e4c)
+}
+#board .cell.tidal,.thoughtBoard i.tidal{
+ background:linear-gradient(165deg,#38fbd8,#087c7b 42%,#00575a);
+ border-color:#afffc1;box-shadow:inset 0 0 0 2px #76ff9a
+}
+#board .cell.tidal.closed,.thoughtBoard i.tidal.closed{
+ background:linear-gradient(165deg,#b14b76,#58224b 55%,#33204e);border-color:#ff8a87;
+ box-shadow:inset 0 0 0 2px #f76d71
+}
+#board .cell.tidal .token,.thoughtBoard .tidal .token{
+ width:85%;height:83%;color:#e1fff5!important;opacity:1;translate:0 -8%
+}
+#board .cell.tidal.closed .token,.thoughtBoard .tidal.closed .token{color:#ffb5a9!important}
+#board .cell.tidal.activeFin .token{opacity:.13;filter:none}
+#board .cell.tidal.activeFin:after{top:0;right:0;bottom:auto;width:36%;height:36%;font-size:calc(.29 * var(--s))}
+#board .cell.tidal:after,.thoughtBoard .tidal:after{
+ font:900 calc(.35 * var(--s))/1 system-ui,sans-serif;
+ box-shadow:0 0 0 1.5px #ecffff,0 2px 3px #001344b0;right:4%;bottom:4%;z-index:3
+}
+.channelActions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#panel .channelActions button{font-size:14px;min-height:44px;padding:8px 12px}
+#panel.channelTip{
+ width:min(94vw,420px);overflow: auto;
+ background:radial-gradient(ellipse at 30% 73%,#00abab5e,transparent 58%),
+  radial-gradient(ellipse at top,#106392,#06326b 55%,#032052);
+ border-color:#9ef9ff
+}
+#panel.channelTip #inside{padding:clamp(15px,3.8vmin,25px);gap:clamp(11px,2.1dvh,19px)}
+#panel.channelTip #inside header{padding:0;gap:3px}
+#panel.channelTip #inside .kicker{color:#afffff}
+#panel.channelTip #inside h2{font-size:clamp(24px,6.6vw,32px)}
+.thoughtSea{
+ position:relative;border-radius:26px;color:#053869;
+ padding:clamp(9px,2.4vmin,14px);border:3px solid white;
+ background:linear-gradient(#fff,#c1f8ff 75%,#9ee3fa);
+ box-shadow:inset 0 -3px 0 #72d9f6,0 5px 0 #001a4c55,0 0 20px #58f9fc55
+}
+.thoughtSea:before,.thoughtSea:after{
+ content:"";position:absolute;background:linear-gradient(white,#a4edff);bottom:-16px;left:19%;
+ border-radius:50%;box-shadow:0 2px 1px #07366688;width:17px;height:13px;border:1px solid white
+}
+.thoughtSea:after{bottom:-28px;left:16%;width:9px;height:7px}
+.thoughtSea b{display:block;font-size:clamp(14px,4vw,17px);margin-top:8px;line-height:1.15}
+.thoughtBoard{
+ --s:clamp(36px,12vw,55px);position:relative;display:grid;grid-template-columns:repeat(6,1fr);
+ background:#0070a2 url(../images/skins/pathle-water-tile.webp) center/cover;
+ border-radius:11px;box-shadow:0 0 0 2px #0973a1,0 2px 4px #005d7e5c
+}
+.thoughtBoard>i{
+ display:grid;place-items:center;position:relative;aspect-ratio:1;border:1px solid #affbff99;
+ border-radius:16%;background:linear-gradient(#fcffff38,#006ab240)
+}
+.thoughtBoard>i.reefDemo{background:#086f95 url(../images/rocks31.webp) center/118% no-repeat}
+.thoughtBoard .jumpHere:after{
+ content:"";position:absolute;inset:5%;border-radius:50%;border:3px solid white;
+ box-shadow:0 0 0 2px #003b56,0 0 9px #57fff5,inset 0 0 5px #57fff5;z-index:5
+}
+.thoughtBoard .jumpHere .whirl{opacity:.18}
+.thoughtBoard .sampleFin{
+ position:absolute;top:0;left:0;width:calc(100% / 6);height:100%;
+ background:url(../images/skins/haiko-fin.webp) center/96% auto no-repeat;z-index:4;
+ filter:drop-shadow(0 2px 2px #00214b) drop-shadow(0 0 2px #fff)
+}
+.thoughtLead{display:flex;gap:10px;align-items:center;margin-top:8px}
+#panel .thoughtLead .fitSprite{width:42%;max-width:155px;flex:none;filter:drop-shadow(0 5px 3px #00174799)}
+#panel .thoughtLead img{width:100%;display:block}
+#panel .thoughtLead p{font-size:clamp(14px,3.95vw,17px);line-height:1.27;text-align:left}
+#panel.channelTip .minor{color:#c0f6ff;font-size:clamp(13px,3.7vw,15px)}
+#panel.channelTip button.primary{min-height:44px}
+@media (max-height:490px) and (min-aspect-ratio: 13/10){
+ #panel.channelTip{width:min(94vw,680px)}
+ #panel.channelTip #inside{display:grid;grid-template-columns:1.35fr 1fr;gap:8px 18px;align-items:center;padding:14px}
+ #panel.channelTip #inside header{grid-area:1/1}
+ #panel.channelTip #inside h2{font-size:22px}
+ #panel.channelTip .thoughtSea{grid-area:2/1;padding:9px}
+ #panel.channelTip .thoughtLead{grid-area:3/1/5/2;margin-top:11px}
+ #panel.channelTip .thoughtLead p{font-size:14px}
+ #panel.channelTip .minor{grid-area:2/2}
+ #panel.channelTip .primary{grid-area:3/2}
+ #panel.channelTip .thoughtBoard{--s:min(9vw,50px)}
+}
+body:is(.low,.lite) :is(#board .cell.spiral,.thoughtBoard) .whirl{animation:none}
+@media(prefers-reduced-motion:reduce){#board .cell.spiral .whirl,.thoughtBoard .whirl{animation:none}}

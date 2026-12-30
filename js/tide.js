@@ -1,4 +1,4 @@
-/* Pathle 3.3. Shared rules for the board, map, medals and offline verification. */
+/* Pathle 3.4. Shared rules for the board, map, medals and offline verification. */
 (function(root){
 'use strict';
 const mod=(k,src)=>root?root[k]:require('./'+src+'.js');
@@ -33,22 +33,30 @@ function game(board){
  if(key)bits[b.key]=key;
  const all=(1<<b.treasures.length)-1,win=all|key,span=win+1;
  const adj=Array.from({length:n},(_,i)=>[i-w,(i%w)+1<w?i+1:-1,i+w,i%w?i-1:-1].filter(j=>j>=0&&j<n&&!blocked.has(j)));
- const period=b.patrol?.length||1;
+ const period=b.patrol?.length||(b.tide==null?1:4);
+ // The marker predicts the step about to be played. Moves 1, 4, 5, 8, 9… are open.
+ const tideOpen=s=>((s.tick||0)+1)%4<2;
  const patrol=(s,n=0)=>b.patrol?.[((s.tick||0)+n)%period];
  const initial={at:b.start,mask:0,via:b.start,tick:0};
  const won=st=>st.at===b.goal&&st.mask===win;
  function advance(st,j){
   if(won(st)||!adj[st.at].includes(j)||(j===b.gate&&!(st.mask&key)))return null;
   if(b.patrol&&(j===patrol(st)||j===patrol(st,1)))return null;
+  if(j===b.tide&&!tideOpen(st))return null;
   let at=j===b.flow?b.to:j;
+  if(b.portals?.includes(j)){
+   at=b.portals[1-b.portals.indexOf(j)];
+   if(!Number.isInteger(at)||at<0||at>=n||at===j||blocked.has(at)||bits[at]||
+      at===b.gate||at===b.goal||at===b.tide||at===b.flow||b.patrol?.includes(at))return null;
+  }
   if(at===st.at||at===b.gate&&!(st.mask&key))return null;
-  if(at!==j){
+  if(j===b.flow&&at!==j){
    const delta=at-j,step=(at%w===j%w?w:1)*Math.sign(delta);
    if(!Number.isInteger(at)||at<0||at>=n||Math.abs(delta/step)>3||
       (Math.abs(step)===1&&Math.floor(j/w)!==Math.floor(at/w)))return null;
    // Currents can never bypass gates, land on a reef or skip a pickup.
    for(let p=j+step;;p+=step){
-    if(blocked.has(p)||p===b.gate||p===b.goal||bits[p]||b.patrol?.includes(p))return null;
+    if(blocked.has(p)||p===b.gate||p===b.goal||p===b.tide||b.portals?.includes(p)||bits[p]||b.patrol?.includes(p))return null;
     if(p===at)break;
    }
   }
@@ -72,11 +80,18 @@ function game(board){
   }
   return null;
  }
- return {initial,won,advance,route,bits,all,key,adj,win,patrol};
+ return {initial,won,advance,route,bits,all,key,adj,win,patrol,tideOpen};
+}
+// Both the next-step marker and the absolute move number refer to the end of
+// the draft. A jump changes the clock once, regardless of the travel distance.
+function tideWindow(g,s,moves){
+ const open=g.tideOpen(s);
+ const same=g.tideOpen({tick:s.tick+1})===open;
+ return {open,first:moves+(open?1:same?3:2),span:same?2:1};
 }
 function thresholds(opt,flow=false){
  const t=grades.getThresholds(opt);
- // Each ordinary move changes checkerboard colour. A current breaks this parity.
+ // Each ordinary move changes checkerboard colour. A current or a portal may break parity.
  return flow?t:{goldMaxMoves:t.goldMaxMoves-(t.goldMaxMoves-opt)%2,silverMaxMoves:t.silverMaxMoves-(t.silverMaxMoves-opt)%2};
 }
 function stage(mode,index,date=dayKey()){
@@ -236,6 +251,6 @@ function rewardAd(data,date,expectedId,today=dayKey()){
  e.daily.extra=expectedId;
  return true;
 }
-const api={coast,journeyBest,nextOutfit,canDouble,rewardAd,series,outfits,stage,profile,change,finish,dayKey,dailyStatus,wardrobe,wearOutfit,game,geometry,thresholds,worlds,atSea,unlocked,grades,bank};
+const api={coast,journeyBest,nextOutfit,canDouble,rewardAd,series,outfits,stage,profile,change,finish,dayKey,dailyStatus,wardrobe,wearOutfit,game,geometry,tideWindow,thresholds,worlds,atSea,unlocked,grades,bank};
 if(root)root.Tide=api;else module.exports=api;
 })(typeof window!=='undefined'?window:null);

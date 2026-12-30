@@ -1,4 +1,4 @@
-/* Pathle · Ocean Journey 3.3.1. No external calls, billing or ads in Basic Launch. */
+/* Pathle · Ocean Journey 3.4.0. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -85,7 +85,8 @@ async function watch(id){
 }
 
 const later=(fn,ms)=>screenTimers.push(setTimeout(fn,ms));
-function clearView(){$('brand').classList.remove('dreaming');if(mapCleanup){mapCleanup();mapCleanup=null}pauseSwim();screenTimers.forEach(clearTimeout);screenTimers=[]}
+let channelClock;
+function clearView(){clearTimeout(channelClock);$('brand').classList.remove('dreaming');if(mapCleanup){mapCleanup();mapCleanup=null}pauseSwim();screenTimers.forEach(clearTimeout);screenTimers=[]}
 function say(t){clearTimeout(toastTimer);$('toast').textContent=t;toastTimer=setTimeout(()=>$('toast').textContent='',1700)}
 function note(hz,len=.19,delay=0,volume=.05,bend=1.03){
  if(muted||document.hidden||!window.AudioContext)return;
@@ -230,8 +231,9 @@ function preview(){
   showObstacles(end);
   const legal=engine.adj[end.at].filter(j=>engine.advance(end,j));
   for(let i=0;i<cells.length;i++)cells[i].classList.toggle('legal',legal.includes(i));
-  $('goal').textContent=bad?blockedMessage(end,p.blocked[0]):perfect?'Gold route! Release to swim.':
-    active&&engine.won(end)?'Release to finish.':instruction(end,engine.all&~end.mask);
+  $('goal').textContent=bad?blockedMessage(end,p.blocked[0],total):perfect?'Gold route! Release to swim.':
+    active&&engine.won(end)?'Release to finish.':
+    p?.warp!=null?'Drag to ring or release.':instruction(end,engine.all&~end.mask,total);
  }
  wasPlanning=active;
  board.querySelectorAll('.planHop').forEach(el=>el.remove());
@@ -271,14 +273,16 @@ function preview(){
   copy.setAttribute('points',line.join(' '));trail.parentElement.append(copy)
  }
 }
-function blockedMessage(at,j){
+function blockedMessage(at,j,moves){
  if((b.patrol&&[engine.patrol(at),engine.patrol(at,1)].includes(j))||
     (b.jelly&&[engine.jelly(at),engine.jelly(at,1)].includes(j)))return (b.animal==='crab'?'Crab':'Jelly')+' · Drag from ring';
  if(j===b.gate)return 'Locked · Drag from ring';
- if(j===b.tide)return 'Tide · Drag from ring';
+ if(j===b.tide&&!engine.tideOpen(at))return 'Opens on move '+T.tideWindow(engine,at,moves).first+' · Drag from ring';
  return 'Blocked · Drag from ring';
 }
-function goldLimit(){return T.thresholds(dive.opt,b.flow!=null||dive.mode==='strait').goldMaxMoves}
+function goldLimit(){
+ return dive.target??T.thresholds(dive.opt,b.flow!=null||dive.mode==='strait').goldMaxMoves
+}
 function autosave(){clearTimeout(attemptTimer);attemptTimer=setTimeout(freezeRun,160)}
 function suspendDive(){
  ads.playing(false);
@@ -307,6 +311,60 @@ function refreshBadge(){
  $('dressHaiko').title=unread?'New outfits! (C)':'Haiko’s wardrobe (C)';
 }
 let firstWish=true,lastWish='';
+// The little thought bubble plays a real six-cell course. No second clock or
+// copy of the tide rules: every change in the drawing is a legal game move.
+function channelTip(kind){
+ const tide=kind===5;
+ const demo=T.game({width:6,height:1,start:0,goal:5,treasures:[],
+  ...(tide?{blocked:[],tide:4}:{blocked:[2,3],portals:[1,4]})});
+ const route=demo.route();
+ const title=tide?'Turning tide':'Whirlpools';
+ const caption=tide?'Two moves open, two closed. Cross on green.':'Enter one spiral and pop out of the other in one move.';
+ const tiles=Array.from({length:6},(_,i)=>{
+  if(tide&&i===4)return '<i class="tidal">'+art.badge(5)+'</i>';
+  if(!tide&&(i===1||i===4))return '<i class="spiral">'+art.badge(0)+'</i>';
+  if(!tide&&(i===2||i===3))return '<i class="reefDemo"></i>';
+  return '<i></i>';
+ }).join('');
+ const reminder=tide?'Swim out and back to change the tide.':'Keep drawing from the glowing ring.';
+ show('channel',title,
+  '<div class="thoughtSea"><div class="thoughtBoard" aria-hidden="true">'+tiles+
+  '<span class="sampleFin"></span></div><b id="channelStep" aria-hidden="true"></b></div>'+
+  '<div class="thoughtLead">'+portrait(clothes(),T.wardrobe(account).pose)+'<p>'+caption+'</p></div>'+
+  '<p class="minor">'+reminder+'</p>'+btn('resume','Try it','primary'),
+  {kicker:'Haiko’s tip',cls:'channelTip',close:false});
+ const ship=box.querySelector('.sampleFin'),gate=box.querySelector('.tidal'),landing=box.querySelector('.thoughtBoard i:nth-child(5)');
+ let state=demo.initial,step=0;
+ function frame(){
+  if(view!=='channel'||!panel.open)return;
+  const jump=state.at!==state.via;
+  if(gate)gate.classList.toggle('closed',!demo.tideOpen(state));
+  else landing.classList.toggle('jumpHere',jump);
+  const loc=n=>'translateX('+n*100+'%)';
+  ship.style.transform=loc(state.at);
+  if(!reduced()&&!account.ext.lite&&step){
+   const stops=jump?[{transform:loc(0)},{transform:loc(1)+' scale(.25)',opacity:0,offset:.46},
+    {transform:loc(4)+' scale(.25)',opacity:0,offset:.54},{transform:loc(4),opacity:1}]:
+    [{transform:loc(state.at-1)},{transform:loc(state.at)}];
+   ship.animate?.(stops,{duration:jump?640:270,easing:'ease-in-out'});
+  }
+  $('channelStep').textContent=tide?
+   step===5?'Keep swimming':step===4?'Move 4 · Across!':('Move '+(step+1)+(demo.tideOpen(state)?' · Open':' · Closed')):
+   step===0?'Swim into a spiral':jump?'1 move · Across the reef!':'Keep swimming';
+  if(reduced())return;
+  const end=step===route.length;
+  // Replace rather than accumulate timers while the example is replaying.
+  channelClock=setTimeout(()=>{
+   state=end?demo.initial:demo.advance(state,route[step]);step=end?0:step+1;
+   frame();
+  },end?1320:tide?790:1200);
+ }
+ if(reduced())while(step<(tide?3:1))state=demo.advance(state,route[step++]);
+
+ frame();
+ if(dive.mode==='journey'&&dive.index===(tide?63:53))record('channel'+kind,true);
+}
+
 function dream(){
  const id=dive.mode+'.'+dive.index;
  const n=dive.index-2;
@@ -486,7 +544,7 @@ function renderBoard(force=true){
  });
  fin=document.createElement('div');fin.id='fin';board.append(fin);theme();paint();preview();
 }
-function instruction(current,pending){
+function instruction(current,pending,moves=path.length-1){
  if(engine.won(current))return dive.pin?'Treasure found!':'All aboard!';
  if(dive.pin){
   if(current.at===b.goal)return pending?'Collect every pearl first.':'Find the key first.';
@@ -495,6 +553,17 @@ function instruction(current,pending){
  }
  if(current.at===b.goal&&(pending||engine.key&&!(current.mask&engine.key)))return 'Bring all pearls to X.';
  if(dive.mode==='daily'&&path.length===1&&pending&&!T.dailyStatus(account).done&&T.nextOutfit(account))return 'Win · '+T.nextOutfit(account).title;
+ if(dive.mode==='journey'){
+  if(b.tide!=null&&current.at!==b.tide){
+   const near=engine.adj[current.at].includes(b.tide);
+   if(near||pending&&!b.patrol&&!engine.key){
+    const tide=T.tideWindow(engine,current,moves);
+    if(!tide.open)return 'Tide opens on move '+tide.first+'.';
+    return near?'Tide open · Cross now':tide.span===2?'Tide open · Next 2 moves':'Tide open · Next move';
+   }
+  }
+  if(b.portals&&pending&&(moves===0||engine.adj[current.at].some(j=>b.portals.includes(j))))return 'Enter either spiral to jump.';
+ }
  if(dive.mode==='strait'){
   if(b.anchor!=null&&!(current.mask&engine.key))return 'Anchor stops the flow.';
   if(b.tide!=null&&pending)return engine.tideOpen(current)?'Tide open · Cross now':'Tide closed. Move to wait.';
@@ -562,7 +631,7 @@ function paint(){
  const point=i=>geo.xy(i).map(z=>(z+.5)*side).join(',');
  // Split the wake at teleporters instead of drawing across impassable terrain.
  if(b.portals){
-  const lines=[[]];for(const p of path){if(p.via!==p.at){lines.at(-1).push(p.via);lines.push([])}lines.at(-1).push(p.at)}
+  const lines=[[]];for(const p of path){if(p.via!==p.at){lines.at(-1).push(p.via);if(b.portals.includes(p.via))lines.push([])}lines.at(-1).push(p.at)}
   trail.parentElement.querySelectorAll('.hopLine').forEach(l=>l.remove());
   trail.setAttribute('points',lines.shift().map(point).join(' '));
   for(const a of lines){const v=trail.cloneNode();v.classList.add('hopLine');v.setAttribute('points',a.map(point).join(' '));trail.parentElement.append(v)}
@@ -597,7 +666,10 @@ function begin(mode,index,steps=[],day=T.dayKey(),pending=[],revision=1,draft=nu
  $('where').title=dive.name?'Coral Coast · '+dive.name:dive.title;
  document.body.classList.toggle('large',b.width!==b.height);
  $('chapter').textContent=dive.label;
- $('toast').textContent='';renderBoard();dream();restoreFocus();
+ $('toast').textContent='';renderBoard();
+ const kind=mode==='journey'?(index===53?0:index===63?5:null):null;
+ if(kind!=null&&path.length===1&&!held&&!pending?.length&&!recall('channel'+kind))channelTip(kind);
+ else{dream();restoreFocus()}
  if(path.length===steps.length+1&&Array.isArray(pending)&&pending.length<=10000)queued(pending);
  freezeRun();
 }
@@ -619,15 +691,20 @@ function move(j,duration=108,bank=0){
  ads.playing(true);
  path.push(to);paint();autosave();
  if(!reduced()&&!account.ext.lite){
+  const loc=j=>geo.xy(j).map(t=>t*side+'px').join(' ');
   if(bank){
    const base=fin.dataset.dir==='left'?6:fin.dataset.dir==='right'?-6:0;
    fin.animate?.([{rotate:base+'deg'},{rotate:base+bank*17+'deg',offset:.72},{rotate:base+'deg'}],
      {duration:duration+48,easing:'ease-in-out'});
   }
   if(ride){
-   const loc=j=>geo.xy(j).map(t=>t*side+'px').join(' ');
    fin.animate?.([{translate:loc(from.at)},{translate:loc(to.via),offset:.35},{translate:loc(to.at)}],{duration:duration,easing:'ease-in-out'});
-  }else if(warp)fin.animate?.([{opacity:1,scale:'1'},{opacity:0,scale:'.25',offset:.44},{opacity:1,scale:'1'}],{duration:315});
+  }else if(warp){
+   // Fade out at the mouth, then emerge at the partner. Never fly across rocks.
+   fin.animate?.([{translate:loc(from.at),opacity:1},{translate:loc(to.via),opacity:0,transform:'scale(.16)',offset:.47},
+     {translate:loc(to.at),opacity:0,transform:'scale(.16)',offset:.53},{translate:loc(to.at),opacity:1}],
+     {duration:Math.min(duration,315),easing:'ease-in-out'});
+  }
   const wake=document.createElement('i');wake.className='splash'+(duration<95?' swift':'')+(bank?' bend':'');position(wake,warp?to.via:from.at);board.append(wake);
   setTimeout(()=>wake.remove(),500)
  }
@@ -661,6 +738,8 @@ board.onpointerdown=e=>{
  e.preventDefault();restoreFocus();board.setPointerCapture(e.pointerId);
  const [x,y]=locate(e),j=square(x,y);
  pointer=Object.assign(P.press(engine,b,path.at(-1),j,held),{x,y,p:e.pointerId,start:j,moved:false});
+ const end=P.tip(pointer);
+ if(pointer.sketched.length&&b.portals?.includes(end.via)&&j!==end.at&&!pointer.blocked.length)pointer.warp=end.at;
  preview();
 };
 function traceSample(p,e,rect){
@@ -672,7 +751,7 @@ function traceSample(p,e,rect){
   if(j!==p.start)p.moved=true;
   // A dive or whirlpool can carry the fin right across the board. Ignore
   // intermediate touch samples on the way to its exit, never the next stroke.
-  if(p.warp!=null){if(j===p.warp){p.warp=null;p.last=j}continue}
+  if(p.warp!=null){if(j===p.warp){p.warp=null;p.last=j;p.changed=true}continue}
   const before=P.tip(p);
   P.visit(p,engine,b,j);p.changed=true;
   const after=P.tip(p);
@@ -705,7 +784,7 @@ board.onpointerup=e=>{
 board.onpointercancel=board.onlostpointercapture=e=>{if(pointer?.p===e.pointerId)releaseInput()};
 window.addEventListener('blur',releaseInput);
 document.addEventListener('keydown',e=>{
- if(view==='opening'&&panel.open&&/^Arrow/.test(e.key))resume();
+ if((view==='opening'||view==='channel')&&panel.open&&/^Arrow/.test(e.key))resume();
  if(panel.open||!b||busy||e.ctrlKey||e.altKey||e.metaKey||pointer)return;
  const dir={ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0]}[e.key];
  if(dir){
@@ -889,9 +968,13 @@ function course(i){
 function guide(){
  const rules=S.names.map((name,i)=>`<li>${art.badge(i)}<div><b>${name}</b><span>${S.guide[i]}</span></div></li>`);
  if(dive.mode==='strait')rules.unshift(...rules.splice(b.type,1));
- show('guide','How to play',`<div class="guide">
+ show('guide','How to play',`
+ ${b.portals||b.tide!=null?'<div class="channelActions">'+
+    (b.portals?btn('channel:0','Watch · Whirlpools'):'')+
+    (b.tide!=null?btn('channel:5','Watch · Turning tide'):'')+'</div>':''}
+ <div class="guide">
  <p><img src="images/skins/haiko-fin.webp" alt="">Draw through pearls to the ${dive.pin?'treasure chest':'red X'}. Release to swim. Tap a distant tile in the same row or column for a straight swim.</p>
- <p><i class="pearl"></i>Drag back to edit. A red route stays put. Drag from the ring to fix it, or tap the fin to clear your plan.</p>
+ <p><i class="pearl"></i>${b.tide!=null||b.patrol||b.jelly?'Moving back counts as a move.':'Drag back to edit.'} A red route stays put. Drag from the ring to fix it, or tap the fin to clear your plan.</p>
  <p>${dive.pin?'<i class="guideChest"></i>Finish here for the '+dive.pin.title+' medal. '+dive.pin.hint:'<i class="flag"></i>Corals, islands and rocks block movement.'} Plan shows total moves. Finish within Target for a golden route.</p>
  <p>${icon('flow')}Each chevron carries you one tile. A ring marks your landing. Turtles give the same ride. Find the key before the gate.</p>
  <p><i class="crab"></i>Watch the crab or jelly as you draw. The triangle warns where it moves next.</p>
@@ -1188,6 +1271,7 @@ async function action(key){
  case 'resume':closePage();break;
  case 'continue':onward();break;
  case 'menu':menu();break;
+ case 'channel':channelTip(k);break;
  case 'guide':if(view!=='story')guideBack='menu';guide();break;
  case 'story':storyBack='guide';story();break;
  case 'dream':storyBack='resume';story();break;

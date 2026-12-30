@@ -1760,3 +1760,95 @@ test('3.3.1 all five illustrated dives lead to the matching medal, then restore 
   assert.deepEqual(exceptions,[]);
  }finally{await context.close()}
 });
+
+test('3.4 Haiko teaches two moves on mobile and each route plays across the whole board',{timeout:85000},async()=>{
+ const {page,context,exceptions}=await mobilePage(320,600);
+ try{
+  await openVoyage(page);
+  const input=await context.newCDPSession(page);
+  for(const [n,width,height] of [[51,320,600],[61,390,844],[70,844,390],[100,1366,768]]){
+   await page.setViewportSize({width,height});
+   await page.emulateMedia({reducedMotion:n===61?'reduce':'no-preference'});
+   const info=await page.evaluate(async n=>{
+    const T=window.Tide;
+    await window.PathleStorage.update(data=>{
+     for(let i=T.profile(data).completed;i<n+2;i++){
+      const d=T.stage('journey',i);T.finish(data,d,d.opt);
+     }
+    });
+    const d=T.stage('journey',n+2),g=T.game(d.b),ids=[d.b.start];
+    let s=g.initial;
+    for(const j of g.route()){
+     s=g.advance(s,j);ids.push(j);
+     if(s.at!==j)ids.push(s.at);
+    }
+    return {ids,opt:d.opt,target:d.target};
+   },n);
+   await page.reload({waitUntil:'load'});
+   await page.locator('#board .cell.activeFin').waitFor();
+   if(await page.locator('#chapter').textContent()!=='Dive '+n+' / 1,000'){
+    await page.keyboard.press('m');
+    await page.locator('#panel [data-go="continue"]').click();
+   }
+   await page.getByText('Dive '+n+' / 1,000',{exact:true}).waitFor();
+   if(n===51||n===61){
+    const lesson=page.locator('#panel.channelTip[open]');
+    await lesson.waitFor({timeout:3000});
+    assert.equal(await lesson.locator('.thoughtBoard i').count(),6);
+    assert.equal(await lesson.locator('.thoughtBoard .spiral').count(),n===51?2:0);
+    assert.equal(await lesson.locator('.thoughtBoard .tidal').count(),n===61?1:0);
+    assert(await lesson.evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1));
+    await screenshot(page,'haiko-tip-'+n);
+    await lesson.locator('.primary').click();
+   }
+   await page.locator('#panel').waitFor({state:'hidden',timeout:3000});
+   const before=await page.locator('#board').boundingBox();
+   assert.equal(await page.locator('#target').textContent(),String(info.target));
+   assert.equal(await page.locator('#board .cell.spiral').count(),n===61?0:2);
+   assert.equal(await page.locator('#board .cell.tidal').count(),n===51?0:1);
+   if(n===51){
+    await drawTouchRoute(page,input,[88,80,72,64,44,45]);
+    await page.waitForFunction(()=>document.querySelector('#moves').textContent==='4',null,{timeout:3500});
+    assert.equal(await page.locator('#pearls').textContent(),'1/4');
+    assert.equal(await page.locator('#board .hopLine').count(),1);
+    assert(await page.locator('#board .cell').nth(45).evaluate(el=>el.classList.contains('activeFin')));
+   }
+   if(n===61){
+    await drawTouchRoute(page,input,[36,37,38,32,31,32,26]);
+    await page.locator('#board.repair .tidal.closed').waitFor({timeout:3000});
+    assert.equal(await page.locator('#moves').textContent(),'0');
+    assert.equal(await page.locator('#projected').textContent(),'5');
+    await page.reload({waitUntil:'load'});
+    await page.locator('#board.repair .tidal.closed').waitFor({timeout:5000});
+    assert.match(await page.locator('#goal').textContent(),/Opens on move 8/);
+    await drawTouchRoute(page,input,[32,33,32,26]);
+    await page.waitForFunction(()=>document.querySelector('#moves').textContent==='8',null,{timeout:3500});
+    assert(await page.locator('#board .cell').nth(26).evaluate(el=>el.classList.contains('activeFin')));
+   }
+   if(n===51||n===61){
+    await page.keyboard.press('r');
+    assert.equal(await page.locator('#panel[open]').count(),0);
+    assert.equal(await page.locator('#moves').textContent(),'0');
+    assert.deepEqual(await page.locator('#board').boundingBox(),before);
+   }
+   if(n===70){
+    for(const [kind,title] of [[0,'Whirlpools'],[5,'Turning tide']]){
+     await page.locator('#rulebook').click();
+     await page.locator('[data-go="channel:'+kind+'"]').click();
+     assert.equal(await page.locator('#heading').textContent(),title);
+     await page.locator('#panel.channelTip .primary').click();
+     assert.deepEqual(await page.locator('#board').boundingBox(),before);
+    }
+   }
+   await screenshot(page,'channels-course-'+n);
+   await drawTouchRoute(page,input,info.ids);
+   await page.locator('#panel[open] .resultActions').waitFor({timeout:12500,state:'attached'});
+   const saved=await page.evaluate(async n=>{
+    const T=window.Tide,a=T.profile((await window.PathleStorage.load()).data);
+    return [a.cleared,T.journeyBest(a,T.stage('journey',n+2)).moves]
+   },n);
+   assert.deepEqual(saved,[n,info.opt]);
+  }
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
