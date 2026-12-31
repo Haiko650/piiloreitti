@@ -2,6 +2,8 @@
 #inside .audioOpen{display:flex;align-items:center;justify-content:center;gap:.55rem}
 .audioOpen svg{width:1.28rem;height:1.28rem}
 #panel.mixPanel{width:min(94vw,450px)}
+/* Reserve space for the floating back button and its shadow. */
+#panel.mixPanel #inside>header{min-height:40px}
 .mixPanel .levels{background:#031c488c;box-shadow:inset 0 2px 6px #00112f55;
  border-radius:18px;border:1px solid #61cdeb69;padding:.22rem .8rem}
 .mixPanel .volume{display:grid;grid-template-columns:4rem minmax(0,1fr) 3rem;align-items:center;

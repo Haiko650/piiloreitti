@@ -1926,6 +1926,12 @@ test('3.5 Sound mix plays the local bank and remembers levels and mute on a phon
   assert.ok(loaded.includes('fx35.mp3')&&loaded.includes('reef.mp3')&&loaded.includes('sea.mp3'));
   assert.equal(await page.locator('#mixNote').textContent(),'');
   assert.equal(await page.locator('#panel').evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+  const backGap=()=>page.locator('#panel.mixPanel').evaluate(el=>{
+   const back=el.querySelector('button.close').getBoundingClientRect();
+   const sound=el.querySelector('[data-go="sound"]').getBoundingClientRect();
+   return sound.top-back.bottom;
+  });
+  assert.ok(await backGap()>=6,'Leave space below the back button in portrait');
   await screenshot(page,'sound-mix-360');
   await page.locator('[data-level="voice"]').press('Home');
   await page.locator('[data-go="listen:voice"]:disabled').waitFor();
@@ -1945,6 +1951,7 @@ test('3.5 Sound mix plays the local bank and remembers levels and mute on a phon
   await page.setViewportSize({width:740,height:360});
   await page.locator('[data-level="music"]').waitFor();
   assert.equal(await page.locator('#panel').evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+  assert.ok(await backGap()>=6,'Leave space below the back button in landscape');
   await screenshot(page,'sound-mix-landscape');
   assert.deepEqual(exceptions,[]);
  }finally{await context.close()}
