@@ -46,12 +46,12 @@
  #dock #today:not(.returning){height:clamp(60px,19dvh,82px);font-size:clamp(10px,2.95dvh,13px)}
 }
 @media(min-aspect-ratio:11/10) and (max-height:515px){
- #heads,body.large #heads{grid-template-rows:minmax(46px,25dvh) auto auto;gap:clamp(5px,1.8dvh,10px) 2%;grid-template-columns:35% 63%}
+ #heads,body.large #heads{grid-template-rows:minmax(46px,25dvh) auto auto;gap:clamp(5px,1.8dvh,10px) 2%;grid-template-columns:45% 53%}
  #heads #dressHaiko{height:100%}
  #heads #dashboard{grid-row:3;grid-column:1/-1}
 }
 @media(max-aspect-ratio:11/10){
- #heads,body.large #heads{grid-template-rows:clamp(59px,10.5dvh,108px) auto;grid-template-columns:26% 36% 36%;gap:clamp(4px,.75dvh,9px) 1%;padding-bottom:1px}
+ #heads,body.large #heads{grid-template-rows:clamp(59px,10.5dvh,108px) auto;grid-template-columns:26% 42% 30%;gap:clamp(4px,.75dvh,9px) 1%;padding-bottom:1px}
  #heads #brand{width:calc(100% - clamp(136px,37vw,202px) - 6px)}
  #heads #quick{width:clamp(136px,37vw,202px)}
  #heads #dressHaiko{width:100%;max-width:225px}
@@ -124,12 +124,19 @@
 }
 
 
+/* Show the logo on arrival before the thought bubble takes its place. */
+@media(prefers-reduced-motion:no-preference){
+ body:not(.low) #brand.dreaming :is(.thought,.logo){transition-delay:2.5s}
+}
+
 /* The first trip from the reef to the night sky. */
 #panel.prologue{width:min(94vw,560px);max-height:96dvh;background:radial-gradient(ellipse at 60% 8%,#27378b,#051648 37%,#02254e);border:2px solid #a1e8ff;box-shadow:0 12px 35px #00102aba,0 0 42px #70d6ff3b;overflow:auto}
 #panel.prologue #inside{padding:clamp(10px,2.4vmin,22px);gap:clamp(8px,1.9dvh,20px)}
 #panel.prologue header{padding:2px 0}
 #panel.prologue h2{font-size:clamp(21px,5.9vw,35px)}
-#panel.prologue .kicker{color:#8bf9ff}
+#panel.prologue .kicker,#panel.hub #heading{width:100%;min-width:0}
+#panel header .logo{display:block;width:100%;height:clamp(72px,20dvh,212px);object-fit:contain}
+#panel.hub header .logo{height:clamp(66px,16dvh,150px)}
 .nightSky{min-height:290px;height:clamp(295px,51dvh,459px);border:1px solid #57a3cd;border-radius:22px;isolation:isolate;position:relative;overflow:hidden;background:linear-gradient(#030d3b 2%,#072663 27%,#006d959e 49%,#05205c69),var(--coast27) center bottom/cover}
 .starlight{position:absolute;inset:0 0 56%;background:radial-gradient(ellipse,#d8feff 0 1px,transparent 1.8px) 16px 3px/68px 63px,radial-gradient(ellipse,#7dccfc 0 .7px,transparent 1.6px) 6px 6px/37px 39px;mask-image:linear-gradient(#000,transparent);animation:glow31 2.4s ease-in-out infinite alternate}
 .moonshot{position:absolute;right:3%;top:1%;width:48%;height:34%;object-fit:contain;filter:drop-shadow(0 0 14px #b3ffff99);animation:lift31 1.8s ease-out both}
@@ -145,9 +152,11 @@
 @keyframes glow31{from{opacity:.55}to{opacity:1}}
 @keyframes entry31{from{opacity:0;transform:translateY(25%)}}
 @keyframes sail31{from{transform:scale(.6) translateY(14%)}}
-@media(min-aspect-ratio:11/10) and (max-height:480px){
+@media(min-aspect-ratio:11/10) and (max-height:550px){
  #panel.prologue{width:min(96vw,740px)}
- #panel.prologue #inside{display:grid;grid-template-columns:30% 1fr;grid-template-rows:1fr 1fr;gap:9px;align-items:center}
+ #panel.prologue #inside{display:grid;grid-template-columns:30% 1fr;grid-template-rows:1fr auto;gap:9px;align-items:center}
+ #panel.prologue header .logo{height:32dvh;max-height:140px}
+ #panel.prologue h2{font-size:clamp(18px,5.6dvh,26px)}
  #panel.prologue .nightSky{grid-column:2;grid-row:1/3;min-height:0;height:85dvh}
  #panel.prologue .smallDream p{margin-top:15%}
  #panel.prologue .nightSky p{padding:2.5%}

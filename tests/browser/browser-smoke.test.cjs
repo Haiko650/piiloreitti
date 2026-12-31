@@ -88,6 +88,44 @@ async function openVoyage(page){
  await page.locator('#panel.prologue [data-go="goDive"]').click({timeout:6000});
  await page.locator('#panel').waitFor({state:'hidden'});
 }
+test('Haiko’s Path of Pearls uses one accessible logo across the intro, board and pause menu',{timeout:30000},async()=>{
+ const {page,context,exceptions}=await mobilePage(320,600);
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(origin+'/pathle-2.html',{waitUntil:'load'});
+  const title='Haiko’s Path of Pearls';
+  assert.equal(await page.title(),title);
+  const logo=async scope=>{
+   const image=page.locator(scope+' img.logo');
+   await image.waitFor({state:'visible'});
+   await image.evaluate(img=>img.decode());
+   assert.equal(await image.getAttribute('alt'),title);
+   assert.equal(await image.getAttribute('src'),'images/haikos-path-of-pearls.webp');
+  };
+  await logo('#panel.prologue');
+  await page.locator('[data-go="goDive"]').tap();
+  await page.locator('#pause').tap();
+  await logo('#panel.hub');
+  await page.locator('#panel .close').tap();
+  await logo('#brand');
+  for(const [width,height] of [[320,600],[568,320],[390,844]]){
+   await page.setViewportSize({width,height});
+   await page.waitForFunction(()=>{
+    const r=document.querySelector('#brand .logo').getBoundingClientRect();
+    const separate=el=>{
+     const b=el.getBoundingClientRect();
+     return b.left>=r.right||b.right<=r.left||b.top>=r.bottom||b.bottom<=r.top;
+    };
+    return r.width>=55&&r.height>=40&&r.top>=0&&r.right<=innerWidth&&
+     [...document.querySelectorAll('#quick button,#dressHaiko,#dashboard')].every(separate);
+   },null,{timeout:3500});
+  }
+  await page.locator('#brand').tap();
+  await page.locator('#panel.moonStory [data-go="replayOpen"]').waitFor();
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+
 test('Pathle skips the introduction, sells a pearl and remembers the next dive',{timeout:45000},async()=>{
   const {page,context,exceptions}=await mobilePage(390,844);
   try{

@@ -1,9 +1,10 @@
-/* Pathle · Ocean Journey 3.4.0. No external calls, billing or ads in Basic Launch. */
+/* Haiko’s Path of Pearls 3.4.1. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
 const T=window.Tide,store=window.PathleStorage,schema=window.PathleSaveSchema;
 const board=$('board'),stage=$('stage'),panel=$('panel'),box=$('inside');
+const gameLogo=$('brand').querySelector('.logo').outerHTML;
 const number=n=>n.toLocaleString('en-US');
 const icon=(name,kind='')=>`<svg class="${kind}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const btn=(a,t,cls='',attrs='')=>`<button data-go="${a}" class="${cls}" ${attrs}>${t}</button>`;
@@ -920,12 +921,12 @@ function closePage(){
  resume()
 }
 function menu(){
- show('menu','Ocean Journey',`${ticketCard()}
+ show('menu',gameLogo,`${ticketCard()}
  <div class="stack"><div class="stack">${btn('resume','Continue · '+dive.title,'primary')}</div>
  ${dive.mode!=='journey'?btn('journey','Return to adventure'):''}
  <div class="row">${btn('map',icon('map')+'Adventure')}${btn('challenges',icon('star')+'Challenges')}</div>
  <div class="row">${btn('settings',icon('options')+'Settings')}${btn('guide',icon('guide')+'How to play')}</div></div>
- <p class="minor">${memoryOnly?(saveError||'Session only. Progress cannot be saved here.'):'Progress saves on this device.'}</p>`,{kicker:'Pathle',cls:'hub'});
+ <p class="minor">${memoryOnly?(saveError||'Session only. Progress cannot be saved here.'):'Progress saves on this device.'}</p>`,{cls:'hub'});
 }
 function settings(){
  const e=account.ext;
@@ -999,7 +1000,7 @@ function opening(){
    <div class="starlight"></div><img class="moonshot" src="images/moon-dream.webp" alt="Rocket heading to the Moon">
    <div class="smallDream">${portrait(null,7)}<p>“I want to swim among the stars!”</p></div>
    <div class="dealDream"><p>“Sell me your pearls, Haiko. You’ll have your Moon ticket in no time!” <b>Ink</b></p><img src="images/ink.webp" alt="Ink the pearl dealer"></div>
-  </div>${btn('goDive','Let’s dive','primary')}`,{kicker:'Haiko’s dream',back:'goDive',cls:'prologue',close:false});
+  </div>${btn('goDive','Let’s dive','primary')}`,{kicker:gameLogo,back:'goDive',cls:'prologue',close:false});
  if(!reduced())later(()=>{if(view==='opening')leaveOpening()},7800);
 }
 function leaveOpening(){
