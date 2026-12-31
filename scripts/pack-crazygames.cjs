@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..');
 const filesRoot=fs.existsSync(path.join(root,'pathle-2.html'))?root:path.join(root,'dist');
 const entry=filesRoot===root?'pathle-2.html':'index.html';
 const full=process.argv.includes('--full');
-const output=path.resolve(process.argv.slice(2).find(a=>a!=='--full')||('Haikos-Path-of-Pearls-3.4.1-CrazyGames'+(full?'-Full':'')+'.zip'));
+const output=path.resolve(process.argv.slice(2).find(a=>a!=='--full')||('Haikos-Path-of-Pearls-3.5.0-CrazyGames'+(full?'-Full':'')+'.zip'));
 if(!output.endsWith('.zip')||fs.existsSync(output))throw Error('Choose a new output .zip path');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pathle-2-'));
 const read=name=>fs.readFileSync(path.join(filesRoot,name),'utf8');
@@ -27,6 +27,9 @@ try{
  fs.writeFileSync(path.join(tmp,'index.html'),source);
  for(const m of html.matchAll(/(?:src|href)="([^"]+)"/g))include('index.html',m[1]);
  for(const m of read('js/ocean2.js').matchAll(/src="([^"]+)"/g))include('index.html',m[1]);
+ // MP3s are loaded on demand, so they do not have static src attributes.
+ const audio=require(path.join(filesRoot,'js/pearl-audio.js'));
+ for(const file of Object.values(audio.files))include('index.html',file);
  const all=['index.html',...Array.from(build).sort()];
  for(const file of all.filter(f=>/\.(html|css|js)$/.test(f))){
   let code=fs.readFileSync(path.join(tmp,file),'utf8');

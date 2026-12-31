@@ -1,4 +1,4 @@
-/* Haiko’s Path of Pearls 3.4.1. No external calls, billing or ads in Basic Launch. */
+/* Haiko’s Path of Pearls 3.5.0. No external calls, billing or ads in Basic Launch. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -49,7 +49,12 @@ const looks=[['Ocean','#c7fffa','0deg',0],['Mango','#ffd65d','185deg',1],['Jade'
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let save,account,dive,b,engine,geo,trail,fin,cells,path=[],side,pointer=null;
 let memoryOnly=false,busy=false,view='',lastResult,toastTimer,screenTimers=[],attemptTimer;
-let sfx,muted=false,saveError='',mapStart=1;
+let saveError='',mapStart=1;
+const audio=window.PearlAudio.create();
+// Mobile browsers may grant audio on release rather than on first contact.
+for(const event of ['pointerdown','pointerup','keydown','click']){
+ document.addEventListener(event,audio.activate,{capture:true,passive:true});
+}
 const ads=window.PathleAds.create({
  lock(on){
   busy=on;
@@ -58,10 +63,7 @@ const ads=window.PathleAds.create({
   panel.classList.toggle('adWait',on);
   if(!panel.open)$('adNotice').hidden=!on;
  },
- pause(on){
-  if(on){if(sfx)sfx.suspend().catch(()=>{})}
-  else if(!muted&&!document.hidden&&sfx)sfx.resume().catch(()=>{});
- }
+ pause:on=>audio.pauseAd(on)
 });
 const fullBuild=document.documentElement.dataset.crazygames==='full';
 if(fullBuild)ads.connect(window.CrazyGames?.SDK,true);
@@ -81,7 +83,7 @@ async function watch(id){
   const paid=await persist(data=>T.rewardAd(data,date,id));
   theme();
   daily(paid?'':'Your wardrobe is up to date.',paid?id:null);
-  if(paid)chord(712);
+  if(paid)audio.shot('chest');
  }finally{busy=false}
 }
 
@@ -89,31 +91,6 @@ const later=(fn,ms)=>screenTimers.push(setTimeout(fn,ms));
 let channelClock;
 function clearView(){clearTimeout(channelClock);$('brand').classList.remove('dreaming');if(mapCleanup){mapCleanup();mapCleanup=null}pauseSwim();screenTimers.forEach(clearTimeout);screenTimers=[]}
 function say(t){clearTimeout(toastTimer);$('toast').textContent=t;toastTimer=setTimeout(()=>$('toast').textContent='',1700)}
-function note(hz,len=.19,delay=0,volume=.05,bend=1.03){
- if(muted||document.hidden||!window.AudioContext)return;
- try{
-  sfx??=new AudioContext();if(sfx.state!=='running')sfx.resume().catch(()=>{});
-  const t=sfx.currentTime+delay,amp=sfx.createGain(),osc=sfx.createOscillator();
-  osc.type='sine';osc.frequency.setValueAtTime(hz,t);osc.frequency.exponentialRampToValueAtTime(hz*bend,t+len);
-  amp.gain.setValueAtTime(.0001,t);amp.gain.exponentialRampToValueAtTime(volume,t+.013);
-  amp.gain.exponentialRampToValueAtTime(.0001,t+len);osc.connect(amp);amp.connect(sfx.destination);osc.start(t);osc.stop(t+len+.01);
- }catch{}
-}
-function chord(first=620){[1,1.25,1.5,2].forEach((a,i)=>note(first*a,.33,i*.069))}
-function waterSound(from,to){
- const key=to.via;
- if(key===b.dive||b.portals?.includes(key)){
-  note(330,.22,0,.048,.42);note(210,.24,.1,.047,3.8);
- }else if(key===b.flow&&key!==to.at){
-  note(350,.17,0,.043,2.1);note(540,.23,.09,.04,1.8);
- }else if(b.fragile!=null&&!from.spent&&to.spent){
-  note(255,.09,0,.045,.32);note(162,.14,.074,.05,.4);
- }else if(to.mask===from.mask){
-  const pitch=[228,187,154][dive.region]||190;
-  note(pitch+(path.length%4)*19,.105,0,.024,1.85);
-  if(path.length%3===0)note(pitch*1.7,.07,.058,.013,1.4);
- }
-}
 function temporary(reason=''){
  memoryOnly=true;saveError=reason;
  $('soundless').hidden=false;
@@ -288,12 +265,12 @@ function autosave(){clearTimeout(attemptTimer);attemptTimer=setTimeout(freezeRun
 function suspendDive(){
  ads.playing(false);
  pauseSwim();freezeRun();
- if(sfx)sfx.suspend().catch(()=>{})
+ audio.background(true);
 }
 window.addEventListener('pagehide',suspendDive);
-window.addEventListener('pageshow',()=>{refreshToday();runStep()});
+window.addEventListener('pageshow',()=>{audio.background(false);refreshToday();runStep()});
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden)suspendDive();else{refreshToday();runStep()}
+ if(document.hidden)suspendDive();else{audio.background(false);refreshToday();runStep()}
 });
 // Only rotate through pieces the player actually owns.
 function localLook(){
@@ -475,11 +452,7 @@ function medalMoment(result){
    {transform:'translateY(4%) scale(1.05)',offset:.83},
    {transform:'none'}],{duration:570,easing:'cubic-bezier(.15,.55,.44,1)'});
  }
- if(!quiet){
-  note(294,.41,0,.048,1.5);
-  later(()=>{note(440,.42);note(659,.48,.085);note(880,.56,.165)},490);
-  later(()=>{note(587,.72);note(880,.7,.045);note(1175,.85,.1,.036);note(1760,.48,.2,.018)},1080);
- }else chord(587);
+ audio.win(true);
  later(finishReveal,quiet?(earned?1450:850):(earned?3200:2400));
 }
 
@@ -652,6 +625,7 @@ function begin(mode,index,steps=[],day=T.dayKey(),pending=[],revision=1,draft=nu
  if(dive&&(dive.mode!==mode||dive.index!==index||mode==='daily'&&day!==dive.date))freezeRun();
  clearView();remaining=[];held=null;wasPlanning=false;view='';panel.close();busy=false;lastResult=null;
  dive=T.stage(mode,index,day);b=dive.b;engine=T.game(b);path=[engine.initial];
+ audio.begin(dive);
  if((b.revision||1)!==revision){steps=[];pending=[];draft=null}
  for(const j of steps.slice(0,10000)){
   const s=engine.advance(path.at(-1),j);if(!s||engine.won(s)){path=[engine.initial];pending=[];break}
@@ -709,13 +683,13 @@ function move(j,duration=108,bank=0){
   const wake=document.createElement('i');wake.className='splash'+(duration<95?' swift':'')+(bank?' bend':'');position(wake,warp?to.via:from.at);board.append(wake);
   setTimeout(()=>wake.remove(),500)
  }
- waterSound(from,to);
+ audio.step(b,engine,from,to);
  if(to.mask&~from.mask){
-  react();chord();
+  react();
   const el=$('pearls');if(!reduced())el.animate?.([{color:'#fff389',scale:'1.24'},{color:'white',scale:'1'}],{duration:340});
  }
  if(engine.won(to)){
-  ads.playing(false);pointer=null;busy=true;const moves=path.length-1;freezeRun();if(!dive.pin)chord(472);
+  ads.playing(false);pointer=null;busy=true;const moves=path.length-1;freezeRun();if(!dive.pin)audio.win();
   const started=performance.now();
   persist(d=>T.finish(d,dive,moves)).then(result=>{
    lastResult=result;
@@ -778,7 +752,7 @@ board.onpointerup=e=>{
  }
  held=p.blocked.length?p:null;
  releaseInput();
- if(held){freezeRun();return}
+ if(held){audio.miss();freezeRun();return}
  if(p.sketched.length)queued(p.sketched.map(s=>s.via));
  else freezeRun();
 };
@@ -798,7 +772,7 @@ document.addEventListener('keydown',e=>{
     const steps=held.sketched.map(s=>s.via);steps.push(j);
     held=null;queued(steps);
    }
-  }else move(j);
+  }else if(!move(j)&&!e.repeat)audio.miss();
   return;
  }
  if(e.repeat)return;
@@ -886,7 +860,6 @@ function victory(result,returning=false){
   // The ten-dive reward leads even when another treasure unlocks here.
   const sorted=dive.pin?[...finds].sort((a,b)=>Number(b===dive.pin.id)-Number(a===dive.pin.id)):finds;
   lines=celebrate(sorted)+lines;
-  if(!returning&&!dive.pin)later(()=>chord(769),210);
  }
  if(improved)lines+=`<p class="minor">New record · ${previous-rating.score} fewer moves</p>`;
  const scene=mode==='journey'&&gain>0&&!returning&&!reduced()&&!account.ext.lite;
@@ -904,7 +877,7 @@ function victory(result,returning=false){
  if(finds.length&&!returning)panel.classList.add('treasureMoment');
  if(scene){
   panel.classList.add('selling');
-  later(()=>{note(850,.15,0,.036);note(1275,.26,.085,.033)},405);
+  later(()=>audio.shot('coins',.77),490);
   later(skipSale,1100);
  }
  if(newTicket)later(showLaunch,reduced()?500:2450);
@@ -931,10 +904,47 @@ function menu(){
 function settings(){
  const e=account.ext;
  show('settings','Settings',`<div class="stack options">
- ${[['sound','Sound',!muted],['motion','Reduce motion',reduced()],['lite','Low graphics',e.lite],['contrast','High contrast',e.contrast]].map(([k,label,value])=>btn(k,label+'<b>'+(value?'On':'Off')+'</b>','dailyRow','aria-pressed="'+!!value+'" '+(k==='motion'&&reduce.matches?'disabled':''))).join('')}
+ ${[['sound','Sound',!audio.muted],['motion','Reduce motion',reduced()],['lite','Low graphics',e.lite],['contrast','High contrast',e.contrast]].map(([k,label,value])=>btn(k,label+'<b>'+(value?'On':'Off')+'</b>','dailyRow','aria-pressed="'+!!value+'" '+(k==='motion'&&reduce.matches?'disabled':''))).join('')}
+ ${btn('mix',icon('options')+'Sound mix','audioOpen')}
  <p>Draw from the fin. Release to swim. Red line? Drag again from the ring.</p>
  ${reduce.matches?'<p class="minor">Reduced motion follows your device.</p>':''}</div>
  ${btn('resume','Back to dive','primary')}`,{back:'menu'})
+}
+function mixPanel(){
+ const labels={music:'Music',ambient:'Waves',fx:'Effects',voice:'Haiko'};
+ const rows=Object.entries(labels).map(([key,title])=>{
+  const v=audio.levels[key];
+  return `<label class="volume"><span>${title}</span><input aria-label="${title}" type="range" min="0" max="100" step="1" value="${v}" data-level="${key}"><output>${v}%</output></label>`;
+ }).join('');
+ const samples=[['pearl','Pearls'],['warp','Whirlpool'],['win','Victory'],['voice','Haiko']];
+ show('mix','Sound mix',`
+ ${btn('sound','Sound<b>'+(audio.muted?'Off':'On')+'</b>','dailyRow','aria-pressed="'+!audio.muted+'"')}
+ <div class="levels">${rows}</div>
+ <div class="auditions"><h3>Listen</h3><div class="clips">
+ ${samples.map(([key,title])=>btn('listen:'+key,'<span aria-hidden="true">▶</span>'+title)).join('')}
+ </div><p class="minor" id="mixNote" role="status"></p></div>
+ ${btn('resume','Back to dive','primary')}`,{back:'settings',cls:'mixPanel'});
+ const refresh=()=>{
+  const {fx,voice}=audio.levels;
+  for(const [key] of samples)box.querySelector('[data-go="listen:'+key+'"]').disabled=
+   audio.muted||!(key==='voice'?voice:key==='win'?voice||fx:fx);
+  $('mixNote').textContent=audio.muted?'Sound is off.':audio.failed?'Some sounds are unavailable. Tap to try again.':'';
+ };
+ for(const slider of box.querySelectorAll('input[data-level]')){
+  slider.oninput=()=>{
+   audio.level(slider.dataset.level,slider.valueAsNumber);
+   slider.nextElementSibling.textContent=slider.value+'%';refresh();
+  };
+  slider.onchange=()=>{
+   const mix={...audio.levels};
+   persist(data=>{
+    T.change(data).mix35=mix;
+    data.settings.music=mix.music>0;
+    data.settings.ambient=mix.ambient>0;
+   });
+  };
+ }
+ refresh();
 }
 let challengeBack='menu',guideBack='menu';
 function challenges(){
@@ -1005,7 +1015,7 @@ function opening(){
 }
 function leaveOpening(){
  resume();
- firstWish=true;dream();
+ firstWish=true;dream();audio.speak('hi');
 }
 function dailyPrize(){
  const state=T.dailyStatus(account);
@@ -1242,9 +1252,10 @@ function showLaunch(){
  if(!account.ticket)return;
  const lines=['1,000 dives. One ticket to the Moon!','Haiko, that’s the button for…','…random destination.','Welcome to Glimmer!','“Wrong planet. Nice water.”','Next voyage · The seas of Glimmer'];
  show('flight','Liftoff!',`<div class="stars"><div class="moon"></div></div><div class="world"></div><div class="ship"><i></i><div></div></div><div id="caption" role="status">${reduced()?'Haiko missed the Moon and landed on Glimmer. Wrong planet. Nice water!':lines[0]}</div>${btn('land',reduced()?'Continue':'Skip','primary','id="land"')}`,{close:false,cls:'flight'});
+ audio.flight();
  if(!reduced()){
-  chord(190);[2800,5000,8000,10400,13200].forEach((ms,i)=>later(()=>{
-   $('caption').textContent=lines[i+1];if(i===2)chord(695);if(i===4)$('land').textContent='Continue';
+  [2800,5000,8000,10400,13200].forEach((ms,i)=>later(()=>{
+   $('caption').textContent=lines[i+1];if(i===2)audio.speak('laugh');if(i===4)$('land').textContent='Continue';
   },ms));
  }
 }
@@ -1269,7 +1280,7 @@ async function action(key){
  case 'bonus':runFrom('bonus',k);break;
  case 'slot':resumeMode(arg);break;
  case 'journey':resumeMode('journey');break;
- case 'resume':closePage();break;
+ case 'resume':if(view==='mix')audio.cancel();closePage();break;
  case 'continue':onward();break;
  case 'menu':menu();break;
  case 'channel':channelTip(k);break;
@@ -1281,7 +1292,7 @@ async function action(key){
  case 'chart':mapBack='resume';map();break;
  case 'home':hutBack='resume';hut();break;
  case 'rules':guideBack='resume';guide();break;
- case 'style':openWardrobe('resume');break;
+ case 'style':openWardrobe('resume');audio.speak('hi');break;
  case 'styleTab':wardrobe(arg);break;
  case 'fitPage':
   if(Number.isInteger(k)&&k>=0&&k*8<T.outfits.entries.length){
@@ -1298,14 +1309,16 @@ async function action(key){
   busy=true;
   try{
    await persist(data=>{T.wearOutfit(data,String(k));T.outfits.mark(T.change(data),[k])});
-   theme();chord(690);
+   theme();audio.shot('pearl3');
    if(picked==='result')victory({...lastResult,newTicket:false},true);
    else daily('Wearing '+account.items[k].title+'.');
   }finally{busy=false}
   break;
  }
  case 'finShop':openWardrobe('resume','colours');break;
- case 'settings':settings();break;
+ case 'settings':if(view==='mix')audio.cancel();settings();break;
+ case 'mix':mixPanel();break;
+ case 'listen':if(view==='mix')audio.sample(arg);break;
  case 'lite':case 'contrast':await toggleOption(cmd);break;
  case 'challenges':if(view==='menu')challengeBack='menu';challenges();break;
  case 'reefs':reefList(k);break;
@@ -1365,10 +1378,16 @@ async function action(key){
    await persist(data=>T.wearOutfit(data,arg));
    finishStyle();
   }break;
- case 'sound':
-  muted=!muted;if(!muted)chord(465);else if(sfx)sfx.suspend().catch(()=>{});
-  {const sound=!muted;await persist(data=>{data.settings.sound=sound})}
-  if(view==='settings')settings();break;
+ case 'sound':{
+  const sound=audio.muted;
+  audio.master(sound);
+  if(sound){audio.activate();audio.shot('pearl1',.84)}
+  const control=box.querySelector('[data-go="sound"]');
+  if(control)control.disabled=true;
+  await persist(data=>{data.settings.sound=sound});
+  if(view==='settings')settings();else if(view==='mix')mixPanel();
+  break;
+ }
  case 'motion':
   await persist(data=>{const e=T.change(data);e.lowMotion=!e.lowMotion});
   document.body.classList.toggle('low',reduced());if(view==='settings')settings();break;
@@ -1467,7 +1486,7 @@ async function boot(){
  }
  if(first)writeLocal('intro31','1');
  updateDay();
- muted=save.settings.sound===false;
+ audio.init(save.settings,account.ext.mix35);
  document.body.classList.toggle('low',reduced());
  try{
   const last=JSON.parse(readLocal('run'));

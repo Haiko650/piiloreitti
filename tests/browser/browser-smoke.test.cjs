@@ -13,7 +13,7 @@ const {chromium}=require('playwright');
 
 const root=path.resolve(__dirname,'../..');
 const output=path.join(root,'browser-test-results');
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
+const types={'.mp3':'audio/mpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8',
   '.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg'};
 let server,origin,browser;
@@ -1887,6 +1887,65 @@ test('3.4 Haiko teaches two moves on mobile and each route plays across the whol
    },n);
    assert.deepEqual(saved,[n,info.opt]);
   }
+  assert.deepEqual(exceptions,[]);
+ }finally{await context.close()}
+});
+
+test('3.5 Sound mix plays the local bank and remembers levels and mute on a phone',{timeout:45000},async()=>{
+ const {context,page,exceptions}=await mobilePage(360,740);
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const loaded=[];
+  page.on('response',r=>{if(r.url().includes('/shore/audio/')&&r.ok())loaded.push(r.url().split('/').pop())});
+  await openVoyage(page);
+  const mix=async()=>{
+   await page.locator('#pause').tap();
+   await page.locator('[data-go="settings"]').tap();
+   await page.locator('[data-go="mix"]').tap();
+   await page.locator('#panel.mixPanel').waitFor();
+  };
+  await mix();
+  for(const sample of ['pearl','warp','win','voice'])await page.locator('[data-go="listen:'+sample+'"]').tap();
+  const bundle=await page.evaluate(async()=>{
+   const {files,cues}=window.PearlAudio,ctx=new OfflineAudioContext(2,1,48000);
+   const report=[];
+   for(const [id,url] of Object.entries(files)){
+    const sound=await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+    if(id==='fx35'){
+     const data=sound.getChannelData(0);
+     for(const [key,[start,duration]] of Object.entries(cues)){
+      if(start+duration>sound.duration||!data.subarray(Math.round(start*48000),Math.round((start+duration)*48000)).some(v=>Math.abs(v)>.001))throw Error(key+' is silent or truncated');
+     }
+    }
+    report.push([id,sound.duration]);
+   }
+   return report;
+  });
+  assert.equal(bundle.length,7);
+  assert.ok(bundle.every(([,seconds])=>seconds>=14));
+  assert.ok(loaded.includes('fx35.mp3')&&loaded.includes('reef.mp3')&&loaded.includes('sea.mp3'));
+  assert.equal(await page.locator('#mixNote').textContent(),'');
+  assert.equal(await page.locator('#panel').evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+  await screenshot(page,'sound-mix-360');
+  await page.locator('[data-level="voice"]').press('Home');
+  await page.locator('[data-go="listen:voice"]:disabled').waitFor();
+  await page.locator('[data-go="sound"]').tap();
+  await page.locator('[data-go="sound"][aria-pressed=false]:enabled').waitFor();
+  await page.waitForFunction(async()=>{
+   const data=(await window.PathleStorage.load()).data;
+   return data.settings.sound===false&&data.extensions.ocean2.mix35?.voice===0;
+  });
+  await page.reload({waitUntil:'load'});
+  await page.locator('#board .cell.activeFin').waitFor();await mix();
+  assert.equal(await page.locator('[data-level="voice"]').inputValue(),'0');
+  assert.equal(await page.locator('#panel .clips button:disabled').count(),4);
+  await page.locator('[data-go="sound"]').tap();
+  await page.locator('[data-go="listen:warp"]:enabled').waitFor();
+  assert.equal(await page.locator('[data-go="listen:voice"]').isDisabled(),true);
+  await page.setViewportSize({width:740,height:360});
+  await page.locator('[data-level="music"]').waitFor();
+  assert.equal(await page.locator('#panel').evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+  await screenshot(page,'sound-mix-landscape');
   assert.deepEqual(exceptions,[]);
  }finally{await context.close()}
 });

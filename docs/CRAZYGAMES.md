@@ -1,12 +1,22 @@
-# Pathle 3.4.0 · Ocean Journey
+# Haiko’s Path of Pearls 3.5.0
 
 ## Play and package
 
 Open `pathle-2.html` on a static server in the GitHub project. The private playtest and the ZIP use `index.html` for this same entry point. The original mobile edition keeps its separate entry point and version manifest in GitHub.
 
-Run `node --test tests/ocean2.test.cjs tests/straits.test.cjs tests/swim-plan.test.cjs tests/coast33.test.cjs tests/channels34.test.cjs` to check campaign parity, orientation, current and lock rules, the ticket and 365 days of daily dives. The expedition tests replay the 40 new boards, test long taps in both orientations and verify all 161 collectibles. Run `node scripts/pack-crazygames.cjs` with Node 18 or newer, zip and unzip installed. An optional output filename must be new. The packer copies only the files in the browser entry point and the images it needs, then verifies the archive.
+Run `node --test tests/ocean2.test.cjs tests/straits.test.cjs tests/swim-plan.test.cjs tests/coast33.test.cjs tests/channels34.test.cjs tests/audio35.test.cjs` to check campaign parity, orientation, current and lock rules, the ticket and 365 days of daily dives. The expedition tests replay the 40 new boards, test long taps in both orientations and verify all 161 collectibles. Run `node scripts/pack-crazygames.cjs` with Node 18 or newer, zip and unzip installed. An optional output filename must be new. The packer copies only the files in the browser entry point and the images it needs, then verifies the archive.
 
-For Basic Launch, use the standard ZIP with `index.html` at its root. The game has no ad calls, remote scripts, analytics or purchases in this build. The art includes Haiko’s own character sheet adapted for transparent game sprites, a new rock tile, custom costumes and the animated pearl merchant. Sounds are generated at runtime.
+For Basic Launch, use the standard ZIP with `index.html` at its root. The game has no ad calls, remote scripts, analytics or purchases in this build. The art includes Haiko’s own character sheet adapted for transparent game sprites, a new rock tile, custom costumes and the animated pearl merchant. The seven local MP3 files in the sound manifest travel with the ZIP. Serve the files over HTTP or HTTPS so the browser can load the audio.
+
+## Sound
+
+The first tap or key press enables playback when Sound is on. Open Menu, Settings, Sound mix to balance Music, Waves, Effects and Haiko or listen to the pearl run, whirlpool, victory and voice. Zero silences one channel. The main switch remembers all four levels. Sound stops in the background and during an SDK video. A missing track does not prevent play.
+
+The score follows Coral Coast, Tropical Islands and Open Ocean. Medal dives use the vault theme and liftoff uses space. New areas may set the music key to reuse a theme. Only the current music, water and short effects bank need to stay decoded. The effects bank contains 18 game sounds and six wordless reactions from the selected Haiko B performance. The client plays pickups on actual moves and cancels pending cues on a dive change.
+
+### Audio source record
+
+All seven tracks in `shore/audio` were made for this game from original generated audio in the December 2026 sound sessions. Music edits are `reef.mp3`, `islands.mp3`, `deep.mp3`, `vault.mp3` and `space.mp3`. The water bed `sea.mp3` layers surf and underwater motion. `fx35.mp3` combines edited water and reward sounds, pitched pearl notes, a warmer victory chord and the selected Haiko B takes. The swim effects use the same water source. The encoded cue boundaries in `js/pearl-audio.js` include silence guards. The packer includes only the named production tracks. No third-party sample pack or streaming audio is used.
 
 ## Controls
 
@@ -16,7 +26,7 @@ A red tail prevents the whole route from playing. Drag from the ring or an earli
 
 Tap Haiko or the purple shirt, or press C. Use Fin colours, Outfits or Pose. Three fin colours are available at the start. Bonus reef stars unlock the other four. A badge on the shirt opens a page with new outfits. Viewing a page marks its earned outfits as seen. Use the arrows or selector to browse. By level cycles through earned costumes. Classic hides them. Choosing one pins it across dives. Eight poses include four individual character illustrations from Haiko’s character sheet. Apparel fits the pose and the fin independently follows the route.
 
-The rocket in Haiko’s thought bubble points to his dream. Select the bubble or the Pathle logo for the story and ticket balance. Map and Hideout open from the board. The question mark shows the controls and a visual guide. R restarts and M opens the adventure map. The map shows completed dives across 17 chapters through Coral Coast, Tropical Islands and Open Ocean. The scenery fades between seas behind one continuous route.
+The rocket in Haiko’s thought bubble points to his dream. Select the bubble or the game logo for the story and ticket balance. Map and Hideout open from the board. The question mark shows the controls and a visual guide. R restarts and M opens the adventure map. The map shows completed dives across 17 chapters through Coral Coast, Tropical Islands and Open Ocean. The scenery fades between seas behind one continuous route.
 
 Corals, islets and rocks block movement. Enter a current or ride a turtle to travel an extra tile per chevron in one move. Dive 5 introduces one chevron, dive 10 two and dive 26 three. Collect a key to unlock the gate from dive 14 and catch a turtle from dive 18. Crabs from dive 22 and jellyfish from dive 31 block their tile and the next position marked with a warning triangle. They move with each step.
 
@@ -50,7 +60,7 @@ Verify both placements with the CrazyGames preview tools and a test ad. Check mu
 
 ## Progress
 
-Campaign IDs, earned rewards and previous grades carry over. Personal move records are retained on unchanged layouts. An unfinished route on a redesigned board restarts at the same dive. Pathle reads the same IndexedDB schema on the same origin. It uses atomic updates and keeps the existing backup slots. Unfinished routes are stored by mode and board in local storage. Daily runs expire at local midnight. Use Challenges to resume an expedition or bonus reef. Daily has a separate shortcut. Changing browser, site origin, profile or embedded storage partition can start a separate game. If persistent storage fails a visible message indicates that progress is session-only.
+Campaign IDs, earned rewards and previous grades carry over. Personal move records are retained on unchanged layouts. An unfinished route on a redesigned board restarts at the same dive. The game reads the same IndexedDB schema on the same origin. It uses atomic updates and keeps the existing backup slots. Unfinished routes are stored by mode and board in local storage. Daily runs expire at local midnight. Use Challenges to resume an expedition or bonus reef. Daily has a separate shortcut. Changing browser, site origin, profile or embedded storage partition can start a separate game. If persistent storage fails a visible message indicates that progress is session-only.
 
 Ink trades training and adventure pearls for coins. Blue pays one per pearl, silver two and gold three. Improving the best price pays the difference. Existing saves include any unpaid training sales from recorded best scores. After 1,000 dives Haiko reaches Launch Lagoon and spends 7,000 coins on the Moon ticket. The rocket is waiting there. Rocket No. 7 is a souvenir. There is no separate building requirement.
 
